@@ -3,6 +3,7 @@ import * as Actions from '@quorum/simulation/actions'
 import { previewOf, whatIfsOf, type Preview, type WhatIf } from '@quorum/simulation/preview'
 import { bottleneckOf } from '@quorum/simulation/solve'
 import type { Game } from '@quorum/simulation/state'
+import { nodeServiceOf } from '@quorum/simulation/team'
 import type { TradeoffOption } from '../game/tradeoff.ts'
 import { routeLinks, type RoutedLink, type RoutedNode, type Wire } from './routing.ts'
 
@@ -18,6 +19,17 @@ export const optionAction = (
       return Actions.setFramework(game, nodeId, option.id)
     case 'family':
       return Actions.setFamily(game, nodeId, option.id)
+    case 'service':
+      // The finished rewrite: every App Server of the Service on the new language.
+      return game.nodes
+        .filter(
+          (node) => node.type === 'server' && nodeServiceOf(game, node)?.id === option.service,
+        )
+        .reduce<Actions.Action>(
+          (next, node) =>
+            Result.flatMap(next, (ghost) => Actions.setRuntime(ghost, node.id, option.id)),
+          Result.succeed(game),
+        )
   }
 }
 

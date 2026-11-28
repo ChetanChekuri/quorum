@@ -7,6 +7,7 @@ import {
   AXES,
   FAMILIES,
   FRAMEWORKS,
+  LANGUAGES,
   RUNTIMES,
   type Axes,
   type Axis,
@@ -14,7 +15,8 @@ import {
 } from '@quorum/simulation/catalog'
 import { has } from '@quorum/simulation/lookups'
 import { migrationCost, targetOf } from '@quorum/simulation/migration'
-import type { GameNode } from '@quorum/simulation/state'
+import type { GameNode, Service } from '@quorum/simulation/state'
+import type { Stack } from '@quorum/simulation/team'
 import { deltaText } from './Hud.ts'
 import { money } from '@quorum/ui/game/format'
 import { Message } from '@/game/message.ts'
@@ -94,6 +96,7 @@ const kindTitleOf = (t: Messages): Record<TradeoffOption['kind'], string> => ({
   runtime: t.tradeoff.runtime,
   framework: t.tradeoff.framework,
   family: t.tradeoff.instance,
+  service: t.tradeoff.language,
 })
 
 const axisLabelOf = (t: Messages): Record<Axis, string> => ({
@@ -125,6 +128,8 @@ const nameOf = (t: Messages, option: TradeoffOption): string => {
       return t.catalog.frameworks[option.id].name
     case 'family':
       return t.catalog.families[option.id].name
+    case 'service':
+      return LANGUAGES[RUNTIMES[option.id].language].name
   }
 }
 
@@ -136,6 +141,8 @@ const currentOf = (node: GameNode, option: TradeoffOption): TradeoffOption => {
       return { kind: 'framework', id: node.framework }
     case 'family':
       return { kind: 'family', id: node.family }
+    case 'service':
+      return { kind: 'service', id: node.runtime, service: option.service }
   }
 }
 
@@ -161,7 +168,7 @@ const familyOf = (family: FamilyId): Readonly<{ axes: Axes; glossary: ReadonlyAr
 const stackOf = (
   option: TradeoffOption,
 ): Readonly<{ axes: Axes; glossary: ReadonlyArray<string> }> =>
-  option.kind === 'runtime'
+  option.kind === 'runtime' || option.kind === 'service'
     ? RUNTIMES[option.id]
     : option.kind === 'framework'
       ? FRAMEWORKS[option.id]
@@ -419,7 +426,12 @@ export const tradeoffCard = (h: H<Message>, model: Model): View.Input<Message> =
   const t = copy(h)
 
   const card = model.board.tradeoff
-  if (card._tag === 'Closed' || card.nodeId !== model.board.selected) return undefined
+  if (
+    card._tag === 'Closed' ||
+    card.option.kind === 'service' ||
+    card.nodeId !== model.board.selected
+  )
+    return undefined
   const node = model.board.game.nodes.find((entry) => entry.id === card.nodeId)
   if (!node) return undefined
   const current = currentOf(node, card.option)
@@ -459,9 +471,10 @@ export const tradeoffCard = (h: H<Message>, model: Model): View.Input<Message> =
 
   const stack = stackOf(card.option)
   const now = stackOf(current)
+  // Only a Worker migrates from here; an App Server's code changes on its Service card.
   const migration =
     !model.board.game.sandbox &&
-    (node.type === 'server' || node.type === 'worker') &&
+    node.type === 'worker' &&
     (card.option.kind === 'runtime' || card.option.kind === 'framework')
       ? targetOf(
           node,
@@ -536,18 +549,14 @@ export const tradeoffCard = (h: H<Message>, model: Model): View.Input<Message> =
               }),
             )
             .children(
-              node.type === 'worker'
-                ? t.tradeoff.migrationDHAcrossAllWorkers(
-                    migrationCost(
-                      model.board.game,
-                      migration,
-                      { runtime: node.runtime, framework: node.framework },
-                      'worker',
-                    ),
-                  )
-                : t.tradeoff.migrationDHAcrossAllAppServers(
-                    migrationCost(model.board.game, migration),
-                  ),
+              t.tradeoff.migrationDHAcrossAllWorkers(
+                migrationCost(
+                  model.board.game,
+                  migration,
+                  { runtime: node.runtime, framework: node.framework },
+                  'worker',
+                ),
+              ),
             )
         : undefined,
       stack && stack.glossary.length > 0
@@ -628,6 +637,91 @@ export const tradeoffCard = (h: H<Message>, model: Model): View.Input<Message> =
                 [t.tradeoff.cancel],
               ),
             )
+        : undefined,
+    )
+}
+
+/** The Tradeoff card for rewriting one Service in another language, shown on its Team panel card. */
+export const serviceTradeoff = (
+  h: H<Message>,
+  model: Model,
+  service: Service,
+  from: Stack,
+): View.Input<Message> => {
+  const t = copy(h)
+  const card = model.board.tradeoff
+  if (
+    card._tag === 'Closed' ||
+    card.option.kind !== 'service' ||
+    card.option.service !== service.id
+  )
+    return undefined
+  const option = card.option
+  const title = `${LANGUAGES[RUNTIMES[from.runtime].language].name} → ${nameOf(t, option)}`
+  if (card._tag === 'Refused')
+    return h.p
+      .key(`tradeoff-${service.id}`)
+      .class(css({ fontSize: 'type.11-5', color: 'warn' }))
+      .children(`${title}: ${card.reason}`)
+  const cost = migrationCost(
+    model.board.game,
+    { runtime: option.id, framework: 'none' },
+    from,
+    'design',
+    service,
+  )
+  return h.div
+    .key(`tradeoff-${service.id}`)
+    .attr('aria-label', title)
+    .class(
+      cx(
+        css({
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '2.5',
+          borderRadius: 'xl',
+          borderWidth: '1px',
+          borderStyle: 'solid',
+          borderColor: 'color-mix(in oklab, var(--group-compute) 35%, transparent)',
+          backgroundColor: 'color-mix(in oklab, var(--group-compute) 5%, var(--card))',
+          padding: '3',
+        }),
+        'enter-panel',
+      ),
+    )
+    .children(
+      h.div
+        .class(css({ display: 'flex', alignItems: 'center', gap: '2' }))
+        .children(
+          icon(
+            h,
+            Sparkles,
+            css({ width: '4', height: '4', flexShrink: '0', color: 'groupCompute' }),
+          ),
+          h.span.class(css({ fontSize: 'type.13', fontWeight: 'semibold' })).children(title),
+        ),
+      radar(h, RUNTIMES[from.runtime].axes, RUNTIMES[option.id].axes),
+      effect(h, model, card),
+      h.p
+        .class(css({ fontSize: 'type.11-5', lineHeight: 'snug', color: 'mutedForeground' }))
+        .children(t.tradeoff.rewriteDH(cost)),
+      card._tag === 'Pinned'
+        ? h.div.class(css({ display: 'flex', gap: '2' })).children(
+            button(
+              h,
+              {
+                onClick: Message.OptionConfirmed(),
+                isDisabled: card.preview === null,
+                size: 'sm',
+                className: css({ flex: '1 1 0%' }),
+                attributes: { title: t.tradeoff.confirmEnter },
+              },
+              [icon(h, Check, css({ width: '3.5', height: '3.5' })), t.tradeoff.startMigration],
+            ),
+            button(h, { onClick: Message.TradeoffClosed(), variant: 'outline', size: 'sm' }, [
+              t.tradeoff.cancel,
+            ]),
+          )
         : undefined,
     )
 }

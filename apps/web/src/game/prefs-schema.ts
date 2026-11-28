@@ -1,7 +1,7 @@
 import { Effect, Option, Schema } from 'effect'
 import { Locale } from '../i18n/index.ts'
 
-export const TradeoffKind = Schema.Literals(['runtime', 'framework', 'family'])
+export const TradeoffKind = Schema.Literals(['runtime', 'framework', 'family', 'service'])
 export type TradeoffKind = typeof TradeoffKind.Type
 
 export const Motion = Schema.Literals(['system', 'reduce'])

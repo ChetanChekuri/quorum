@@ -12,6 +12,9 @@ export const tradeoff: Messages['tradeoff'] = {
   confirm: 'Confirmar',
   cancel: 'Cancelar',
   runtime: 'Runtime',
+  language: 'Lenguaje',
+  rewriteDH: (dh: string | number) =>
+    `Reescritura: ${dh} DH. Sus Servidores de aplicaciones pasan al nuevo lenguaje por pasos, y las funcionalidades se ralentizan mientras tanto.`,
   framework: 'Framework',
   instance: 'Instancia',
   throughput: 'Rendimiento',

@@ -24,13 +24,15 @@ export const tradeoffOf = (
   pinned: boolean,
 ): readonly [TradeoffState, ReadonlyArray<AnyCommand>] =>
   Result.match(
-    migrates(model.board.game, nodeId) && option.kind !== 'family'
-      ? Work.changeStack(
-          model.board.game,
-          nodeId,
-          option.kind === 'runtime' ? { runtime: option.id } : { framework: option.id },
-        )
-      : optionAction(model.board.game, nodeId, option),
+    option.kind === 'service'
+      ? Work.changeServiceStack(model.board.game, option.service, { runtime: option.id })
+      : migrates(model.board.game, nodeId) && option.kind !== 'family'
+        ? Work.changeStack(
+            model.board.game,
+            nodeId,
+            option.kind === 'runtime' ? { runtime: option.id } : { framework: option.id },
+          )
+        : optionAction(model.board.game, nodeId, option),
     {
       onSuccess: () =>
         [

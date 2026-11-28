@@ -33,6 +33,7 @@ import { FitBoard } from '../commands.ts'
 import { intent } from '@quorum/simulation/room'
 import { Game } from '@quorum/simulation/state'
 import { Message } from '../message.ts'
+import { TeamMessage } from '../team.ts'
 import { Model, type TradeoffOption } from '../model.ts'
 import { Result } from 'effect'
 import { UNDO_SECONDS } from '../feedback.ts'
@@ -71,6 +72,14 @@ export const optionMessage = (nodeId: string, option: TradeoffOption): Message =
       return Message.FrameworkChosen({ nodeId, framework: option.id })
     case 'family':
       return Message.FamilyChosen({ nodeId, family: option.id })
+    case 'service':
+      return Message.TeamChanged({
+        message: TeamMessage.ServiceStackChosen({
+          serviceId: option.service,
+          runtime: option.id,
+          framework: null,
+        }),
+      })
   }
 }
 

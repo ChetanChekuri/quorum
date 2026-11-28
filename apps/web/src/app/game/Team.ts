@@ -162,7 +162,8 @@ import {
 import { Refusal } from '@quorum/simulation/actions'
 import { refusalIn } from '../../i18n/refusal.ts'
 import { money, sharePercent } from '@quorum/ui/game/format'
-import { STACK_LOGOS } from '@quorum/ui/game/icons'
+import { STACK_LOGOS, type StackLogoId } from '@quorum/ui/game/icons'
+import { serviceTradeoff } from './Tradeoff.ts'
 import { Message } from '../../game/message.ts'
 import { ledgerOf, type Model, type ServiceDraft } from '../../game/model.ts'
 import { identityOf } from '../../game/mail.ts'
@@ -423,7 +424,7 @@ const ring = (h: H<Message>, share: number, className: string): Content => {
 }
 
 /* The stack logo `@quorum/ui/game/bits` drew, hand-written for Effect UI. */
-const stackLogo = (h: H<Message>, id: LanguageId, className: string): Content => {
+const stackLogo = (h: H<Message>, id: StackLogoId, className: string): Content => {
   const logo = STACK_LOGOS[id]
   return h.svg
     .attr('aria-hidden', 'true')
@@ -2365,48 +2366,221 @@ type StackChoice = Readonly<{
   disabled: boolean
   onLanguage: (language: LanguageId) => Message
   onFramework: (framework: FrameworkId) => Message
+  /** Hovering a language previews the rewrite; null when there is nothing to preview. */
+  onPreview: ((language: LanguageId) => Message) | null
 }>
 
-/* A Service's code: the language it is written in and its framework. */
+const ALL_LANGUAGES: ReadonlyArray<LanguageId> = [
+  ...new Set(RUNTIME_IDS.map((id) => RUNTIMES[id].language)),
+]
+
+const brandOf = (id: StackLogoId): string => STACK_LOGOS[id].color ?? 'var(--foreground)'
+
+/* One language as a card in the roster: its logo, its name, and how fast it ships. */
+const languageTile = (
+  choice: StackChoice,
+  language: LanguageId,
+  ready: boolean,
+  h: H<Message>,
+): Content => {
+  const t = copy(h)
+  const on = language === choice.language
+  const brand = brandOf(language)
+  const velocity = LANGUAGES[language].velocity
+  const pips = Math.max(1, Math.min(5, Math.round(velocity * 4)))
+  const live = ready && !on && !choice.disabled
+  const base = h.button
+    .key(`lang-${language}`)
+    .attr('type', 'button')
+    .attr('role', 'radio')
+    .attr('aria-checked', on ? 'true' : 'false')
+    .attr('aria-disabled', live || on ? undefined : 'true')
+    .attr(
+      'title',
+      ready
+        ? `${LANGUAGES[language].name} · ${t.tradeoff.velocity} ${velocity.toFixed(1)}×`
+        : t.inspectorShared.researchToUnlock(LANGUAGES[language].name),
+    )
+    .class(
+      css({
+        position: 'relative',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: '1',
+        minWidth: '0',
+        borderRadius: 'lg',
+        borderWidth: '1px',
+        borderStyle: 'solid',
+        borderColor: 'color-mix(in oklab, var(--foreground) 10%, transparent)',
+        backgroundColor: 'card',
+        paddingTop: '1.5',
+        paddingBottom: '1',
+        paddingInline: '0.5',
+        cursor: 'pointer',
+        transitionProperty: 'translate, box-shadow, border-color, background-color, opacity',
+        transitionDuration: '160ms',
+        transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)',
+        _hover: { translate: '0 -2px' },
+        _active: { scale: '0.97' },
+        '&[aria-disabled="true"]': {
+          cursor: 'not-allowed',
+          opacity: '0.4',
+          filter: 'grayscale(100%)',
+          _hover: { translate: '0' },
+        },
+        '&[aria-checked="true"]': { cursor: 'default', _hover: { translate: '0' } },
+        '@media (prefers-reduced-motion: reduce)': { transitionDuration: '0ms' },
+      }),
+    )
+    .style(
+      on
+        ? {
+            borderColor: `color-mix(in oklab, ${brand} 70%, transparent)`,
+            background: `linear-gradient(180deg, color-mix(in oklab, ${brand} 16%, var(--card)), var(--card))`,
+            boxShadow: `0 0 0 3px color-mix(in oklab, ${brand} 18%, transparent), 0 6px 14px -6px color-mix(in oklab, ${brand} 55%, transparent)`,
+          }
+        : {},
+    )
+  const hovered =
+    live && choice.onPreview
+      ? base
+          .on('mouseenter', () => choice.onPreview?.(language))
+          .on('focus', () => choice.onPreview?.(language))
+          .on('mouseleave', () => Message.OptionLeft())
+      : base
+  const clickable = live ? hovered.on('click', () => choice.onLanguage(language)) : hovered
+  return clickable.children(
+    stackLogo(h, language, css({ width: '5', height: '5' })),
+    h.span
+      .class(
+        css({
+          maxWidth: '100%',
+          truncate: true,
+          fontSize: 'type.10-5',
+          fontWeight: on ? 'semibold' : 'medium',
+        }),
+      )
+      .children(LANGUAGES[language].name),
+    h.span
+      .attr('aria-hidden', 'true')
+      .class(css({ display: 'flex', gap: '0.5' }))
+      .children(
+        ...[1, 2, 3, 4, 5].map((pip) =>
+          h.span
+            .key(`pip-${pip}`)
+            .class(css({ width: '1', height: '1', borderRadius: 'full' }))
+            .style({
+              background:
+                pip <= pips
+                  ? on
+                    ? brand
+                    : 'color-mix(in oklab, var(--foreground) 45%, transparent)'
+                  : 'color-mix(in oklab, var(--foreground) 12%, transparent)',
+            })
+            .children(),
+        ),
+      ),
+    ready
+      ? on
+        ? h.span
+            .class(
+              css({
+                position: 'absolute',
+                top: '-1.5',
+                right: '-1.5',
+                display: 'grid',
+                width: '4',
+                height: '4',
+                placeItems: 'center',
+                borderRadius: 'full',
+                color: 'white',
+              }),
+            )
+            .style({ background: brand })
+            .children(icon(h, Check, css({ width: '2.5', height: '2.5' })))
+        : undefined
+      : h.span
+          .class(css({ position: 'absolute', top: '1', right: '1', color: 'mutedForeground' }))
+          .children(icon(h, Lock, css({ width: '2.5', height: '2.5' }))),
+  )
+}
+
+/* A Service's code as a loadout: a roster of languages, then the frameworks for the chosen one. */
 const stackSelects = (choice: StackChoice, h: H<Message>): Content => {
   const t = copy(h)
-  const languages = choice.languages.includes(choice.language)
-    ? choice.languages
-    : [choice.language, ...choice.languages]
+  const ready = new Set(choice.languages)
   const frameworks = choice.frameworks.includes(choice.framework)
     ? choice.frameworks
     : [choice.framework, ...choice.frameworks]
   return h.div
-    .class(
-      css({ display: 'flex', minWidth: '0', flexWrap: 'wrap', alignItems: 'center', gap: '1.5' }),
-    )
+    .class(css({ display: 'flex', minWidth: '0', flexDirection: 'column', gap: '2' }))
     .children(
-      stackLogo(h, choice.language, css({ width: '4', height: '4', flexShrink: '0' })),
-      h.select
+      h.div
+        .attr('role', 'radiogroup')
         .attr('aria-label', t.team.languageOf(choice.label))
-        .disabled(choice.disabled)
-        .on('change', ({ value }) => choice.onLanguage(value as LanguageId))
-        .class(SERVICE_SELECT)
+        .class(
+          css({
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(52px, 1fr))',
+            gap: '1.5',
+          }),
+        )
         .children(
-          ...languages.map((language) =>
-            h.option
-              .attr('value', language)
-              .selected(language === choice.language)
-              .children(LANGUAGES[language].name),
+          ...ALL_LANGUAGES.toSorted(
+            (left, right) =>
+              Number(ready.has(right) || right === choice.language) -
+              Number(ready.has(left) || left === choice.language),
+          ).map((language) =>
+            languageTile(choice, language, ready.has(language) || language === choice.language, h),
           ),
         ),
-      h.select
+      h.div
+        .attr('role', 'radiogroup')
         .attr('aria-label', t.team.frameworkOf(choice.label))
-        .disabled(choice.disabled)
-        .on('change', ({ value }) => choice.onFramework(value as FrameworkId))
-        .class(SERVICE_SELECT)
+        .class(css({ display: 'flex', flexWrap: 'wrap', gap: '1' }))
         .children(
-          ...frameworks.map((framework) =>
-            h.option
-              .attr('value', framework)
-              .selected(framework === choice.framework)
-              .children(t.catalog.frameworks[framework].name),
-          ),
+          ...frameworks.map((framework) => {
+            const on = framework === choice.framework
+            const chip = h.button
+              .key(`fw-${framework}`)
+              .attr('type', 'button')
+              .attr('role', 'radio')
+              .attr('aria-checked', on ? 'true' : 'false')
+              .attr('aria-disabled', choice.disabled && !on ? 'true' : undefined)
+              .class(
+                css({
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '1',
+                  height: '6',
+                  borderRadius: 'full',
+                  borderWidth: '1px',
+                  borderStyle: 'solid',
+                  borderColor: 'color-mix(in oklab, var(--foreground) 10%, transparent)',
+                  paddingInline: '2',
+                  fontSize: 'type.11',
+                  color: 'mutedForeground',
+                  cursor: 'pointer',
+                  _hover: { color: 'foreground' },
+                  '&[aria-checked="true"]': {
+                    color: 'foreground',
+                    fontWeight: 'medium',
+                    backgroundColor: 'color-mix(in oklab, var(--foreground) 8%, transparent)',
+                    borderColor: 'color-mix(in oklab, var(--foreground) 25%, transparent)',
+                  },
+                  '&[aria-disabled="true"]': { cursor: 'not-allowed', opacity: '0.5' },
+                }),
+              )
+            return (
+              on || choice.disabled ? chip : chip.on('click', () => choice.onFramework(framework))
+            ).children(
+              framework === 'none'
+                ? undefined
+                : stackLogo(h, framework, css({ width: '3', height: '3' })),
+              t.catalog.frameworks[framework].name,
+            )
+          }),
         ),
     )
 }
@@ -2420,19 +2594,32 @@ const serviceStack = (model: Model, service: Service, h: H<Message>): Content =>
     Message.TeamChanged({
       message: TeamMessage.ServiceStackChosen({ serviceId: service.id, runtime, framework }),
     })
-  return stackSelects(
-    {
-      label: serviceName(t, service),
-      language,
-      framework: stack.framework,
-      languages: readyLanguages(game),
-      frameworks: frameworksFor(game, language),
-      disabled: game.sandbox || service.migration._tag !== 'Idle',
-      onLanguage: (next) => choose(runtimeFor(game, next) ?? stack.runtime, null),
-      onFramework: (next) => choose(null, next),
-    },
-    h,
-  )
+  // The Tradeoff card hangs off one of the Service's App Servers; without one there is no traffic to preview.
+  const anchor = serversOfService(game, service)[0]?.id ?? service.id
+  const option = (next: LanguageId) =>
+    ({ kind: 'service', id: runtimeFor(game, next) ?? stack.runtime, service: service.id }) as const
+  return h.div
+    .class(css({ display: 'flex', minWidth: '0', flexDirection: 'column', gap: '2.5' }))
+    .children(
+      stackSelects(
+        {
+          label: serviceName(t, service),
+          language,
+          framework: stack.framework,
+          languages: readyLanguages(game),
+          frameworks: frameworksFor(game, language),
+          disabled: game.sandbox || service.migration._tag !== 'Idle',
+          onLanguage: (next) => Message.OptionChosen({ nodeId: anchor, option: option(next) }),
+          onFramework: (next) => choose(null, next),
+          onPreview:
+            service.codebase > 0
+              ? (next) => Message.OptionPreviewed({ nodeId: anchor, option: option(next) })
+              : null,
+        },
+        h,
+      ),
+      serviceTradeoff(h, model, service, stack),
+    )
 }
 
 /* A new, empty Service: a name and the Stack its code is written in. */
@@ -2484,6 +2671,7 @@ const newService = (model: Model, h: H<Message>): Content => {
           languages: readyLanguages(game),
           frameworks: frameworksFor(game, language),
           disabled: false,
+          onPreview: null,
           onLanguage: (next) =>
             team(
               TeamMessage.NewServiceRuntimeChosen({ runtime: runtimeFor(game, next) ?? runtime }),
@@ -3140,7 +3328,12 @@ const servicesCard = (model: Model, h: H<Message>): Content => {
               }),
             )
             .children(
-              ...fact(t.team.stack, serviceStack(model, service, h), h),
+              h.dt
+                .class(css({ gridColumn: '1 / -1', color: 'mutedForeground' }))
+                .children(t.team.stack),
+              h.dd
+                .class(css({ gridColumn: '1 / -1', minWidth: '0', marginBottom: '1' }))
+                .children(serviceStack(model, service, h)),
               ...fact(
                 t.team.features,
                 service.features.length === 0

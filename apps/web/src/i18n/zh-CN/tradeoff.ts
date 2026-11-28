@@ -12,6 +12,9 @@ export const tradeoff: Messages['tradeoff'] = {
   confirm: '确认',
   cancel: '取消',
   runtime: '运行时',
+  language: '语言',
+  rewriteDH: (dh: string | number) =>
+    `重写：${dh} DH。其应用服务器分步迁移到新语言，期间功能开发会减慢。`,
   framework: '框架',
   instance: '实例',
   throughput: '吞吐量',

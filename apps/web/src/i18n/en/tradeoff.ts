@@ -10,6 +10,9 @@ export const tradeoff = {
   confirm: 'Confirm',
   cancel: 'Cancel',
   runtime: 'Runtime',
+  language: 'Language',
+  rewriteDH: (dh: string | number) =>
+    `Rewrite: ${dh} DH. Its App Servers move to the new language in steps, and Feature work slows meanwhile.`,
   framework: 'Framework',
   instance: 'Instance',
   throughput: 'Throughput',
