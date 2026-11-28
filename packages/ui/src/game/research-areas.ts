@@ -246,9 +246,11 @@ const routed = (points: ReadonlyArray<Point>, radius: number): string => {
   return d
 }
 
+/* A cell is wide enough for the longest word of a name in every locale, so no name breaks inside a
+   word. The name is 20 narrower than its cell, which keeps it clear of the lines between cells. */
 const SIZES = {
   wide: { cellW: 124, cellH: 100, head: 16, padX: 16, padBottom: 12, edge: 16, lane: 7 },
-  compact: { cellW: 104, cellH: 96, head: 8, padX: 8, padBottom: 8, edge: 8, lane: 5 },
+  compact: { cellW: 116, cellH: 96, head: 8, padX: 8, padBottom: 8, edge: 8, lane: 5 },
 }
 /* The icon keeps its size when the text grows. */
 const ICON = 48

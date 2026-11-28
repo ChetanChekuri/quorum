@@ -1318,9 +1318,9 @@ const tree = (
         const state = states.get(entry.id) ?? 'locked'
         return lazyNode(entry.id, nodeView, [
           entry,
-          spot.x - layout.cell.w / 2 + 10,
+          spot.x - layout.cell.w / 2 + 6,
           spot.y - layout.icon / 2 - pad + 2,
-          layout.cell.w - 20,
+          layout.cell.w - 12,
           layout.cell.h - 4,
           pad - 2,
           state,
