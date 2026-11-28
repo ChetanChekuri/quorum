@@ -1340,6 +1340,71 @@ const tree = (
   return [eraStrip(game, layout, h), body]
 }
 
+/* A pressed mouse drags a scrolling box, as it drags the board. A trackpad's press and drag is a
+   mouse too. Touch scrolls the box on its own. */
+const dragScroll = (view: HTMLElement, signal: AbortSignal): void => {
+  const on = { signal }
+  let start: { id: number; x: number; y: number; left: number; top: number } | null = null
+  let dragged = false
+  const release = () => {
+    start = null
+    view.style.removeProperty('cursor')
+    view.style.removeProperty('user-select')
+  }
+  view.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.pointerType !== 'mouse' || event.button !== 0) return
+      start = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        left: view.scrollLeft,
+        top: view.scrollTop,
+      }
+      dragged = false
+    },
+    on,
+  )
+  view.addEventListener(
+    'pointermove',
+    (event) => {
+      if (!start || start.id !== event.pointerId) return
+      if ((event.buttons & 1) === 0) return release()
+      const dx = event.clientX - start.x
+      const dy = event.clientY - start.y
+      if (!dragged && Math.hypot(dx, dy) < 5) return
+      if (!dragged) {
+        dragged = true
+        view.setPointerCapture(event.pointerId)
+        view.style.setProperty('cursor', 'grabbing')
+        view.style.setProperty('user-select', 'none')
+      }
+      event.preventDefault()
+      view.scrollLeft = start.left - dx
+      view.scrollTop = start.top - dy
+    },
+    on,
+  )
+  const end = (event: PointerEvent) => {
+    if (start?.id === event.pointerId) release()
+  }
+  view.addEventListener('pointerup', end, on)
+  view.addEventListener('pointercancel', end, on)
+  /* The click that ends a drag does not pick the item under the pointer. */
+  view.addEventListener(
+    'click',
+    (event) => {
+      if (!dragged || event.detail === 0) return
+      event.preventDefault()
+      event.stopPropagation()
+      dragged = false
+    },
+    { capture: true, signal },
+  )
+  view.addEventListener('dragstart', (event) => event.preventDefault(), on)
+}
+
 const attachTree = (host: HTMLElement): (() => void) => {
   const view = host.querySelector<HTMLElement>('[data-research-scroll]')
   if (!view) return () => {}
@@ -1398,67 +1463,10 @@ const attachTree = (host: HTMLElement): (() => void) => {
     attributeFilter: ['aria-pressed', 'data-track'],
   })
   const events = new AbortController()
-  const on = { signal: events.signal }
-  /* A mouse drags the canvas. Touch and trackpads scroll it on their own. */
-  let start: { id: number; x: number; y: number; left: number; top: number } | null = null
-  let dragged = false
-  const release = () => {
-    start = null
-    view.style.removeProperty('cursor')
-    view.style.removeProperty('user-select')
-  }
-  view.addEventListener(
-    'pointerdown',
-    (event) => {
-      if (event.pointerType !== 'mouse' || event.button !== 0) return
-      start = {
-        id: event.pointerId,
-        x: event.clientX,
-        y: event.clientY,
-        left: view.scrollLeft,
-        top: view.scrollTop,
-      }
-      dragged = false
-    },
-    on,
-  )
-  view.addEventListener(
-    'pointermove',
-    (event) => {
-      if (!start || start.id !== event.pointerId) return
-      if ((event.buttons & 1) === 0) return release()
-      const dx = event.clientX - start.x
-      const dy = event.clientY - start.y
-      if (!dragged && Math.hypot(dx, dy) < 5) return
-      if (!dragged) {
-        dragged = true
-        view.setPointerCapture(event.pointerId)
-        view.style.setProperty('cursor', 'grabbing')
-        view.style.setProperty('user-select', 'none')
-      }
-      event.preventDefault()
-      view.scrollLeft = start.left - dx
-      view.scrollTop = start.top - dy
-    },
-    on,
-  )
-  const end = (event: PointerEvent) => {
-    if (start?.id === event.pointerId) release()
-  }
-  view.addEventListener('pointerup', end, on)
-  view.addEventListener('pointercancel', end, on)
-  /* The click that ends a drag does not pick the item under the pointer. */
-  view.addEventListener(
-    'click',
-    (event) => {
-      if (!dragged || event.detail === 0) return
-      event.preventDefault()
-      event.stopPropagation()
-      dragged = false
-    },
-    { capture: true, signal: events.signal },
-  )
-  view.addEventListener('dragstart', (event) => event.preventDefault(), on)
+  dragScroll(view, events.signal)
+  /* A narrow window lays the tracks out in a row, and a mouse drags that row too. */
+  const tracks = host.querySelector<HTMLElement>('[role="navigation"]')
+  if (tracks) dragScroll(tracks, events.signal)
   return () => {
     watch.disconnect()
     events.abort()
@@ -3523,6 +3531,7 @@ export const researchPanel = (
                     css({
                       position: 'absolute',
                       inset: '0',
+                      cursor: 'grab',
                       _compact: {
                         borderTopWidth: '1px',
                         borderTopStyle: 'solid',
