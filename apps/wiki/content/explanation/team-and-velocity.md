@@ -189,18 +189,20 @@ on a supported version, and halves deploy time.
 
 ## Carving out a Service
 
-A Service is a codebase with one Stack, and every App Server runs one Service or none. You start
-with one, the monolith, and every kind of request runs on it. Real companies split for two reasons
+A Service is a codebase written in one language and framework, and every App Server runs one
+Service or none. You start with one, the monolith, and every kind of request runs on it. Real companies split for two reasons
 at two different sizes. Early on, one capability wants a different runtime: search is CPU-bound and
 runs far better on Go or Rust than on PHP. Later, the team is too big to share one codebase. Quorum
 unlocks the two at different Eras.
 
-[Carve out a Service](/research/service-carve-out) does the first. Place an App Server, set its Stack
-in the Inspector, and leave its **Service** empty. Then open **Carve out a capability** on the Team
-panel, pick the kinds to move on the traffic bar, and pick that App Server as the target. The kinds
-and the Features that touch them move to a new Service on that Stack once the split items ship.
-Carving onto the same language costs little. A new language means rewriting that code, so it costs
-much more.
+[Carve out a Service](/research/service-carve-out) does the first. Open **New Service** on the Team
+panel, name it, and pick its language and framework. It starts empty, and a short setup goes on the
+backlog. Once the setup ships, deploy it to an App Server from the Inspector's **Service** select.
+Then build new Features in it with **Build in**, or move existing kinds into it with **Carve out a
+capability**. A carve-out moves the kinds and the Features that touch them once the split items
+ship. Carving into the same language costs little. A new language means rewriting that code, so it
+costs much more. A Feature belongs to one Service, and a kind it brings belongs to that Service from
+the start.
 
 The team that owned the monolith owns the new Service too. That keeps the carve-out cheap, but the
 team now ships in two languages and pays for it in velocity. [Service
@@ -213,9 +215,11 @@ Balancer cannot, so behind it some requests land on the wrong Service and fail a
 
 ## Migrations
 
-Changing a Service's Stack starts a migration of that Service. Its Dev Hours grow with its own
-codebase, so a small carved-out Service changes Stack far more cheaply than the monolith. A
-language change costs the most. Traffic moves in four steps: 5%, 25%, 50%, then 100%. Requests on the
+Changing a Service's language or framework on its Team panel card starts a migration of that
+Service. Its Dev Hours grow with its own codebase, so a small carved-out Service changes Stack far
+more cheaply than the monolith. A language change costs the most. A runtime is not part of the
+code: each App Server picks a runtime of its Service's language in the Inspector, and a change
+restarts that App Server at no Dev Hours cost. Traffic moves in four steps: 5%, 25%, 50%, then 100%. Requests on the
 new Stack fail 3% of the time until you fix its bugs, and Features build at half speed meanwhile. This
 is the [strangler pattern](/glossary/strangler-pattern). See
 [Choose a Stack](/guides/choose-a-stack).

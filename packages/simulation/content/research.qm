@@ -1615,4 +1615,4 @@
   :track product
   :cost  600
   :era   seed
-  :blurb "Move one capability to a new Service with its own Stack, deploys, and blast radius.")
+  :blurb "Set up new Services, each with its own Stack, deploys, and blast radius, and move capabilities into them.")

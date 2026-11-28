@@ -746,28 +746,28 @@ it already runs, with no per-Node commitment. These five numbers are the game's 
 
 ### Track: Product and business
 
-| ID                    | Name                    | Era      | ◇         | Requires                   | Effect                                               |
-| --------------------- | ----------------------- | -------- | --------- | -------------------------- | ---------------------------------------------------- |
-| `stripe`              | Stripe Billing          | Garage   | 30        | None                       | Payments collect automatically                       |
-| `funnels`             | Funnel analytics        | Pre-seed | 150       | None                       | Growth +10%                                          |
-| `code-review`         | Code review             | Pre-seed | 120       | None                       | Shows hidden costs of features before they ship      |
-| `testing-culture`     | Automated tests         | Pre-seed | 150       | `ci`                       | Bad-deploy chance −30%                               |
-| `dev-environment`     | Reproducible dev env    | Pre-seed | 300       | `ci`                       | Ramp-up −50%                                         |
-| `static-analysis`     | Static analysis         | Pre-seed | 180       | `ci`                       | Bad-deploy chance −20%                               |
-| `ab-testing`          | A/B testing             | Seed     | 700       | `funnels`, `feature-flags` | Measures each Feature's lift against a holdout group |
-| `service-carve-out`   | Carve out a Service     | Seed     | 600       | None                       | Moves one capability to a new Service and Stack      |
-| `hiring-pipeline`     | Hiring pipeline         | Seed     | 600       | None                       | Time to hire −30%                                    |
-| `trunk-based`         | Trunk-based development | Seed     | 800       | `ci`                       | Deploy frequency +50%                                |
-| `build-cache`         | Build cache             | Seed     | 600       | `ci`                       | Build minutes −25%                                   |
-| `platform-team`       | Platform team           | Series A | 3,000     | `containers`               | Team type                                            |
-| `sre-team`            | SRE team                | Series A | 4,000     | `on-call`                  | Team type                                            |
-| `formal-verification` | Formal verification     | Series A | 5,000     | `testing-culture`          | Velocity −15%, bad-deploy chance −50%                |
-| `checkout`            | Checkout                | Series A | 1,500     | None                       | Payment Provider and the Checkout Feature            |
-| `service-boundaries`  | Service boundaries      | Series B | 15,000    | `service-carve-out`        | Gives a Service its own team                         |
-| `data-team`           | Data team               | Series B | 10,000    | `data-warehouse`           | Team type                                            |
-| `enterprise-sales`    | Enterprise sales        | Series B | 20,000    | None                       | Signs the SLA: a missed week costs SLA credits       |
-| `investor-relations`  | Investor relations      | Pre-IPO  | 300,000   | None                       | Valuation multiple +2                                |
-| `guidance-modeling`   | Guidance modeling       | Public   | 1,000,000 | None                       | Shows the probability of beating each guidance level |
+| ID                    | Name                    | Era      | ◇         | Requires                   | Effect                                                 |
+| --------------------- | ----------------------- | -------- | --------- | -------------------------- | ------------------------------------------------------ |
+| `stripe`              | Stripe Billing          | Garage   | 30        | None                       | Payments collect automatically                         |
+| `funnels`             | Funnel analytics        | Pre-seed | 150       | None                       | Growth +10%                                            |
+| `code-review`         | Code review             | Pre-seed | 120       | None                       | Shows hidden costs of features before they ship        |
+| `testing-culture`     | Automated tests         | Pre-seed | 150       | `ci`                       | Bad-deploy chance −30%                                 |
+| `dev-environment`     | Reproducible dev env    | Pre-seed | 300       | `ci`                       | Ramp-up −50%                                           |
+| `static-analysis`     | Static analysis         | Pre-seed | 180       | `ci`                       | Bad-deploy chance −20%                                 |
+| `ab-testing`          | A/B testing             | Seed     | 700       | `funnels`, `feature-flags` | Measures each Feature's lift against a holdout group   |
+| `service-carve-out`   | Carve out a Service     | Seed     | 600       | None                       | Sets up new Services and carves capabilities into them |
+| `hiring-pipeline`     | Hiring pipeline         | Seed     | 600       | None                       | Time to hire −30%                                      |
+| `trunk-based`         | Trunk-based development | Seed     | 800       | `ci`                       | Deploy frequency +50%                                  |
+| `build-cache`         | Build cache             | Seed     | 600       | `ci`                       | Build minutes −25%                                     |
+| `platform-team`       | Platform team           | Series A | 3,000     | `containers`               | Team type                                              |
+| `sre-team`            | SRE team                | Series A | 4,000     | `on-call`                  | Team type                                              |
+| `formal-verification` | Formal verification     | Series A | 5,000     | `testing-culture`          | Velocity −15%, bad-deploy chance −50%                  |
+| `checkout`            | Checkout                | Series A | 1,500     | None                       | Payment Provider and the Checkout Feature              |
+| `service-boundaries`  | Service boundaries      | Series B | 15,000    | `service-carve-out`        | Gives a Service its own team                           |
+| `data-team`           | Data team               | Series B | 10,000    | `data-warehouse`           | Team type                                              |
+| `enterprise-sales`    | Enterprise sales        | Series B | 20,000    | None                       | Signs the SLA: a missed week costs SLA credits         |
+| `investor-relations`  | Investor relations      | Pre-IPO  | 300,000   | None                       | Valuation multiple +2                                  |
+| `guidance-modeling`   | Guidance modeling       | Public   | 1,000,000 | None                       | Shows the probability of beating each guidance level   |
 
 Each item does what its Effect column says:
 

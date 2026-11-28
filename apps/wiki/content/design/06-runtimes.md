@@ -5,8 +5,9 @@ section: design
 order: 6
 ---
 
-A **Stack** is a language, a runtime variant and a framework. Each Service runs one on its App
-Servers, and the Workers run their own. It is a cost profile that suits some designs and fails in
+A **Stack** is a language, a runtime variant and a framework. Each Service sets the language and
+framework of its code, each of its App Servers picks a variant of that language, and the Workers run
+their own. It is a cost profile that suits some designs and fails in
 others. This page is the main application of
 [pillar 2: tradeoffs, not tiers](/design/01-vision#pillar-2-tradeoffs-not-tiers).
 
@@ -208,8 +209,9 @@ These behaviors are what make runtimes feel different during play.
 
 ## Variants by language
 
-A variant is a runtime choice inside a language. Research unlocks it, and adopting it on a service
-costs Dev Hours ([Team](/design/08-team-and-velocity#migrations)). No variant is strictly better than its
+A variant is a runtime choice inside a language. Research unlocks it. An App Server adopts it with a
+restart and no Dev Hours, because the code stays the same. A Worker adopts it with a small migration
+([Team](/design/08-team-and-velocity#migrations)). No variant is strictly better than its
 siblings.
 
 ### PHP
@@ -423,9 +425,9 @@ These scenarios are the dominance test in prose. Each runtime wins at least one.
 
 ## Migrations
 
-Changing a service's language is a migration. Changing a variant or framework inside the same
-language is an adoption. Both cost Dev Hours and take calendar time, and both cost only the codebase
-of the Service that changes. During a migration, the service runs both versions, and traffic shifts
+Changing a Service's language or framework is a migration. It costs Dev Hours and takes calendar
+time, and it costs only the codebase of the Service that changes. Changing an App Server's variant
+inside the same language is a restart. During a migration, the service runs both versions, and traffic shifts
 in steps ([Team: migrations](/design/08-team-and-velocity#migrations)). Moving one capability into a
 Service on another language is a smaller rewrite of the moved part. Twitter did this in 2008, when
 it moved its message queue to Scala and kept Rails for the pages. The "big rewrite" of the whole

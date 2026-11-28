@@ -36,8 +36,11 @@ Fast-shipping frameworks cost CPU, and Laravel, Rails, and Django send
 1. Open the **Runtime** section of the App Server.
 2. Hold the pointer over a runtime. A Tradeoff card draws its six axes against your current Stack,
    with a preview of what it does to this Design.
-3. Do the same in the **Framework** section. It lists only frameworks for the runtime's language.
-4. A greyed option needs Research. Its tooltip names the Research that unlocks it.
+3. A greyed option needs Research. Its tooltip names the Research that unlocks it.
+
+In a Company, an App Server that runs a Service lists only the runtimes of that Service's language,
+and its **Framework** section shows the Service's framework. To compare languages, open the
+**Runtime** section of an empty App Server, one whose **Service** is empty.
 
 Also compare the language's salary and time to hire. You hire engineers for the languages your App
 Servers run, so a rare language makes the Team more expensive and slower to grow. Engineers who do not
@@ -46,19 +49,20 @@ hiring again. See [Team and velocity](/explanation/team-and-velocity).
 
 ## Start the migration
 
-In a Company, switching Stack on an App Server starts a migration of the Service it runs, and only
-that Service. Each Service keeps its own Stack, so the monolith can stay on PHP while a carved-out
-search Service runs Go. An empty App Server, one whose **Service** is empty, switches at once with no
-migration.
+In a Company, a Service's language and framework belong to its code, so changing them is a rewrite
+of that Service, and only that Service. Each Service keeps its own Stack, so the monolith can stay
+on PHP while a carved-out search Service runs Go.
 
-1. Select the new runtime or framework on an App Server that runs the Service. The first time you pick from a section,
-   the Tradeoff card stays open. Click **Confirm** on it. The game starts a migration and puts its
-   first step on the Team backlog.
-2. Press **T** to open the Team panel. A migration card at the top shows the old and new Stack.
+1. Press **T** to open the Team panel, and open the Service's card.
+2. Under **Stack**, pick the new language or framework. The game starts a migration and puts its
+   first step on the Team backlog. A migration card at the top shows the old and new Stack.
 
-The cost in Dev Hours depends on how large the change is and on that Service's codebase: a runtime of the same
-language costs least, a framework costs more, and a new language costs most of all, especially one
-that ships slowly.
+The cost in Dev Hours depends on how large the change is and on that Service's codebase: a framework
+costs less than a new language, and a slow-shipping language costs most of all. A Service with no
+code yet switches at once.
+
+A runtime of the same language is not a rewrite. Pick it in the App Server's **Runtime** section:
+that App Server restarts on it, and it costs no Dev Hours.
 
 ## Shift traffic in steps
 
@@ -82,9 +86,9 @@ during an incident.
 
 ## Smaller changes
 
-You do not always need to move the whole monolith. If one capability wants another runtime, such
-as search on Go, place an App Server, set its Stack while it is empty, and carve that capability
-out onto it from the Team panel. See
+You do not always need to move the whole monolith. If one capability wants another language, such
+as search on Go, set up a Go Service from **New Service** on the Team panel, deploy it to an App
+Server, and carve that capability into it. See
 [Carving out a Service](/explanation/team-and-velocity#carving-out-a-service).
 
 You do not always need a new language:

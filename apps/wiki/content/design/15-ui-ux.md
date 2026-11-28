@@ -126,9 +126,10 @@ time the game state makes it useful.
   the amber of the cross-zone rails. A link into a global Component pays no place, so it shows no
   plate.
 - From Series C, each region is a tab with its own board.
-- Services: a Service is a codebase with its own Stack, and each App Server runs one Service or
-  none. The Team panel shows the Services and carves capabilities out of them (see [Panels](#panels)),
-  and the Inspector's **Service** select deploys one to an App Server.
+- Services: a Service is a codebase with its own language and framework, and each App Server runs
+  one Service or none. The Team panel shows the Services, sets up new ones, and carves capabilities
+  between them (see [Panels](#panels)). The Inspector's **Service** select deploys one to an App
+  Server, and its **Runtime** picker then lists only that Service's language.
 
 ### Tidy by role column
 
@@ -290,7 +291,9 @@ Rule: no action needs more than five repeated clicks without a bulk alternative.
 
 The Team panel opens with the Company's Services ([Services](/design/08-team-and-velocity#services)),
 one row per codebase. A row carries its name, a badge naming the team that owns it, its KLOC, tech
-debt and Burn, and the Features it carries. Burn is its share of the Company's total Burn, in
+debt and Burn, its Stack as a language select and a framework select, and the Features it carries.
+Changing either select starts that Service's migration, and both are disabled while one runs. A
+`Setting up` badge marks a Service whose setup is still on the backlog. Burn is its share of the Company's total Burn, in
 proportion to its share of the codebase. The row rings when an
 incident names it, and a `Paged` badge marks the Service whose code broke. The starting Service's
 row says it carries every Feature no other Service names. With Service boundaries and more than one
@@ -298,17 +301,19 @@ team, each row also holds a **Move to** select. Choosing another team queues a h
 backlog, and the Service changes hands when it ships
 ([Ownership](/design/08-team-and-velocity#ownership)).
 
-With Carve out a Service, the card holds a **Carve out a capability** fold. It opens on a traffic
+With Carve out a Service, the card holds a **New Service** fold: a name field, a language select, a
+framework select, and a `Set up · 4 DH` button. The Service starts empty, and its setup is a backlog
+item; no App Server can run it until the item ships. Below it sits a **Carve out a capability**
+fold. It opens on a traffic
 bar: one slice per kind the Company serves, sized by its share of traffic and drawn in the kind's
 packet color. Under the bar, a legend groups the kinds by the Service that serves each one, under
 that Service's stack logo. The player picks kinds by clicking a slice or a legend entry, and a
 picked slice lifts out of the bar. A **From** row shows the source Service with a dot per picked
-kind, and a **To** list shows each target as a card with its stack logo: the other Services, and
-every empty App Server with a `New` badge. Picking an empty App Server opens a name field under its
-card. The button says what the carve-out costs (`Carve out · 4.3 DH`), with the picked kinds' share
+kind, and a **To** list shows each Service other than the starting one as a card with its stack
+logo. The button says what the carve-out costs (`Carve out · 4.3 DH`), with the picked kinds' share
 of traffic and KLOC beside it, and while the form breaks a rule it is disabled and says why. A
-carve-out onto an empty App Server makes the new Service at once, and each picked kind arrives on
-the backlog as its own split item; a kind moves when its item ships.
+target that no App Server runs is refused, because its kinds would have nowhere to go. Each picked
+kind arrives on the backlog as its own split item; a kind moves when its item ships.
 
 Above the Features tiles, a **Build in** select appears once the Company has two Services. It sets
 which Service the next queued Feature is built in, and each tile's Dev Hours follow that Service's

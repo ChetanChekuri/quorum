@@ -91,15 +91,25 @@ The Board has four columns: **Up next**, **In progress**, **Shipping** and **Liv
 3. A finished item waits in **Shipping**. The deploy card says **Deploy in** and a time, then the Feature goes **Live**.
 4. Use the lightning button on a backlog item to **Rush** it with Dev Hours. Rushed work finishes now and adds tech debt to its Service. From Pre-seed, a rushed Feature makes its deploy likelier to ship a bug. Use **Cancel** to drop it.
 
-### Carve out a capability
+### Services
 
-From Seed, with [Carve out a Service](/research/service-carve-out), a Service card has a **Carve out a capability** fold. It moves request kinds out of a Service and onto an App Server, so they run on that App Server's Stack.
+Each Service card shows its **Stack**: the language and framework its code is written in. Pick another language or framework there to rewrite the Service. That starts a migration, and the migration card appears at the top of the Board.
 
-1. Place an App Server and set its Stack. Leave its **Service** empty.
-2. Open the fold. The traffic bar shows each request kind's share, and the legend groups the kinds by the Service that serves them.
-3. Select the kinds to move in the legend.
-4. Under **From** and **To**, pick the Service to take them from and where they go. An empty App Server makes a new Service, and you name it.
-5. Select **Carve out**. The button shows the Dev Hours price, and the line under it shows the share of traffic and the code that moves. The work goes on the backlog.
+From Seed, with [Carve out a Service](/research/service-carve-out), two folds appear under the Service cards.
+
+To set up a new Service:
+
+1. Open **New Service**. Type a name, and pick its language and framework.
+2. Select **Set up**. The Service starts empty, and its setup goes on the backlog. Its card says **Setting up** until the setup ships.
+3. Select an empty App Server, and pick the Service under **Service** in the Inspector. The App Server moves to the Service's language.
+4. Pick the new Service under **Build in** to build Features in it.
+
+To move request kinds into a Service:
+
+1. Open **Carve out a capability**. The traffic bar shows each request kind's share, and the legend groups the kinds by the Service that serves them.
+2. Select the kinds to move in the legend.
+3. Under **To**, pick the Service they go to. **From** shows the Service they leave. An App Server must run the target Service first.
+4. Select **Carve out**. The button shows the Dev Hours price, and the line under it shows the share of traffic and the code that moves. The work goes on the backlog.
 
 Under **Engineering**, select **Queue** on a tile to pay down tech debt or fix a leak. The row appears when something needs fixing.
 

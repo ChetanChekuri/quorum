@@ -2352,7 +2352,7 @@ export const catalog: Catalog = {
     'service-carve-out': {
       name: 'Détacher un service',
       blurb:
-        'Déplacez une capacité vers un nouveau service avec sa propre Stack, ses déploiements et son périmètre d’impact.',
+        'Créez de nouveaux services, chacun avec sa propre Stack, ses déploiements et son périmètre d’impact, et déplacez-y des capacités.',
     },
     'service-mesh': {
       blurb:

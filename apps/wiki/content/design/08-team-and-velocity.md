@@ -217,10 +217,12 @@ A new App Server runs no Service. It serves nothing until the player deploys a S
 balancer sends to it, because nothing listens on it. The Garage's first App Server starts on the
 monolith, and a copy runs its source's Service.
 
-**Carving out** a Service (research "Carve out a Service", Seed) moves one capability to a new
-codebase with a name and a Stack. The player can also assign a capability to an empty App Server,
-which carves out a Service on that Node's Stack. The team that owns the source owns the new
-Service, so a carve-out adds a codebase, a deploy timer, and a blast radius, but no team. Research
+Research "Carve out a Service" (Seed) lets the player **set up** a new Service: a name, a language,
+and a framework, with no code. The setup costs 4 DH on the backlog, and no App Server can run the
+Service until it ships. The player then deploys it to App Servers, builds Features in it, and
+**carves** capabilities into it from other Services. A carve-out needs an App Server that runs the
+target. The team that owns the starting Service owns the new one, so a new Service adds a codebase,
+a deploy timer, and a blast radius, but no team. Research
 "Service boundaries" (Series B) lets the player give a Service its own team, and that is where the
 coordination gain below comes from.
 
@@ -643,15 +645,15 @@ capability between Services.
 
 | Migration                                 | Factor                | Notes                                                                                                                                        |
 | ----------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Variant inside a language (FPM to Octane) | 0.1                   | Fast, with surprises (state bleed).                                                                                                          |
+| Variant inside a language (FPM to Octane) | 0.1                   | Workers only. An App Server restarts on another variant of its Service's language at no cost, because the code does not change.              |
 | Framework inside a language               | 0.5                   |                                                                                                                                              |
 | Language change                           | 1.0                   | Multiplied by the target language's velocity inverse: rewriting into Rust costs more.                                                        |
 | Move a capability to another Service      | 0.3 of the moved part | In the same language. Into another language it is a language change of the moved part ([Services](#services)).                               |
 | Move auth in-house from an Auth Provider  | Fixed 120             | The Auth Provider leaves the Design. App Servers hash passwords, and the per-user fee ends.                                                  |
 | Database engine change                    | 0.8                   | Plus a data copy that takes one calendar minute per GB the Databases hold. The Database keeps serving on the old engine until the copy ends. |
 
-An App Server Stack change moves the App Servers of one Service and costs that Service's codebase,
-and a carve-out makes a new Service ([Services](#services)). A Worker Stack change is a smaller migration of every Worker: two steps at
+A Service's language or framework change moves the App Servers of that Service and costs its
+codebase. A Service with no code changes at once ([Services](#services)). A Worker Stack change is a smaller migration of every Worker: two steps at
 40% of the cost, because no user traffic moves and the Queue can drain the old Workers. A Service
 runs one migration at a time, so a Worker migration waits for an App Server migration and the other
 way round. A language change leaves the engineers who do not know the new language at 70% of their

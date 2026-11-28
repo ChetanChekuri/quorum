@@ -1825,7 +1825,7 @@ export const catalog: Catalog = {
     },
     'service-carve-out': {
       name: '拆出服务',
-      blurb: '把一项能力移到一个新服务，它有自己的技术栈、部署和爆炸半径。',
+      blurb: '创建新服务，每个都有自己的技术栈、部署和爆炸半径，并把能力移入其中。',
     },
     'service-mesh': { blurb: '解锁服务网格：每条链路上的重试、熔断与指标。', name: '服务网格' },
     'feature-flags': {

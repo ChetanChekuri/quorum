@@ -3613,7 +3613,7 @@ export const catalog: Catalog = {
     'service-carve-out': {
       name: 'Separar un Servicio',
       blurb:
-        'Mueve una capacidad a un Servicio nuevo con su propio Stack, despliegues y radio de impacto.',
+        'Configura Servicios nuevos, cada uno con su propio Stack, despliegues y radio de impacto, y mueve capacidades a ellos.',
     },
     'service-mesh': {
       name: 'Service mesh',
