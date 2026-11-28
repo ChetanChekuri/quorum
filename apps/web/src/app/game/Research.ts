@@ -968,13 +968,14 @@ const foundIn = (t: Messages, query: string): ReadonlySet<ResearchId> => {
 const isFar = (game: Game, entry: ResearchDef, state: State): boolean =>
   entry.era > game.stage + 1 && state === 'locked'
 
+/* The gap under the icon holds a Study's meter, clear of the icon and of the name. */
 const NODE = css({
   position: 'absolute',
   zIndex: '3',
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
-  gap: '1',
+  gap: '2.5',
   borderRadius: 'xl',
   paddingInline: '1',
   textAlign: 'center',
@@ -1049,7 +1050,7 @@ const nodeView = (
         state === 'saving'
           ? h.span
               .class(
-                css({ position: 'absolute', insetInline: '2', bottom: '-1', display: 'block' }),
+                css({ position: 'absolute', insetInline: '2', bottom: '-2', display: 'block' }),
               )
               .children(meter(h, share, css({ backgroundColor: 'foreground' })))
           : undefined,
