@@ -76,7 +76,7 @@ The Nodes and Links on all Boards of a Company.
 _Avoid_: topology, blueprint, layout, architecture
 
 **Stack**:
-The language, runtime variant, and framework that a Service runs on its App Servers, or that a Worker runs.
+The language, runtime variant, and framework of a running Node. A Service sets the language and framework of its code, and each App Server that runs it picks a runtime in that language. A Worker sets its own.
 _Avoid_: tech, build, loadout
 
 **Instance type**:
@@ -192,7 +192,7 @@ A Component that serves AI prompts in tokens per second; cheaper per prompt than
 _Avoid_: inference server, GPU box
 
 **Service**:
-A codebase with its own deploy pipeline and Stack, owned by one Team. Every App Server runs one, and a new App Server runs none until the player deploys one to it.
+A codebase with its own deploy pipeline, language, and framework, owned by one Team. The player sets one up from the Team panel, and it starts empty. Every App Server runs one or none, and a new App Server runs none until the player deploys one to it.
 _Avoid_: app, microservice, group
 
 **Capability**:
