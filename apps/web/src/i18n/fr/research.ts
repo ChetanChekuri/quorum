@@ -64,4 +64,10 @@ export const research: Messages['research'] = {
   hidePools: 'Masquer la liste des réserves',
   outOf: (held, cap) => `${held} sur ${cap}`,
   resizePane: 'Redimensionner le panneau latéral',
+  search: 'Chercher une recherche',
+  found: (count) => `${count} trouvées`,
+  ready: (count) => `${count} disponibles`,
+  tracks: 'Branches',
+  showDetail: 'Afficher les détails',
+  hideDetail: 'Masquer les détails',
 }

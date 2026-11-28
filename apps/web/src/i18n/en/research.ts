@@ -63,4 +63,10 @@ export const research = {
   hidePools: 'Hide the pool list',
   outOf: (held: string, cap: string) => `${held} of ${cap}`,
   resizePane: 'Resize the side pane',
+  search: 'Find research',
+  found: (count: number) => `${count} found`,
+  ready: (count: number) => `${count} ready`,
+  tracks: 'Tracks',
+  showDetail: 'Show details',
+  hideDetail: 'Hide details',
 }

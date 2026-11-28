@@ -1787,6 +1787,13 @@ const withStudies = (studies: ReadonlyArray<Study>, model = inLab()): Model => (
 const research = (model: Model, message: ResearchMessage) =>
   update(model, Message.ResearchChanged({ message })).model
 
+test('the tree shows the picked track until the player focuses an item in another one', () => {
+  const picked = research(withStudies([]), ResearchMessage.TrackPicked({ track: 'data' }))
+  expect(picked.board.research.track).toBe('data')
+  const focused = research(picked, ResearchMessage.Focused({ id: 'canary' }))
+  expect(focused.board.research.track).toBe('reliability')
+})
+
 test('queueing a locked item queues its missing prerequisites first, within the queue limit', () => {
   const queued = research(withStudies([]), ResearchMessage.Bought({ id: 'opcache' }))
   expect(studyList(queued.board.game.studies)).toEqual([

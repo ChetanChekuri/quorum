@@ -12,6 +12,7 @@ import {
   CircleHelp,
   Lock,
   Pause,
+  Search,
   TriangleAlert,
   X,
   Zap,
@@ -55,25 +56,21 @@ import { glossaryUrl } from '@/platform/analytics.ts'
 import { compact, sharePercent } from '@quorum/ui/game/format'
 import { POOL_ICONS, POOL_ORDER, poolColor, recipeOf } from '@quorum/ui/game/pools'
 import { COMPONENT_ICONS } from '@quorum/ui/game/component-icons'
-import {
-  EYEBROW,
-  EYEBROW_STYLE,
-  FIGURE,
-  FLOAT,
-  PANEL,
-  SCROLL,
-  toneText,
-  type Tone,
-} from '@quorum/ui/game/bits'
+import { EYEBROW, FIGURE, FLOAT, PANEL, SCROLL, toneText, type Tone } from '@quorum/ui/game/bits'
 import { STACK_LOGOS } from '@quorum/ui/game/icons'
 import { LOOKS, TRACK_ICONS, colorOf } from '@quorum/ui/game/research-marks'
+import { eraName } from '@quorum/ui/game/research-layouts'
 import {
-  eraName,
-  nodeSize,
-  researchLayout,
-  type Layout,
-  type Placed,
-} from '@quorum/ui/game/research-layouts'
+  areaOrder,
+  areaTracks,
+  chainEdges,
+  chainOf,
+  researchAreas,
+  researchLinks,
+  type Areas,
+  type Link,
+} from '@quorum/ui/game/research-areas'
+import { isPhone } from '@/game/viewport.ts'
 import { Message } from '../../game/message.ts'
 import { ledgerOf, type Model } from '../../game/model.ts'
 import {
@@ -309,84 +306,6 @@ const focusOf = (model: Model): ResearchDef => {
     .filter((entry) => researchReady(game, entry.id) && !has(game, entry.id))
     .toSorted((a, b) => a.cost - b.cost)
   return ready[0] ?? researchList[0] ?? RESEARCH.stripe
-}
-
-const NODE_CLASS: Record<State, string> = {
-  owned: css({
-    backgroundColor: 'nested',
-    boxShadow: 'line',
-  }),
-  buy: css({ layerStyle: 'raised', boxShadow: 'raised', _hover: { filter: 'brightness(0.985)' } }),
-  saving: css({
-    layerStyle: 'raised',
-    boxShadow: 'raised',
-    _hover: { filter: 'brightness(0.985)' },
-  }),
-  locked: css({
-    borderWidth: '1px',
-    borderStyle: 'dashed',
-    borderColor: 'border',
-    backgroundColor: 'canvas',
-    _hover: { backgroundColor: 'color-mix(in oklab, var(--foreground) 3%, transparent)' },
-  }),
-}
-
-const price = (entry: ResearchDef, state: State, grey: boolean, h: H<Message>): Content => {
-  const t = copy(h)
-  return state === 'owned'
-    ? h.span
-        .class(
-          css({
-            display: 'flex',
-            alignItems: 'center',
-            gap: '1',
-            fontSize: 'type.11',
-            color: 'ok',
-          }),
-        )
-        .children(
-          icon(
-            h,
-            Check,
-            css({
-              width: '3',
-              height: '3',
-            }),
-          ),
-          t.research.researched,
-        )
-    : h.span
-        .class(
-          cx(
-            css({
-              display: 'flex',
-              width: 'fit-content',
-              alignItems: 'center',
-              gap: '2',
-              fontSize: 'type.11',
-            }),
-            grey
-              ? css({
-                  color: 'mutedForeground',
-                })
-              : '',
-          ),
-        )
-        .children(
-          state === 'locked'
-            ? icon(
-                h,
-                Lock,
-                css({
-                  width: '2.5',
-                  height: '2.5',
-                }),
-              )
-            : undefined,
-          ...recipeOf(entry.id).map(([pool, cost]) =>
-            insightChip(h, pool, compact(cost), grey, 'plain', insightName(t, pool)),
-          ),
-        )
 }
 
 const duration = (t: Messages, game: Game, ledger: Ledger, entry: ResearchDef): string => {
@@ -990,148 +909,6 @@ const linkSection = (
             .children(entries.map((entry) => linkRow(game, entry, h))),
         )
 
-const face = (
-  open: boolean,
-  entry: ResearchDef,
-  state: State,
-  grey: boolean,
-  large: boolean,
-  far: boolean,
-  h: H<Message>,
-): ReadonlyArray<Content> => {
-  const t = copy(h)
-
-  return [
-    researchMark(entry, 'sm', grey, h),
-    h.span
-      .class(
-        css({
-          display: 'flex',
-          minWidth: '0',
-          flex: '1 1 0%',
-          flexDirection: 'column',
-          gap: '1',
-        }),
-      )
-      .children(
-        h.span
-          .class(
-            cx(
-              css({
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '1',
-                fontSize: 'type.12-5',
-                lineHeight: 'tight',
-                fontWeight: 'semibold',
-              }),
-              grey
-                ? css({
-                    color: 'mutedForeground',
-                  })
-                : '',
-            ),
-          )
-          .children(
-            h.span
-              .class(
-                cx(
-                  css({
-                    wordBreak: 'auto-phrase',
-                  }),
-                  far
-                    ? css({
-                        lineClamp: 1,
-                      })
-                    : css({
-                        lineClamp: 2,
-                      }),
-                ),
-              )
-              .children(t.catalog.research[entry.id].name),
-            open
-              ? icon(
-                  h,
-                  TriangleAlert,
-                  css({
-                    width: '3',
-                    height: '3',
-                    flexShrink: '0',
-                    color: 'warn',
-                  }),
-                )
-              : undefined,
-          ),
-        far
-          ? h.span
-              .class(
-                css({
-                  lineClamp: 1,
-                  fontSize: 'type.10-5',
-                  lineHeight: 'snug',
-                  color: 'mutedForeground',
-                }),
-              )
-              .children(t.catalog.research[entry.id].blurb)
-          : price(entry, state, grey, h),
-      ),
-  ]
-}
-
-const card = (
-  open: boolean,
-  share: number,
-  entry: ResearchDef,
-  state: State,
-  large: boolean,
-  far: boolean,
-  h: H<Message>,
-): ReadonlyArray<Content> => {
-  const color = colorOf(LOOKS[entry.id])
-  return state === 'saving'
-    ? [
-        ...face(open, entry, state, true, large, far, h),
-        h.span
-          .key('fill')
-          .attr('aria-hidden', 'true')
-          .class(
-            css({
-              position: 'absolute',
-              inset: '0',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '2.5',
-              paddingInline: '2.5',
-              paddingBlock: '1',
-              transitionProperty: 'clip-path',
-              transitionDuration: 'slowest',
-              transitionTimingFunction: 'linear',
-            }),
-          )
-          .style({
-            background: `linear-gradient(to right, color-mix(in oklab, ${color} 8%, var(--raised-top)), color-mix(in oklab, ${color} 22%, var(--raised-top)))`,
-            clipPath: `inset(0 ${(1 - share) * 100}% 0 0)`,
-          })
-          .children(face(open, entry, state, false, large, far, h)),
-        h.span
-          .key('edge')
-          .attr('aria-hidden', 'true')
-          .class(
-            css({
-              position: 'absolute',
-              insetBlock: '0',
-              width: '1.5px',
-              transitionProperty: 'left',
-              transitionDuration: 'slowest',
-              transitionTimingFunction: 'linear',
-            }),
-          )
-          .style({ left: `${share * 100}%`, background: color, opacity: '0.55' })
-          .children(),
-      ]
-    : face(open, entry, state, state === 'locked', large, far, h)
-}
-
 const scaleOf = (model: Model): number => (model.prefs.text === 'large' ? 1.5 : 1)
 
 type LazyView = Readonly<{ args: ReadonlyArray<unknown>; view: Content }>
@@ -1158,78 +935,150 @@ const keyedLazy = (): (<A extends ReadonlyArray<unknown>>(
 }
 
 const lazyNode = keyedLazy()
+let keptMarks: Readonly<{
+  layout: Areas
+  key: string
+  focus: ResearchId
+  h: H<Message>
+  view: Content
+}> | null = null
 
-const node = (model: Model, place: Placed, focused: boolean, h: H<Message>): Content => {
-  const game = model.board.game
-  const { entry } = place
-  const state = stateOf(game, entry)
-  const large = model.prefs.text === 'large'
-  return lazyNode(entry.id, nodeView, [
-    entry,
-    place.x,
-    place.y,
-    state,
-    large,
-    entry.era > game.stage + 1 && state === 'locked',
-    focused,
-    state !== 'owned' && game.openActions.includes(entry.id),
-    state === 'saving'
-      ? Math.min(1, studyProgressOf(studyList(game.studies).find((item) => item.id === entry.id)))
-      : 0,
-    h,
-  ])
+const NONE: ReadonlySet<ResearchId> = new Set()
+let lastFound: Readonly<{ t: Messages; words: string; ids: ReadonlySet<ResearchId> }> | null = null
+
+/* The items a search finds: by name, by effect, or by track. */
+const foundIn = (t: Messages, query: string): ReadonlySet<ResearchId> => {
+  const words = query.trim().toLocaleLowerCase()
+  if (words.length < 2) return NONE
+  if (lastFound?.t === t && lastFound.words === words) return lastFound.ids
+  const ids = new Set(
+    researchList
+      .filter((entry) => {
+        const text = t.catalog.research[entry.id]
+        return [text.name, text.blurb, t.catalog.researchTracks[entry.track].label].some((part) =>
+          part.toLocaleLowerCase().includes(words),
+        )
+      })
+      .map((entry) => entry.id),
+  )
+  lastFound = { t, words, ids }
+  return ids
 }
 
+const isFar = (game: Game, entry: ResearchDef, state: State): boolean =>
+  entry.era > game.stage + 1 && state === 'locked'
+
+const NODE = css({
+  position: 'absolute',
+  zIndex: '3',
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: '1',
+  borderRadius: 'xl',
+  paddingInline: '1',
+  textAlign: 'center',
+})
+const NODE_LIVE = css({
+  cursor: 'pointer',
+  _hover: { backgroundColor: 'color-mix(in oklab, var(--foreground) 4%, transparent)' },
+  '&[data-lit]': {
+    backgroundColor: 'color-mix(in oklab, var(--primary-strong) 7.000000000000001%, transparent)',
+  },
+  '&[aria-pressed="true"]': {
+    backgroundColor: 'color-mix(in oklab, var(--foreground) 9%, transparent)',
+  },
+})
+const FOUND = css({
+  borderRadius: 'sm',
+  backgroundColor: 'color-mix(in oklab, var(--warn) 22%, transparent)',
+  boxShadow: '0 0 0 2px color-mix(in oklab, var(--warn) 22%, transparent)',
+})
+const ONE_LINE = css({
+  minWidth: '0',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+})
+const PIP = css({
+  position: 'absolute',
+  top: '-1',
+  right: '-1.5',
+  display: 'grid',
+  width: '4',
+  height: '4',
+  placeItems: 'center',
+  borderRadius: 'full',
+  backgroundColor: 'canvas',
+})
+
+/* One item on the canvas: its icon, with its name under it. */
 const nodeView = (
   entry: ResearchDef,
-  x: number,
-  y: number,
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+  pad: number,
   state: State,
-  large: boolean,
   far: boolean,
   focused: boolean,
+  lit: boolean,
+  found: boolean,
+  dim: boolean,
   open: boolean,
   share: number,
   h: H<Message>,
 ): Content => {
-  const size = nodeSize(large ? 1.5 : 1)
-  const style = { left: `${x}px`, top: `${y}px`, width: `${size.w}px`, height: `${size.h}px` }
-  const shape = cx(
-    css({
-      position: 'absolute',
-      display: 'flex',
-      alignItems: 'center',
-      gap: '2.5',
-      overflow: 'hidden',
-      borderRadius: 'xl',
-      paddingInline: '2.5',
-      paddingBlock: '1',
-      textAlign: 'left',
-      transitionProperty: 'filter,box-shadow,outline-color,opacity',
-      transitionDuration: 'fast',
-      transitionTimingFunction: 'out',
-    }),
-    NODE_CLASS[state],
-    focused
-      ? css({
-          outlineWidth: '2px',
-          outlineStyle: 'solid',
-          outlineOffset: '0.5',
-          outlineColor: 'primaryStrong',
-        })
-      : css({
-          outlineWidth: '2px',
-          outlineStyle: 'solid',
-          outlineOffset: '0.5',
-          outlineColor: 'transparent',
-        }),
-    far
-      ? css({
-          opacity: 0.45,
-        })
-      : '',
-  )
-  const body = card(open, share, entry, state, large, far, h)
+  const t = copy(h)
+  const grey = state === 'locked'
+  const body: ReadonlyArray<Child> = [
+    h.span
+      .class(css({ position: 'relative', display: 'grid', flexShrink: '0' }))
+      .children(
+        researchMark(entry, 'lg', grey, h),
+        state === 'owned'
+          ? h.span
+              .class(cx(PIP, css({ color: 'ok' })))
+              .children(icon(h, Check, css({ width: '3', height: '3', strokeWidth: '3' })))
+          : open
+            ? h.span
+                .class(cx(PIP, css({ color: 'warn' })))
+                .children(icon(h, TriangleAlert, css({ width: '3', height: '3' })))
+            : undefined,
+        state === 'saving'
+          ? h.span
+              .class(
+                css({ position: 'absolute', insetInline: '2', bottom: '-1', display: 'block' }),
+              )
+              .children(meter(h, share, css({ backgroundColor: 'foreground' })))
+          : undefined,
+      ),
+    h.span
+      .class(
+        cx(
+          css({
+            maxWidth: '100%',
+            fontSize: 'type.11',
+            lineHeight: '1.25',
+            fontWeight: 'medium',
+            lineClamp: 2,
+            overflowWrap: 'anywhere',
+          }),
+          grey ? css({ color: 'mutedForeground' }) : '',
+          found ? FOUND : '',
+        ),
+      )
+      .children(t.catalog.research[entry.id].name),
+  ]
+  const style = {
+    left: `${left}px`,
+    top: `${top}px`,
+    width: `${width}px`,
+    height: `${height}px`,
+    paddingTop: `${pad}px`,
+  }
+  const shape = cx(NODE, far || dim ? css({ opacity: 0.4 }) : '')
   return far
     ? h.div
         .key(entry.id)
@@ -1237,11 +1086,12 @@ const nodeView = (
         .attr('aria-disabled', 'true')
         .style(style)
         .class(shape)
-        .children(body)
+        .children(...body)
     : h.button
         .key(entry.id)
         .attr('type', 'button')
         .attr('data-research', entry.id)
+        .attr('data-lit', lit ? '' : undefined)
         .attr('aria-pressed', focused ? 'true' : 'false')
         .on('click', () =>
           Message.ResearchChanged({ message: ResearchMessage.Focused({ id: entry.id }) }),
@@ -1250,291 +1100,314 @@ const nodeView = (
           Message.ResearchChanged({ message: ResearchMessage.Bought({ id: entry.id }) }),
         )
         .style(style)
-        .class(shape)
-        .children(body)
+        .class(cx(shape, NODE_LIVE))
+        .children(...body)
 }
 
-const wires = (model: Model, layout: Layout, focus: ResearchDef, h: H<Message>): Content =>
+const RAIL = css({ stroke: 'color-mix(in oklab, var(--foreground) 16%, transparent)' })
+const RAIL_DONE = css({ stroke: 'color-mix(in oklab, var(--foreground) 45%, transparent)' })
+const LIT = css({ stroke: 'primaryStrong' })
+const LIT_FILL = css({ fill: 'primaryStrong', stroke: 'none' })
+
+/* Every line on the canvas: the rails of each track, and the focused item's links on top. */
+const marks = (
+  layout: Areas,
+  links: ReadonlyArray<Link>,
+  lit: ReadonlySet<string>,
+  owned: ReadonlySet<ResearchId>,
+  h: H<Message>,
+): Content =>
   h.svg
+    .key('marks')
     .attr('aria-hidden', 'true')
     .attr('xmlns', 'http://www.w3.org/2000/svg')
     .class(
       css({
         pointerEvents: 'none',
         position: 'absolute',
-        inset: '0',
+        top: '0',
+        left: '0',
+        zIndex: '2',
         overflow: 'visible',
       }),
     )
     .attr('width', String(layout.width))
     .attr('height', String(layout.height))
     .attr('fill', 'none')
+    .attr('stroke-linecap', 'round')
+    .attr('stroke-linejoin', 'round')
     .children(
-      ...layout.wires.map((wire) => {
-        const done = wire.from
-          ? has(model.board.game, wire.from)
-          : wire.to
-            ? has(model.board.game, wire.to)
-            : false
-        const lit = focus.id === wire.to || focus.id === wire.from
-        return h.path
-          .key(wire.key)
-          .attr('d', wire.d)
-          .attr('stroke-width', lit ? '2.25' : wire.root ? '2' : '1.5')
-          .attr('stroke-linecap', 'round')
-          .attr('stroke-linejoin', 'round')
-          .class(
-            cx(
-              lit
-                ? css({
-                    stroke: 'primaryStrong',
-                  })
-                : done
-                  ? css({
-                      stroke: 'color-mix(in oklab, var(--foreground) 40%, transparent)',
-                    })
-                  : wire.root
-                    ? css({
-                        stroke: 'color-mix(in oklab, var(--foreground) 15%, transparent)',
-                      })
-                    : css({
-                        stroke: 'color-mix(in oklab, var(--foreground) 20%, transparent)',
-                      }),
-              css({
-                transitionProperty: 'stroke',
-                transitionDuration: 'fast',
-                transitionTimingFunction: 'out',
-              }),
-            ),
-          )
-          .attr('stroke-dasharray', done || wire.root ? undefined : '3 4')
-          .children()
-      }),
+      ...layout.rails
+        .toSorted((a, b) => Number(lit.has(a.key)) - Number(lit.has(b.key)))
+        .map((rail) =>
+          h.path
+            .key(rail.key)
+            .attr('d', rail.d)
+            .attr('stroke-width', lit.has(rail.key) ? '2' : '1.5')
+            .class(lit.has(rail.key) ? LIT : owned.has(rail.from) ? RAIL_DONE : RAIL)
+            .children(),
+        ),
+      ...links.flatMap((link) => [
+        h.path
+          .key(`link-${link.key}`)
+          .attr('d', link.d)
+          .attr('stroke-width', '2')
+          .class(LIT)
+          .children(),
+        h.path.key(`head-${link.key}`).attr('d', link.head).class(LIT_FILL).children(),
+      ]),
     )
 
 const progressOf = (game: Game, track: ResearchTrack) => {
   const entries = researchList.filter((entry) => entry.track === track)
-  return { owned: entries.filter((entry) => has(game, entry.id)).length, total: entries.length }
+  return {
+    owned: entries.filter((entry) => has(game, entry.id)).length,
+    ready: entries.filter((entry) => !has(game, entry.id) && researchReady(game, entry.id)).length,
+    total: entries.length,
+  }
 }
 
-const progressBar = (
-  game: Game,
-  track: ResearchTrack,
-  className: string,
-  h: H<Message>,
-): Content => {
-  const { owned, total } = progressOf(game, track)
-  return h.div
+/* The track's area: a rounded panel under its items. */
+const areaView = (track: ResearchTrack, edge: number, head: number, h: H<Message>): Content =>
+  h.section
+    .key(`area-${track}`)
+    .attr('data-area', track)
+    .attr('aria-label', copy(h).catalog.researchTracks[track].label)
+    .style({ top: `${head}px`, left: `${edge}px`, right: `${edge}px` })
     .class(
-      cx(
-        css({
-          display: 'flex',
-          alignItems: 'center',
-          gap: '2',
-        }),
-        className,
-      ),
+      css({
+        position: 'absolute',
+        bottom: '0',
+        zIndex: '1',
+        borderRadius: '2xl',
+        backgroundColor: 'color-mix(in oklab, var(--foreground) 3.5000000000000004%, transparent)',
+      }),
+    )
+    .children()
+
+/* The Era of each group of columns. */
+const eraStrip = (game: Game, layout: Areas, h: H<Message>): Content =>
+  h.div
+    .key('eras')
+    .style({ minWidth: `${layout.width}px` })
+    .class(
+      css({
+        position: 'sticky',
+        top: '0',
+        zIndex: '10',
+        height: '7',
+        borderBottomWidth: '1px',
+        borderBottomStyle: 'solid',
+        borderColor: 'hairline',
+        backgroundColor: 'canvas',
+      }),
     )
     .children(
-      h.span
-        .class(
-          css({
-            height: '1',
-            flex: '1 1 0%',
-            overflow: 'hidden',
-            borderRadius: 'full',
-            backgroundColor: 'well',
-            boxShadow: 'well',
-          }),
-        )
-        .children(
-          h.span
-            .class(
+      ...layout.columns.map((column) =>
+        h.span
+          .key(`era-${column.era}`)
+          .class(
+            cx(
+              ONE_LINE,
               css({
-                display: 'block',
+                position: 'absolute',
+                top: '0',
+                display: 'flex',
                 height: '100%',
-                borderRadius: 'full',
-                backgroundColor: 'ok',
+                alignItems: 'center',
+                gap: '1',
+                borderLeftWidth: '1px',
+                borderLeftStyle: 'solid',
+                borderColor: 'hairline',
+                paddingLeft: '2',
+                fontSize: 'type.10-5',
+                color: 'mutedForeground',
               }),
-            )
-            .style({ width: `${(owned / total) * 100}%` })
-            .children(),
-        ),
-      h.span
-        .class(
-          cx(
-            FIGURE,
-            css({
-              fontSize: 'type.10-5',
-              color: 'mutedForeground',
-            }),
+              column.era === game.stage ? css({ fontWeight: 'medium', color: 'foreground' }) : '',
+            ),
+          )
+          .style({ left: `${column.x}px`, width: `${column.w}px` })
+          .children(
+            copy(h).catalog.eras[column.era]?.name ?? eraName(column.era),
+            column.era === game.stage
+              ? h.span
+                  .class(
+                    css({
+                      width: '1.5',
+                      height: '1.5',
+                      flexShrink: '0',
+                      borderRadius: 'full',
+                      backgroundColor: 'ok',
+                    }),
+                  )
+                  .children()
+              : undefined,
           ),
-        )
-        .children(`${owned}/${total}`),
+      ),
     )
-}
 
-const eraLabel = (game: Game, era: number, h: H<Message>): ReadonlyArray<Child> => [
-  era > game.stage
-    ? icon(
-        h,
-        Lock,
-        css({
-          width: '3',
-          height: '3',
-        }),
-      )
-    : undefined,
-  copy(h).catalog.eras[era]?.name ?? eraName(era),
-  era === game.stage
-    ? h.span
-        .class(
-          css({
-            width: '1.5',
-            height: '1.5',
-            borderRadius: 'full',
-            backgroundColor: 'ok',
-          }),
-        )
-        .children()
-    : undefined,
-]
-
-const backdrop = (model: Model, layout: Layout, h: H<Message>): ReadonlyArray<Content> => {
-  const t = copy(h)
-
-  const game = model.board.game
-  const bands = layout.bands.map((band) =>
+const bands = (game: Game, layout: Areas, h: H<Message>): ReadonlyArray<Content> =>
+  layout.columns.map((column) =>
     h.div
-      .key(`era-${band.era}`)
+      .key(`band-${column.era}`)
       .class(
         cx(
           css({
             position: 'absolute',
-            borderTopWidth: '1px',
-            borderTopStyle: 'solid',
+            top: '0',
+            borderLeftWidth: '1px',
+            borderLeftStyle: 'solid',
             borderColor: 'hairline',
           }),
-          band.era === game.stage
-            ? css({
-                backgroundColor: 'color-mix(in oklab, var(--ok) 3.5000000000000004%, transparent)',
-              })
-            : band.era > game.stage + 1
-              ? css({
-                  backgroundColor: 'color-mix(in oklab, var(--foreground) 4%, transparent)',
-                })
-              : band.era > game.stage
-                ? css({
-                    backgroundColor: 'color-mix(in oklab, var(--foreground) 2%, transparent)',
-                  })
-                : '',
+          column.era === game.stage
+            ? css({ backgroundColor: 'color-mix(in oklab, var(--ok) 6%, transparent)' })
+            : '',
         ),
       )
-      .style({
-        left: `${band.x}px`,
-        top: `${band.y}px`,
-        width: `${band.w}px`,
-        height: `${band.h}px`,
-      })
-      .children(
-        h.span
-          .class(
-            css(
-              EYEBROW_STYLE,
-              {
-                position: 'absolute',
-                top: '3',
-                left: '5',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '1.5',
-              },
-              band.era === game.stage && {
-                color: 'foreground',
-              },
-            ),
-          )
-          .children(...eraLabel(game, band.era, h)),
-      ),
+      .style({ left: `${column.x}px`, width: `${column.w}px`, height: `${layout.height}px` })
+      .children(),
   )
-  const roots = layout.tracks.map((track) =>
-    h.div
-      .key(`root-${track.track}`)
-      .class(
-        css({
-          position: 'absolute',
-          display: 'flex',
-          width: '180px',
-          translate: '-50% -50%',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '2',
-        }),
-      )
-      .style({ left: `${track.x}px`, top: `${track.y}px` })
-      .children(
-        h.span
-          .class(
-            css({
-              display: 'grid',
-              width: '14',
-              height: '14',
-              placeItems: 'center',
-              borderRadius: '2xl',
-              backgroundColor: 'card',
-              boxShadow: 'card',
-            }),
-          )
-          .children(
-            icon(
-              h,
-              TRACK_ICONS[track.track],
-              css({
-                width: '6',
-                height: '6',
-              }),
-            ),
-          ),
-        h.span
-          .class(
-            css({
-              fontSize: 'type.14',
-              fontWeight: 'semibold',
-            }),
-          )
-          .children(t.catalog.researchTracks[track.track].label),
-        progressBar(game, track.track, css({ width: '28' }), h),
-      ),
-  )
-  return [...bands, ...roots]
-}
 
-const scrollTo = (host: HTMLElement, target: Element, behavior: ScrollBehavior) => {
-  const box = target.getBoundingClientRect()
-  const view = host.getBoundingClientRect()
+const tree = (
+  model: Model,
+  focus: ResearchDef,
+  track: ResearchTrack,
+  found: ReadonlySet<ResearchId>,
+  h: H<Message>,
+): ReadonlyArray<Content> => {
+  const game = model.board.game
+  const input = { track, compact: isPhone(), scale: scaleOf(model) }
+  const layout = researchAreas(input)
+  const chain = chainOf(focus.id)
+  const studies = studyList(game.studies)
+  const states = new Map<ResearchId, State>()
+  for (const { entry } of layout.spots.values()) states.set(entry.id, stateOf(game, entry))
+  const searching = found.size > 0
+  const key = [...states.values()].join()
   if (
-    box.left > view.left &&
-    box.right < view.right &&
-    box.top > view.top + 80 &&
-    box.bottom < view.bottom - 80
+    keptMarks?.layout !== layout ||
+    keptMarks.key !== key ||
+    keptMarks.focus !== focus.id ||
+    keptMarks.h !== h
   )
-    return
-  target.scrollIntoView({ block: 'center', inline: 'center', behavior })
+    keptMarks = {
+      layout,
+      key,
+      focus: focus.id,
+      h,
+      view: marks(
+        layout,
+        researchLinks(input, focus.id),
+        chainEdges(focus.id),
+        new Set([...states].filter(([, state]) => state === 'owned').map(([id]) => id)),
+        h,
+      ),
+    }
+  const pad = 8 * input.scale
+  const body = h.div
+    .key('tree')
+    .attr('data-track', track)
+    .class(css({ position: 'relative' }))
+    .style({ minWidth: `${layout.width}px`, height: `${layout.height}px` })
+    .children(
+      ...bands(game, layout, h),
+      lazyNode(`area-${track}`, areaView, [track, layout.edge, layout.head, h]),
+      keptMarks.view,
+      ...[...layout.spots.values()].map((spot) => {
+        const entry = spot.entry
+        const state = states.get(entry.id) ?? 'locked'
+        return lazyNode(entry.id, nodeView, [
+          entry,
+          spot.x - layout.cell.w / 2 + 10,
+          spot.y - layout.icon / 2 - pad + 2,
+          layout.cell.w - 20,
+          layout.cell.h - 4,
+          pad - 2,
+          state,
+          isFar(game, entry, state),
+          entry.id === focus.id,
+          chain.has(entry.id),
+          found.has(entry.id),
+          searching && !found.has(entry.id),
+          state !== 'owned' && game.openActions.includes(entry.id),
+          state === 'saving'
+            ? Math.min(1, studyProgressOf(studies.find((item) => item.id === entry.id)))
+            : 0,
+          h,
+        ])
+      }),
+    )
+  return [eraStrip(game, layout, h), body]
 }
 
-const attachScroll = (host: HTMLElement): (() => void) => {
-  const focused = host.querySelector('[aria-pressed="true"]')
-  if (focused) scrollTo(host, focused, 'instant')
-  const watch = new MutationObserver((changes) => {
-    for (const change of changes)
-      if ((change.target as Element).getAttribute('aria-pressed') === 'true')
-        scrollTo(host, change.target as Element, 'smooth')
+const attachTree = (host: HTMLElement): (() => void) => {
+  const view = host.querySelector<HTMLElement>('[data-research-scroll]')
+  if (!view) return () => {}
+  const STRIP = 28
+  const show = (target: Element, behavior: ScrollBehavior) => {
+    const box = target.getBoundingClientRect()
+    const frame = view.getBoundingClientRect()
+    /* The part of the view an item can sit in: under the Era strip, and above a phone's sheet. */
+    const sheet = isPhone()
+      ? host.parentElement?.querySelector('aside')?.getBoundingClientRect().top
+      : undefined
+    const top = frame.top + STRIP
+    const bottom = Math.min(frame.bottom, sheet ?? frame.bottom)
+    if (
+      box.left > frame.left + 8 &&
+      box.right < frame.right - 8 &&
+      box.top > top + 8 &&
+      box.bottom < bottom - 8
+    )
+      return
+    view.scrollTo({
+      left: view.scrollLeft + (box.left + box.right) / 2 - (frame.left + frame.right) / 2,
+      top: view.scrollTop + (box.top + box.bottom) / 2 - (top + bottom) / 2,
+      behavior,
+    })
+  }
+  const pressed = () => view.querySelector('[data-research][aria-pressed="true"]')
+  const shown = () => view.querySelector('[data-track]')?.getAttribute('data-track') ?? null
+  let seen = pressed()?.getAttribute('data-research') ?? null
+  let track = shown()
+  /* A phone's row of tracks is wider than the view, so the shown track comes into it. */
+  const showTab = (behavior: ScrollBehavior) =>
+    host
+      .querySelector('[data-jump][aria-current]')
+      ?.scrollIntoView({ inline: 'center', block: 'nearest', behavior })
+  showTab('instant')
+  const first = pressed()
+  if (first) show(first, 'instant')
+  /* Follow the focus when it moves to another item. Another track starts at its first column,
+     unless it holds the focus. */
+  const watch = new MutationObserver(() => {
+    const now = pressed()
+    const id = now?.getAttribute('data-research') ?? null
+    const moved = shown() !== track
+    if (id === seen && !moved) return
+    seen = id
+    track = shown()
+    if (moved) showTab('smooth')
+    if (now) show(now, moved ? 'instant' : 'smooth')
+    else if (moved) view.scrollTo({ left: 0, top: 0 })
   })
-  watch.observe(host, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] })
+  watch.observe(view, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ['aria-pressed', 'data-track'],
+  })
   const events = new AbortController()
+  const on = { signal: events.signal }
+  /* A mouse drags the canvas. Touch and trackpads scroll it on their own. */
   let start: { id: number; x: number; y: number; left: number; top: number } | null = null
   let dragged = false
-  host.addEventListener(
+  const release = () => {
+    start = null
+    view.style.removeProperty('cursor')
+    view.style.removeProperty('user-select')
+  }
+  view.addEventListener(
     'pointerdown',
     (event) => {
       if (event.pointerType !== 'mouse' || event.button !== 0) return
@@ -1542,44 +1415,40 @@ const attachScroll = (host: HTMLElement): (() => void) => {
         id: event.pointerId,
         x: event.clientX,
         y: event.clientY,
-        left: host.scrollLeft,
-        top: host.scrollTop,
+        left: view.scrollLeft,
+        top: view.scrollTop,
       }
       dragged = false
     },
-    { signal: events.signal },
+    on,
   )
-  host.addEventListener(
+  view.addEventListener(
     'pointermove',
     (event) => {
       if (!start || start.id !== event.pointerId) return
-      if ((event.buttons & 1) === 0) {
-        start = null
-        host.classList.remove('cursor-grabbing', 'select-none')
-        return
-      }
+      if ((event.buttons & 1) === 0) return release()
       const dx = event.clientX - start.x
       const dy = event.clientY - start.y
       if (!dragged && Math.hypot(dx, dy) < 5) return
       if (!dragged) {
         dragged = true
-        host.setPointerCapture(event.pointerId)
-        host.classList.add('cursor-grabbing', 'select-none')
+        view.setPointerCapture(event.pointerId)
+        view.style.setProperty('cursor', 'grabbing')
+        view.style.setProperty('user-select', 'none')
       }
       event.preventDefault()
-      host.scrollLeft = start.left - dx
-      host.scrollTop = start.top - dy
+      view.scrollLeft = start.left - dx
+      view.scrollTop = start.top - dy
     },
-    { signal: events.signal },
+    on,
   )
   const end = (event: PointerEvent) => {
-    if (start?.id !== event.pointerId) return
-    start = null
-    host.classList.remove('cursor-grabbing', 'select-none')
+    if (start?.id === event.pointerId) release()
   }
-  host.addEventListener('pointerup', end, { signal: events.signal })
-  host.addEventListener('pointercancel', end, { signal: events.signal })
-  host.addEventListener(
+  view.addEventListener('pointerup', end, on)
+  view.addEventListener('pointercancel', end, on)
+  /* The click that ends a drag does not pick the item under the pointer. */
+  view.addEventListener(
     'click',
     (event) => {
       if (!dragged || event.detail === 0) return
@@ -1589,26 +1458,235 @@ const attachScroll = (host: HTMLElement): (() => void) => {
     },
     { capture: true, signal: events.signal },
   )
-  host.addEventListener('dragstart', (event) => event.preventDefault(), {
-    signal: events.signal,
-  })
+  view.addEventListener('dragstart', (event) => event.preventDefault(), on)
   return () => {
     watch.disconnect()
     events.abort()
   }
 }
 
-const ResearchScroll = Mount.make('ResearchScroll', {}, (element: HTMLElement) =>
-  Effect.scoped(
-    Effect.gen(function* () {
-      yield* Effect.acquireRelease(
-        Effect.sync(() => attachScroll(element)),
-        (dispose) => Effect.sync(dispose),
-      )
-      return Message.Synced()
-    }),
+/* The listeners live as long as the pane does, so this is a stream that never ends. */
+const ResearchTree = Mount.makeStream('ResearchTree', {}, (element: HTMLElement) =>
+  Stream.callback<Message>(() =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        yield* Effect.acquireRelease(
+          Effect.sync(() => attachTree(element)),
+          (dispose) => Effect.sync(dispose),
+        )
+        return yield* Effect.never
+      }),
+    ),
   ),
 )
+
+/* The list of tracks: a column beside the tree, or a row above it on a phone. A track shows its
+   name, how much of it is researched, and how much is ready. A dot marks a track that holds part
+   of the focused item's chain, and a search shows how many items it found in each track. */
+const trackList = (
+  model: Model,
+  focus: ResearchDef,
+  shown: ResearchTrack,
+  found: ReadonlySet<ResearchId>,
+  h: H<Message>,
+): Content => {
+  const t = copy(h)
+  const game = model.board.game
+  const linked = new Set([...chainOf(focus.id)].map((id) => RESEARCH[id].track))
+  return h.div
+    .key('tracks')
+    .attr('role', 'navigation')
+    .attr('aria-label', t.research.tracks)
+    .class(
+      css({
+        display: 'flex',
+        minHeight: '0',
+        flex: '1 1 0%',
+        flexDirection: 'column',
+        gap: '0.5',
+        overflowY: 'auto',
+        paddingInline: '2',
+        paddingBottom: '3',
+        scrollbarWidth: 'none',
+        _compact: {
+          flex: 'none',
+          flexDirection: 'row',
+          gap: '1',
+          overflowX: 'auto',
+          paddingBottom: '2',
+        },
+      }),
+    )
+    .children(
+      ...areaTracks.map((track) => {
+        const { owned, ready, total } = progressOf(game, track)
+        const hits = areaOrder.filter((id) => found.has(id) && RESEARCH[id].track === track).length
+        const on = shown === track
+        return h.button
+          .key(track)
+          .attr('type', 'button')
+          .attr('data-jump', track)
+          .attr('aria-current', on ? 'true' : undefined)
+          .on('click', () =>
+            Message.ResearchChanged({ message: ResearchMessage.TrackPicked({ track }) }),
+          )
+          .class(
+            cx(
+              css({
+                display: 'flex',
+                height: '14',
+                flexShrink: '0',
+                cursor: 'pointer',
+                alignItems: 'center',
+                gap: '3',
+                borderRadius: 'xl',
+                paddingInline: '3',
+                textAlign: 'left',
+                _hover: {
+                  backgroundColor: 'color-mix(in oklab, var(--foreground) 5%, transparent)',
+                },
+              }),
+              on ? css({ backgroundColor: 'well', boxShadow: 'well' }) : '',
+            ),
+          )
+          .children(
+            h.span.class(css({ position: 'relative', display: 'grid', flexShrink: '0' })).children(
+              icon(h, TRACK_ICONS[track], css({ width: '5', height: '5' })),
+              linked.has(track) && !on
+                ? h.span
+                    .attr('data-linked', '')
+                    .class(
+                      css({
+                        position: 'absolute',
+                        top: '-1',
+                        right: '-1',
+                        width: '2',
+                        height: '2',
+                        borderRadius: 'full',
+                        backgroundColor: 'primaryStrong',
+                        boxShadow: '0 0 0 2px var(--canvas)',
+                      }),
+                    )
+                    .children()
+                : undefined,
+            ),
+            h.span
+              .class(css({ display: 'flex', minWidth: '0', flexDirection: 'column', gap: '0.5' }))
+              .children(
+                h.span
+                  .class(css({ whiteSpace: 'nowrap', fontSize: 'type.13', fontWeight: 'medium' }))
+                  .children(t.catalog.researchTracks[track].label),
+                h.span
+                  .class(
+                    css({
+                      display: 'flex',
+                      alignItems: 'baseline',
+                      gap: '2',
+                      whiteSpace: 'nowrap',
+                      fontSize: 'type.11',
+                      color: 'mutedForeground',
+                    }),
+                  )
+                  .children(
+                    h.span
+                      .class(cx(FIGURE, css({ fontSize: 'type.10-5' })))
+                      .children(`${owned}/${total}`),
+                    found.size > 0
+                      ? hits > 0
+                        ? h.span
+                            .class(cx(FOUND, css({ color: 'foreground' })))
+                            .children(t.research.found(hits))
+                        : undefined
+                      : ready > 0
+                        ? h.span
+                            .class(css({ color: 'foreground' }))
+                            .children(t.research.ready(ready))
+                        : undefined,
+                  ),
+              ),
+          )
+      }),
+    )
+}
+
+const searchBox = (
+  model: Model,
+  focus: ResearchDef,
+  found: ReadonlySet<ResearchId>,
+  h: H<Message>,
+): Content => {
+  const t = copy(h)
+  const game = model.board.game
+  const query = model.board.research.query
+  const hits = areaOrder.filter(
+    (id) => found.has(id) && !isFar(game, RESEARCH[id], stateOf(game, RESEARCH[id])),
+  )
+  const next = hits[(hits.indexOf(focus.id) + 1) % Math.max(1, hits.length)]
+  return h.label
+    .key('search')
+    .class(
+      css({
+        display: 'flex',
+        height: '8',
+        minWidth: '0',
+        flexShrink: '0',
+        alignItems: 'center',
+        _compact: { flex: '1 1 0%' },
+        gap: '1.5',
+        borderRadius: 'lg',
+        backgroundColor: 'well',
+        paddingInline: '2',
+        boxShadow: 'well',
+      }),
+    )
+    .children(
+      icon(
+        h,
+        Search,
+        css({ width: '3.5', height: '3.5', flexShrink: '0', color: 'mutedForeground' }),
+      ),
+      h.input
+        .attr('type', 'text')
+        .value(query)
+        .attr('placeholder', t.research.search)
+        .attr('aria-label', t.research.search)
+        .attr('autocomplete', 'off')
+        .attr('spellcheck', 'false')
+        .class(
+          css({
+            height: '100%',
+            minWidth: '0',
+            flex: '1 1 0%',
+            backgroundColor: 'transparent',
+            fontSize: 'type.12-5',
+            color: 'foreground',
+            outlineStyle: 'none',
+            '&::placeholder': { color: 'mutedForeground' },
+          }),
+        )
+        .on('input', ({ value }) =>
+          Message.ResearchChanged({ message: ResearchMessage.Searched({ query: value }) }),
+        )
+        .on(
+          'keydown',
+          (payload) => {
+            if (payload.key === 'Enter' && next)
+              return Message.ResearchChanged({ message: ResearchMessage.Focused({ id: next }) })
+            if (payload.key === 'Escape' && query !== '')
+              return Message.ResearchChanged({ message: ResearchMessage.Searched({ query: '' }) })
+            return undefined
+          },
+          { preventDefault: true },
+        ),
+      query.trim().length >= 2
+        ? h.span
+            .class(
+              cx(FIGURE, css({ flexShrink: '0', fontSize: 'type.10-5', color: 'mutedForeground' })),
+            )
+            .children(t.research.found(found.size))
+        : undefined,
+    )
+}
 
 const linkRow = (game: Game, entry: ResearchDef, h: H<Message>): Content => {
   const t = copy(h)
@@ -2561,9 +2639,11 @@ const detail = (model: Model, entry: ResearchDef, h: H<Message>): Content => {
           : state === 'locked' || era > game.stage
             ? { label: t.research.locked, tone: 'outline' }
             : { label: t.research.available, tone: 'secondary' }
+  const expanded = model.board.research.detailOpen
   return h.aside
     .key('detail')
     .attr('data-exit', 'gesture')
+    .attr('data-peek', expanded ? undefined : '')
     .class(
       cx(
         css({
@@ -2592,6 +2672,8 @@ const detail = (model: Model, entry: ResearchDef, h: H<Message>): Content => {
             borderLeftWidth: '0px',
             paddingBottom: 'env(safe-area-inset-bottom)',
             boxShadow: 'float',
+            /* A phone's sheet starts as its header and its button, so the tree keeps the screen. */
+            '&[data-peek] > :not([data-detail-keep])': { display: 'none' },
           },
         }),
         'enter-panel',
@@ -2599,14 +2681,21 @@ const detail = (model: Model, entry: ResearchDef, h: H<Message>): Content => {
       ),
     )
     .children(
-      h.div
+      h.button
+        .key('handle')
+        .attr('type', 'button')
+        .attr('data-detail-keep', '')
+        .attr('aria-expanded', expanded ? 'true' : 'false')
+        .attr('aria-label', expanded ? t.research.hideDetail : t.research.showDetail)
+        .on('click', () => Message.ResearchChanged({ message: ResearchMessage.DetailToggled() }))
         .class(
           css({
             display: 'none',
             flexShrink: '0',
+            cursor: 'pointer',
             justifyContent: 'center',
-            paddingTop: '2',
-            paddingBottom: '0.5',
+            paddingTop: '2.5',
+            paddingBottom: '1.5',
             _compact: {
               display: 'flex',
             },
@@ -2682,6 +2771,7 @@ const detail = (model: Model, entry: ResearchDef, h: H<Message>): Content => {
             .children(),
         ),
       h.div
+        .attr('data-detail-keep', '')
         .class(
           css({
             display: 'flex',
@@ -2693,6 +2783,7 @@ const detail = (model: Model, entry: ResearchDef, h: H<Message>): Content => {
             borderColor: 'hairline',
             paddingInline: '5',
             paddingBlock: '4',
+            _compact: { paddingBlock: '2' },
           }),
         )
         .children(
@@ -2874,6 +2965,7 @@ const detail = (model: Model, entry: ResearchDef, h: H<Message>): Content => {
           linkSection(t.research.leadsTo, follow, game, h),
         ),
       h.div
+        .attr('data-detail-keep', '')
         .class(
           css({
             display: 'flex',
@@ -3310,7 +3402,8 @@ export const researchPanel = (
   const t = copy(h)
 
   const focus = focusOf(model)
-  const layout = researchLayout(scaleOf(model))
+  const track = model.board.research.track ?? focus.track
+  const found = foundIn(t, model.board.research.query)
   const unsampled = unsampledOf(ledgerOf(model))
   return h.div
     .key('research')
@@ -3330,6 +3423,8 @@ export const researchPanel = (
     )
     .children(
       h.div
+        .key('tree-pane')
+        .onMount(ResearchTree({}))
         .class(
           css({
             position: 'absolute',
@@ -3337,65 +3432,84 @@ export const researchPanel = (
             left: '0',
             right: 'var(--sheet-w)',
             display: 'flex',
-            flexDirection: 'column',
             _compact: {
               right: '0',
+              flexDirection: 'column',
             },
           }),
         )
         .children(
           h.div
+            .key('side')
             .class(
               css({
                 display: 'flex',
-                height: '11',
+                width: '52',
                 flexShrink: '0',
-                alignItems: 'center',
-                gap: '3',
-                paddingInline: '4',
+                flexDirection: 'column',
+                borderRightWidth: '1px',
+                borderRightStyle: 'solid',
+                borderColor: 'hairline',
+                _compact: { width: 'auto', borderRightWidth: '0' },
               }),
             )
             .children(
-              h.span
+              h.div
                 .class(
                   css({
+                    display: 'flex',
                     flexShrink: '0',
-                    fontSize: 'type.17',
-                    fontWeight: 'semibold',
-                    letterSpacing: 'tight',
+                    flexDirection: 'column',
+                    gap: '3',
+                    paddingInline: '4',
+                    paddingTop: '4',
+                    paddingBottom: '4',
+                    _compact: {
+                      height: '11',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      paddingBlock: '0',
+                    },
                   }),
                 )
-                .children(t.research.research),
-              unsampled.share >= 0.01
-                ? h.span
+                .children(
+                  h.span
                     .class(
                       css({
-                        marginLeft: 'auto',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '1',
-                        fontSize: 'type.11-5',
-                        color: 'warn',
+                        flexShrink: '0',
+                        fontSize: 'type.17',
+                        fontWeight: 'semibold',
+                        letterSpacing: 'tight',
                       }),
                     )
-                    .attr('title', t.hud.unsampledHint)
-                    .children(
-                      icon(
-                        h,
-                        TriangleAlert,
-                        css({
-                          width: '3',
-                          height: '3',
-                        }),
-                      ),
-                      t.hud.unsampled(Math.round(unsampled.share * 100)),
-                    )
-                : undefined,
+                    .children(t.research.research),
+                  searchBox(model, focus, found, h),
+                  unsampled.share >= 0.01
+                    ? h.span
+                        .class(
+                          css({
+                            display: 'flex',
+                            flexShrink: '0',
+                            alignItems: 'center',
+                            gap: '1',
+                            fontSize: 'type.11-5',
+                            color: 'warn',
+                          }),
+                        )
+                        .attr('title', t.hud.unsampledHint)
+                        .children(
+                          icon(h, TriangleAlert, css({ width: '3', height: '3' })),
+                          t.hud.unsampled(Math.round(unsampled.share * 100)),
+                        )
+                    : undefined,
+                ),
+              trackList(model, focus, track, found, h),
             ),
           h.div
             .class(
               css({
                 position: 'relative',
+                minWidth: '0',
                 minHeight: '0',
                 flex: '1 1 0%',
               }),
@@ -3403,13 +3517,17 @@ export const researchPanel = (
             .children(
               h.div
                 .key('scroll')
-                .onMount(ResearchScroll({}))
+                .attr('data-research-scroll', '')
                 .class(
                   cx(
                     css({
                       position: 'absolute',
                       inset: '0',
-                      cursor: 'grab',
+                      _compact: {
+                        borderTopWidth: '1px',
+                        borderTopStyle: 'solid',
+                        borderColor: 'hairline',
+                      },
                     }),
                     SCROLL,
                   ),
@@ -3418,32 +3536,15 @@ export const researchPanel = (
                   h.div
                     .class(
                       css({
-                        width: 'fit-content',
-                        padding: '4',
+                        width: 'max-content',
+                        minWidth: '100%',
+                        paddingBottom: '40',
                         _compact: {
                           paddingBottom: '68vh',
                         },
                       }),
                     )
-                    .children(
-                      h.div
-                        .class(
-                          css({
-                            position: 'relative',
-                          }),
-                        )
-                        .style({
-                          width: `${layout.width}px`,
-                          height: `${layout.height}px`,
-                        })
-                        .children(
-                          ...backdrop(model, layout, h),
-                          wires(model, layout, focus, h),
-                          ...[...layout.placed.values()].map((place) =>
-                            node(model, place, place.entry.id === focus.id, h),
-                          ),
-                        ),
-                    ),
+                    .children(...tree(model, focus, track, found, h)),
                 ),
               poolDeck(model, h),
             ),

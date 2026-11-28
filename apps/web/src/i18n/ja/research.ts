@@ -63,4 +63,10 @@ export const research: Messages['research'] = {
   hidePools: 'プール一覧を閉じる',
   outOf: (held, cap) => `${held} / ${cap}`,
   resizePane: 'サイドパネルの幅を変更',
+  search: 'リサーチを検索',
+  found: (count) => `${count}件`,
+  ready: (count) => `研究可能 ${count}`,
+  tracks: 'トラック',
+  showDetail: '詳細を表示',
+  hideDetail: '詳細を隠す',
 }

@@ -5,7 +5,13 @@ import { TradeoffOption } from '@quorum/ui/game/tradeoff'
 import { Effect, Schema } from 'effect'
 import * as Drag from './drag.ts'
 import * as MenuControl from './menu.ts'
-import { DOCK_GROUPS, EXIT_IDS, REQUEST_KINDS, type DockGroup } from '@quorum/simulation/catalog'
+import {
+  DOCK_GROUPS,
+  EXIT_IDS,
+  REQUEST_KINDS,
+  RESEARCH_TRACKS,
+  type DockGroup,
+} from '@quorum/simulation/catalog'
 import type { Ledger } from '@quorum/simulation/ledger'
 import { solveFlow } from '@quorum/simulation/solve'
 import { exitOffers } from '@quorum/simulation/exit'
@@ -245,8 +251,15 @@ export const Team = Schema.Struct({
 })
 export type Team = typeof Team.Type
 
+export const ResearchTrackId = Schema.Literals(RESEARCH_TRACKS.map((track) => track.key))
+
 export const Research = Schema.Struct({
   focus: Schema.NullOr(ResearchId),
+  /* The track the tree shows. Without one, it shows the focused item's track. */
+  track: Schema.NullOr(ResearchTrackId),
+  query: Schema.String,
+  /* A phone shows the detail sheet in full only when the player asks. */
+  detailOpen: Schema.Boolean,
   drag: Drag.DragModel,
   poolsOpen: Schema.Boolean,
   sheetWidth: Schema.Finite,

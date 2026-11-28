@@ -61,4 +61,10 @@ export const research: Messages['research'] = {
   hidePools: '收起洞察池列表',
   outOf: (held, cap) => `${held} / ${cap}`,
   resizePane: '调整侧边栏宽度',
+  search: '查找研究',
+  found: (count) => `找到 ${count} 项`,
+  ready: (count) => `${count} 项可开始`,
+  tracks: '方向',
+  showDetail: '显示详情',
+  hideDetail: '隐藏详情',
 }

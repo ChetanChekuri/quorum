@@ -64,4 +64,10 @@ export const research: Messages['research'] = {
   hidePools: 'Ocultar la lista de pools',
   outOf: (held: string, cap: string) => `${held} de ${cap}`,
   resizePane: 'Cambiar el tamaño del panel lateral',
+  search: 'Buscar investigación',
+  found: (count) => `${count} encontradas`,
+  ready: (count) => `${count} disponibles`,
+  tracks: 'Ramas',
+  showDetail: 'Mostrar detalles',
+  hideDetail: 'Ocultar detalles',
 }

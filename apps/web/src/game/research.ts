@@ -5,7 +5,8 @@ import {
   ResearchId,
   type ResearchId as ResearchIdType,
 } from '@quorum/simulation/state'
-import type { Research } from './model.ts'
+import { RESEARCH } from '@quorum/simulation/catalog'
+import { ResearchTrackId, type Research } from './model.ts'
 import * as Drag from './drag.ts'
 import type { UpdateReturnWithOutMessage } from './step.ts'
 
@@ -14,6 +15,9 @@ export const STUDY_QUEUE = 'study-queue'
 export const ResearchMessage = UiSchema.TaggedEnum({
   Focused: { id: ResearchId },
   Bought: { id: ResearchId },
+  TrackPicked: { track: ResearchTrackId },
+  Searched: { query: Schema.String },
+  DetailToggled: {},
   DragChanged: { message: Drag.Message },
   StudyMoved: { id: ResearchId, direction: Schema.Literals([1, -1]) },
   StudyPrioritized: { id: ResearchId },
@@ -42,6 +46,9 @@ export const SHEET_DEFAULT_WIDTH_PX = 320
 
 export const EMPTY_RESEARCH: Research = {
   focus: null,
+  track: null,
+  query: '',
+  detailOpen: false,
   drag: Drag.init(),
   poolsOpen: false,
   sheetWidth: SHEET_DEFAULT_WIDTH_PX,
@@ -86,7 +93,10 @@ const dragged = (research: Research, message: Drag.Message): ResearchReturn => {
 
 export const updateResearch = (research: Research, message: ResearchMessage): ResearchReturn =>
   ResearchMessage.match(message, {
-    Focused: ({ id }) => ({ model: { ...research, focus: id } }),
+    Focused: ({ id }) => ({ model: { ...research, focus: id, track: RESEARCH[id].track } }),
+    TrackPicked: ({ track }) => ({ model: { ...research, track } }),
+    Searched: ({ query }) => ({ model: { ...research, query } }),
+    DetailToggled: () => ({ model: { ...research, detailOpen: !research.detailOpen } }),
     Bought: ({ id }) => out(research, ResearchOutMessage.Study({ id })),
     DragChanged: ({ message: child }) => dragged(research, child),
     StudyMoved: ({ id, direction }) => out(research, ResearchOutMessage.Move({ id, direction })),
