@@ -20,6 +20,7 @@ import {
   UNHAPPY_MOOD,
   DATASTORE_MOVE_DH,
   SERVICE_HANDOFF_DH,
+  SERVICE_SETUP_DH,
   type ComponentId,
   BACKGROUND_FEATURES,
   FEATURES,
@@ -94,8 +95,10 @@ import {
   groupDataOf,
   has,
   eraOf,
+  frameworkReady,
   isDown,
   restarted,
+  runtimeReady,
   sreStaffed,
   topologyOfGroup,
 } from './lookups.ts'
@@ -329,6 +332,7 @@ const moved = (game: Game, item: WorkItem, tuning: Tuning): Game => {
     if (!game.services.some((service) => service.id === serviceId)) return game
     return withServiceId(game, serviceId, { owner: teamId })
   }
+  if (item.ref === 'setup') return game
   if (item.ref === 'datastore') {
     const serviceId = item.service
     if (!serviceId) return game
@@ -680,9 +684,7 @@ export const queueRunbook = (game: Game, kind: IncidentId): Action =>
 
 export type SplitRequest = Readonly<{
   kinds: ReadonlyArray<RequestKind>
-  service?: string
-  node?: string
-  name?: string
+  service: string
 }>
 
 export const capabilityFeatures = (
@@ -707,17 +709,11 @@ export const capabilityKloc = (game: Game, kind: RequestKind): number => {
   return features.reduce((sum, id) => sum + FEATURES[id].dh * KLOC_PER_DH, core)
 }
 
-const splitStack = (game: Game, request: SplitRequest) => {
-  const service = game.services.find((entry) => entry.id === request.service)
-  if (service) return stackOf(game, service)
-  const node = game.nodes.find((entry) => entry.id === request.node)
-  return node ? { runtime: node.runtime, framework: node.framework } : null
-}
-
 const kindsOf = (request: SplitRequest): ReadonlyArray<RequestKind> => [...new Set(request.kinds)]
 
 const kindCost = (game: Game, request: SplitRequest, kind: RequestKind): number => {
-  const to = splitStack(game, request)
+  const service = game.services.find((entry) => entry.id === request.service)
+  const to = service ? stackOf(game, service) : null
   const from = RUNTIMES[stackOf(game, serviceOfKind(game, kind)).runtime].language
   const language = to ? RUNTIMES[to.runtime].language : from
   const factor =
@@ -756,22 +752,12 @@ export const splitRefusal = (game: Game, request: SplitRequest): Refusal | null 
     const refusal = kindRefusal(game, request, kind)
     if (refusal) return refusal
   }
-  if (request.service !== undefined) {
-    const target = game.services.find((entry) => entry.id === request.service)
-    if (!target) return Refusal.NotAllowed({ reason: 'That Service is gone.' })
-    if (target.id === serviceOf(game).id)
-      return Refusal.NotAllowed({ reason: 'Move these back by carving them out again.' })
-    return null
-  }
-  const node = game.nodes.find((entry) => entry.id === request.node)
-  if (!node || node.type !== 'server' || node.serviceId !== null)
-    return Refusal.NotAllowed({ reason: 'Choose a Service or an empty App Server.' })
-  const name = (request.name ?? '').trim()
-  if (
-    name !== '' &&
-    game.services.some((service) => service.name.toLowerCase() === name.toLowerCase())
-  )
-    return Refusal.NotAllowed({ reason: `A Service is already called ${name}.` })
+  const target = game.services.find((entry) => entry.id === request.service)
+  if (!target) return Refusal.NotAllowed({ reason: 'Choose a Service to carve into.' })
+  if (target.id === serviceOf(game).id)
+    return Refusal.NotAllowed({ reason: 'Move these back by carving them out again.' })
+  if (serversOfService(game, target).length === 0)
+    return Refusal.NotAllowed({ reason: `No App Server runs ${target.name}.` })
   return null
 }
 
@@ -780,45 +766,88 @@ export const splitService = (game: Game, request: SplitRequest): Action => {
   const refusal = splitRefusal(game, request)
   if (refusal) return no(refusal)
   const kinds = kindsOf(request)
-  const costs = kinds.map((kind) => kindCost(game, request, kind))
-  let next = game
-  let targetId = request.service
-  if (targetId === undefined) {
-    let seq = game.services.length + 1
-    while (game.services.some((service) => service.id === `service-${seq}`)) seq += 1
-    const first = kinds[0]!
-    const fallback = `${KINDS[first]?.label ?? first} service`
-    const service: Service = {
-      id: `service-${seq}`,
-      name: (request.name ?? '').trim() || fallback,
-      debt: 0,
-      codebase: 0,
-      fixes: [],
-      shapes: 0,
-      indexes: 0,
-      migration: { _tag: 'Idle' },
-      nextDeployAt: serviceOf(game).nextDeployAt,
-      lastDeploy: [],
-      owner: serviceOfKind(game, first).owner,
-      features: [],
-      kinds: [],
-      datastore: { _tag: 'Auto' },
-    }
-    targetId = service.id
-    next = {
-      ...next,
-      services: [...next.services, service],
-      nodes: next.nodes.map((node) =>
-        node.id === request.node ? { ...node, serviceId: service.id } : node,
-      ),
-    }
-  }
-  const service = targetId
   return ok(
     kinds.reduce(
-      (acc, kind, index) =>
-        enqueue(acc, 'split', service, costs[index]!, false, { service, target: kind }),
-      next,
+      (acc, kind) =>
+        enqueue(acc, 'split', request.service, kindCost(game, request, kind), false, {
+          service: request.service,
+          target: kind,
+        }),
+      game,
+    ),
+  )
+}
+
+export type ServiceRequest = Readonly<{
+  name: string
+  runtime: RuntimeId
+  framework: FrameworkId
+}>
+
+/** True while the Service's setup is on the backlog. No App Server can run it until then. */
+export const settingUp = (game: Game, serviceId: string): boolean =>
+  game.backlog.some(
+    (item) => item.kind === 'move' && item.ref === 'setup' && item.service === serviceId,
+  )
+
+export const serviceRefusal = (game: Game, request: ServiceRequest): Refusal | null => {
+  if (game.sandbox) return Refusal.NotAllowed({ reason: SANDBOX })
+  if (!has(game, 'service-carve-out'))
+    return Refusal.Locked({
+      what: 'A new Service',
+      research: RESEARCH['service-carve-out'].name,
+    })
+  const runtime = RUNTIMES[request.runtime]
+  if (!runtimeReady(game, request.runtime) && runtime.research)
+    return Refusal.Locked({ what: runtime.name, research: RESEARCH[runtime.research].name })
+  const framework = FRAMEWORKS[request.framework]
+  if (framework.language !== null && framework.language !== runtime.language)
+    return Refusal.NotAllowed({
+      reason: `${framework.name} needs ${LANGUAGES[framework.language].name}.`,
+    })
+  if (!frameworkReady(game, request.framework))
+    return Refusal.NotAllowed({ reason: `Research ${framework.name} first.` })
+  const name = request.name.trim()
+  if (
+    name !== '' &&
+    game.services.some((service) => service.name.toLowerCase() === name.toLowerCase())
+  )
+    return Refusal.NotAllowed({ reason: `A Service is already called ${name}.` })
+  return null
+}
+
+/** Adds an empty Service on its own Stack and queues its setup. */
+export const createService = (game: Game, request: ServiceRequest): Action => {
+  const refusal = serviceRefusal(game, request)
+  if (refusal) return no(refusal)
+  let seq = game.services.length + 1
+  while (game.services.some((service) => service.id === `service-${seq}`)) seq += 1
+  const id = `service-${seq}`
+  const service: Service = {
+    id,
+    name: request.name.trim() || `Service ${seq}`,
+    debt: 0,
+    codebase: 0,
+    fixes: [],
+    shapes: 0,
+    indexes: 0,
+    migration: { _tag: 'Idle' },
+    nextDeployAt: serviceOf(game).nextDeployAt,
+    lastDeploy: [],
+    owner: serviceOf(game).owner,
+    features: [],
+    kinds: [],
+    datastore: { _tag: 'Auto' },
+    stack: { runtime: request.runtime, framework: request.framework },
+  }
+  return ok(
+    enqueue(
+      { ...game, services: [...game.services, service] },
+      'move',
+      'setup',
+      SERVICE_SETUP_DH,
+      false,
+      { service: id, target: service.name },
     ),
   )
 }
@@ -921,13 +950,16 @@ export const assignService = (game: Game, nodeId: string, serviceId: string | nu
   if (serviceId === null && node.type === 'worker')
     return notAllowed('A Worker always pulls from its Queue.')
   if ((nodeServiceOf(game, node)?.id ?? null) === serviceId) return ok(game)
-  const fleet = service
-    ? serversOfService(game, service).filter((entry) => entry.id !== nodeId)
-    : []
-  const stack =
-    node.type === 'server' && service && fleet.length > 0 ? stackOf(game, service) : null
+  if (service && settingUp(game, service.id))
+    return notAllowed(`${service.name} is still being set up.`)
+  const stack = node.type === 'server' && service ? stackOf(game, service) : null
+  // The App Server keeps its runtime when it already runs the Service's language.
+  const runtime =
+    stack && RUNTIMES[node.runtime].language !== RUNTIMES[stack.runtime].language
+      ? stack.runtime
+      : node.runtime
   const restacked = stack
-    ? Result.flatMap(setRuntime(game, nodeId, stack.runtime), (next) =>
+    ? Result.flatMap(setRuntime(game, nodeId, runtime), (next) =>
         setFramework(next, nodeId, stack.framework),
       )
     : ok(game)
@@ -1526,9 +1558,39 @@ export const changeStack = (
       (target.runtime === node.runtime && target.framework === node.framework))
   )
     return ok(game)
+  const code = stackOf(game, owner)
+  // Another runtime for the same code is a deployment change: this App Server restarts on it.
+  if (
+    node.type === 'server' &&
+    migrationIdle(migration) &&
+    RUNTIMES[target.runtime].language === RUNTIMES[code.runtime].language &&
+    target.framework === code.framework
+  )
+    return Result.map(setRuntime(game, nodeId, target.runtime), (next) =>
+      withServiceId(next, owner.id, {
+        stack: { runtime: target.runtime, framework: code.framework },
+      }),
+    )
   return node.type === 'worker'
     ? startWorkerMigration(game, nodeId, target)
     : startMigration(game, target, owner)
+}
+
+/** Rewrites a Service in another language or framework. Its App Servers move in steps. */
+export const changeServiceStack = (
+  game: Game,
+  serviceId: string,
+  choice: Readonly<{ runtime?: RuntimeId; framework?: FrameworkId }>,
+): Action => {
+  if (game.sandbox) return notAllowed(SANDBOX)
+  const service = game.services.find((entry) => entry.id === serviceId)
+  if (!service) return no(Refusal.Missing())
+  const from = stackOf(game, service)
+  const runtime = choice.runtime ?? from.runtime
+  const framework =
+    choice.framework ??
+    (FRAMEWORKS[from.framework].language === RUNTIMES[runtime].language ? from.framework : 'none')
+  return startMigration(game, { runtime, framework }, service)
 }
 
 export { cancelMigration, shiftMigration }

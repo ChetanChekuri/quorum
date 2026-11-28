@@ -46,7 +46,9 @@ import { SavesState, savesOf } from './saves-machine.ts'
 import {
   type ComponentId,
   FamilyId,
+  FrameworkId,
   RequestKind,
+  RuntimeId,
   Game,
   GameLink,
   GameNode,
@@ -231,6 +233,8 @@ const ServiceDraft = Schema.Struct({
   kinds: Schema.Array(RequestKind),
   target: Schema.String,
   buildIn: Schema.NullOr(Schema.String),
+  runtime: Schema.NullOr(RuntimeId).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
+  framework: FrameworkId.pipe(Schema.withDecodingDefaultKey(Effect.succeed('none' as const))),
 })
 export type ServiceDraft = typeof ServiceDraft.Type
 

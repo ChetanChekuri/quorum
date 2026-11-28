@@ -95,13 +95,8 @@ export const teamAction = (model: Model, out: TeamOutMessage): UpdateResult => {
         datastore === null ? 'Datastore: first Database' : 'Datastore set',
         Work.setDatastore(game, serviceId, datastore),
       ),
-    SplitService: ({ name, kinds, service, node }) => {
-      const request = {
-        kinds,
-        name,
-        ...(service === null ? {} : { service }),
-        ...(node === null ? {} : { node }),
-      }
+    SplitService: ({ kinds, service }) => {
+      const request = { kinds, service }
       const moving = new Set(kinds.flatMap((kind) => Work.capabilityFeatures(game, kind))).size
       const labels = kinds.map((kind) => KINDS[kind].label).join(', ')
       return act(model, `Carved out ${labels}`, Work.splitService(game, request), {
@@ -114,7 +109,6 @@ export const teamAction = (model: Model, out: TeamOutMessage): UpdateResult => {
             ...parent.board.team,
             service: {
               ...parent.board.team.service,
-              name: '',
               kinds: [],
               target: '',
             },
@@ -122,6 +116,37 @@ export const teamAction = (model: Model, out: TeamOutMessage): UpdateResult => {
         }),
       })
     },
+    CreateService: ({ name, runtime, framework }) =>
+      act(
+        model,
+        `Set up ${name.trim() || 'a Service'}`,
+        Work.createService(game, { name, runtime, framework }),
+        {
+          patch: (parent) => ({
+            team: {
+              ...parent.board.team,
+              service: { ...parent.board.team.service, name: '', runtime: null, framework: 'none' },
+            },
+          }),
+        },
+      ),
+    ChangeServiceStack: ({ serviceId, runtime, framework }) =>
+      act(
+        model,
+        'Changed a Service’s Stack',
+        Work.changeServiceStack(game, serviceId, {
+          ...(runtime === null ? {} : { runtime }),
+          ...(framework === null ? {} : { framework }),
+        }),
+        {
+          note: (after) => {
+            const migration = after.services.find((entry) => entry.id === serviceId)?.migration
+            return migration === undefined || migration._tag === 'Idle'
+              ? null
+              : [say(model).toasts.migrationQueued(Math.round(migration.total)), 'primary']
+          },
+        },
+      ),
     Rename: ({ target, id, name }) =>
       act(
         model,

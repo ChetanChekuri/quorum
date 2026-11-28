@@ -7,6 +7,7 @@ import {
   MIGRATION_STEPS,
   MIGRATION_TRANCHES,
   MONOLITH_MIGRATION,
+  RESEARCH,
   RUNTIMES,
   WORKER_MIGRATION_FACTOR,
   WORKER_MIGRATION_STEPS,
@@ -15,6 +16,7 @@ import {
   type RuntimeId,
 } from './catalog.ts'
 import { hasMutator } from './founding.ts'
+import { frameworkReady, runtimeReady } from './lookups.ts'
 import { Refusal, setFramework, setRuntime, type Action } from './actions.ts'
 import { Migration } from './state.ts'
 import type { Game, GameNode, Service } from './state.ts'
@@ -180,6 +182,27 @@ const convert = (
   return next
 }
 
+const convertAll = (game: Game, stack: StackTarget, service: Service): Game =>
+  convert(game, stack, serversOf(game, service).length, 'design', service)
+
+const stackRefusal = (game: Game, to: StackTarget): Action => {
+  const runtime = RUNTIMES[to.runtime]
+  if (!runtimeReady(game, to.runtime) && runtime.research)
+    return Result.fail(
+      Refusal.Locked({ what: runtime.name, research: RESEARCH[runtime.research].name }),
+    )
+  const framework = FRAMEWORKS[to.framework]
+  if (framework.language !== null && framework.language !== runtime.language)
+    return Result.fail(
+      Refusal.NotAllowed({
+        reason: `${framework.name} needs ${LANGUAGES[framework.language].name}.`,
+      }),
+    )
+  if (!frameworkReady(game, to.framework))
+    return Result.fail(Refusal.NotAllowed({ reason: `Research ${framework.name} first.` }))
+  return Result.succeed(game)
+}
+
 export const nodesAt = (
   game: Game,
   step: number,
@@ -212,11 +235,13 @@ export const startMigration = (
     (service.id === serviceOf(game).id ? null : refusalFor(serviceOf(game).migration))
   if (running) return running
   const from = stackOf(game, service)
-  const first = serversOf(game, service)[0]
-  if (!first) return Result.fail(Refusal.NotAllowed({ reason: 'There is no App Server.' }))
   if (from.runtime === to.runtime && from.framework === to.framework) return Result.succeed(game)
-  const checked = swap(game, first.id, to)
+  const first = serversOf(game, service)[0]
+  const checked = first ? swap(game, first.id, to) : stackRefusal(game, to)
   if (Result.isFailure(checked)) return checked
+  // A Service with no code yet has nothing to rewrite, so it takes the new Stack at once.
+  if (service.codebase <= 0)
+    return Result.succeed(withServiceId(convertAll(game, to, service), service.id, { stack: to }))
   const migration = Migration.cases.Building.make({
     runtime: to.runtime,
     framework: to.framework,
@@ -304,7 +329,12 @@ export const shiftMigration = (game: Game, serviceId?: string): Action => {
     next = enqueue(next, 'migration', `step-${step + 1}`, trancheOf(migration, step + 1), false, {
       service: service.id,
     })
-  return Result.succeed(withServiceId(next, service.id, { migration: shifted(migration, moved) }))
+  return Result.succeed(
+    withServiceId(next, service.id, {
+      migration: shifted(migration, moved),
+      ...(done && scope === 'design' ? { stack } : {}),
+    }),
+  )
 }
 
 export const bugsFixed = (game: Game, serviceId?: string): Game => {

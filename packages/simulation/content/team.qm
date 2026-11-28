@@ -137,6 +137,8 @@
 
 (def service-handoff-dh 8)
 
+(def service-setup-dh 4)
+
 (def datastore-move-dh 16)
 
 (constants engine

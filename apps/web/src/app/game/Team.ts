@@ -41,12 +41,16 @@ import {
   REQUEST_KINDS,
   FEATURES,
   FEATURE_IDS,
+  FRAMEWORKS,
+  FRAMEWORK_IDS,
   LANGUAGES,
   LAYOFF_MORALE,
   LEVER_KINDS,
   POLICY_IDS,
   RESEARCH,
   RUNTIMES,
+  RUNTIME_IDS,
+  SERVICE_SETUP_DH,
   TASKS,
   TASK_IDS,
   type ComponentId,
@@ -64,7 +68,7 @@ import {
 } from '@quorum/simulation/catalog'
 import { MAX_NAME_CHARS } from '@quorum/simulation/work'
 import { perkLevel } from '@quorum/simulation/founding'
-import { has, sreStaffed } from '@quorum/simulation/lookups'
+import { frameworkReady, has, runtimeReady, sreStaffed } from '@quorum/simulation/lookups'
 import { openRegions } from '@quorum/simulation/regions'
 import {
   activeIncident,
@@ -98,6 +102,7 @@ import {
   serviceBurnOf,
   serviceOf,
   serviceOfKind,
+  serversOfService,
   stackOf,
   sharesDatabase,
   signingOf,
@@ -135,6 +140,8 @@ import {
   setTeamKind,
   loadBalancersOf,
   nodesOfService,
+  serviceRefusal,
+  settingUp,
   worksOn,
 } from '@quorum/simulation/work'
 import {
@@ -711,6 +718,7 @@ const workItemName = (t: Messages, item: WorkItem): string => {
   if (item.kind === 'lever')
     return t.levers.item(t.catalog.pools[item.ref as RequestKind]?.label ?? item.ref)
   if (item.kind === 'split') return t.team.splitAService
+  if (item.kind === 'move' && item.ref === 'setup') return t.team.setUpService(item.target ?? '')
   if (item.kind === 'move')
     return item.ref === 'auth'
       ? t.team.moveAuthInHouse
@@ -787,24 +795,27 @@ const splitWhy = (t: Messages, game: Game, draft: ServiceDraft, refusal: Refusal
     return reason.locked(reason.aServiceSplit, t.catalog.research['service-carve-out'].name)
   if (draft.kinds.length === 0) return reason.chooseFeature
   if (draft.target === '') return reason.chooseTarget
-  const name = draft.name.trim()
-  if (
-    name !== '' &&
-    game.services.some((service) => service.name.toLowerCase() === name.toLowerCase())
-  )
-    return reason.serviceExists(name)
+  const target = game.services.find((service) => service.id === draft.target)
+  if (target && serversOfService(game, target).length === 0)
+    return reason.noServerRuns(serviceName(t, target))
   return refusalIn(t, refusal)
 }
 
 const splitRequestOf = (draft: ServiceDraft): SplitRequest | null =>
-  draft.kinds.length === 0
-    ? null
-    : {
-        kinds: draft.kinds,
-        name: draft.name,
-        ...(draft.target.startsWith('service:') ? { service: draft.target.slice(8) } : {}),
-        ...(draft.target.startsWith('node:') ? { node: draft.target.slice(5) } : {}),
-      }
+  draft.kinds.length === 0 ? null : { kinds: draft.kinds, service: draft.target }
+
+/* The runtime a Service in this language starts on: the first one the Company can run. */
+const runtimeFor = (game: Game, language: LanguageId): RuntimeId | undefined =>
+  RUNTIME_IDS.find((id) => RUNTIMES[id].language === language && runtimeReady(game, id))
+
+const readyLanguages = (game: Game): ReadonlyArray<LanguageId> => [
+  ...new Set(RUNTIME_IDS.filter((id) => runtimeReady(game, id)).map((id) => RUNTIMES[id].language)),
+]
+
+const frameworksFor = (game: Game, language: LanguageId): ReadonlyArray<FrameworkId> =>
+  FRAMEWORK_IDS.filter(
+    (id) => id === 'none' || (FRAMEWORKS[id].language === language && frameworkReady(game, id)),
+  )
 
 const clamp = (share: number): number => Math.max(0, Math.min(1, share))
 
@@ -2338,11 +2349,173 @@ const nodeChips = (
 
 const SERVICE_SELECT = css(WELL_STYLE, {
   justifySelf: 'start',
+  maxWidth: '100%',
   height: '6',
   borderRadius: 'lg',
   paddingInline: '1.5',
   fontSize: 'type.11',
 })
+
+type StackChoice = Readonly<{
+  label: string
+  language: LanguageId
+  framework: FrameworkId
+  languages: ReadonlyArray<LanguageId>
+  frameworks: ReadonlyArray<FrameworkId>
+  disabled: boolean
+  onLanguage: (language: LanguageId) => Message
+  onFramework: (framework: FrameworkId) => Message
+}>
+
+/* A Service's code: the language it is written in and its framework. */
+const stackSelects = (choice: StackChoice, h: H<Message>): Content => {
+  const t = copy(h)
+  const languages = choice.languages.includes(choice.language)
+    ? choice.languages
+    : [choice.language, ...choice.languages]
+  const frameworks = choice.frameworks.includes(choice.framework)
+    ? choice.frameworks
+    : [choice.framework, ...choice.frameworks]
+  return h.div
+    .class(
+      css({ display: 'flex', minWidth: '0', flexWrap: 'wrap', alignItems: 'center', gap: '1.5' }),
+    )
+    .children(
+      stackLogo(h, choice.language, css({ width: '4', height: '4', flexShrink: '0' })),
+      h.select
+        .attr('aria-label', t.team.languageOf(choice.label))
+        .disabled(choice.disabled)
+        .on('change', ({ value }) => choice.onLanguage(value as LanguageId))
+        .class(SERVICE_SELECT)
+        .children(
+          ...languages.map((language) =>
+            h.option
+              .attr('value', language)
+              .selected(language === choice.language)
+              .children(LANGUAGES[language].name),
+          ),
+        ),
+      h.select
+        .attr('aria-label', t.team.frameworkOf(choice.label))
+        .disabled(choice.disabled)
+        .on('change', ({ value }) => choice.onFramework(value as FrameworkId))
+        .class(SERVICE_SELECT)
+        .children(
+          ...frameworks.map((framework) =>
+            h.option
+              .attr('value', framework)
+              .selected(framework === choice.framework)
+              .children(t.catalog.frameworks[framework].name),
+          ),
+        ),
+    )
+}
+
+const serviceStack = (model: Model, service: Service, h: H<Message>): Content => {
+  const t = copy(h)
+  const game = model.board.game
+  const stack = stackOf(game, service)
+  const language = RUNTIMES[stack.runtime].language
+  const choose = (runtime: RuntimeId | null, framework: FrameworkId | null) =>
+    Message.TeamChanged({
+      message: TeamMessage.ServiceStackChosen({ serviceId: service.id, runtime, framework }),
+    })
+  return stackSelects(
+    {
+      label: serviceName(t, service),
+      language,
+      framework: stack.framework,
+      languages: readyLanguages(game),
+      frameworks: frameworksFor(game, language),
+      disabled: game.sandbox || service.migration._tag !== 'Idle',
+      onLanguage: (next) => choose(runtimeFor(game, next) ?? stack.runtime, null),
+      onFramework: (next) => choose(null, next),
+    },
+    h,
+  )
+}
+
+/* A new, empty Service: a name and the Stack its code is written in. */
+const newService = (model: Model, h: H<Message>): Content => {
+  const t = copy(h)
+  const game = model.board.game
+  const draft = model.board.team.service
+  const team = (message: TeamMessage) => Message.TeamChanged({ message })
+  const runtime = draft.runtime ?? stackOf(game).runtime
+  const language = RUNTIMES[runtime].language
+  const request = { name: draft.name, runtime, framework: draft.framework }
+  const refusal = serviceRefusal(game, request)
+  return h.div
+    .class(
+      css({
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '2.5',
+        marginInline: '2.5',
+        marginBottom: '2.5',
+        borderTopWidth: '1px',
+        borderTopStyle: 'solid',
+        borderTopColor: 'color-mix(in oklab, var(--foreground) 8%, transparent)',
+        paddingTop: '3',
+      }),
+    )
+    .children(
+      h.input
+        .attr('type', 'text')
+        .value(draft.name)
+        .attr('placeholder', t.team.nameNewService)
+        .attr('aria-label', t.team.newServiceName)
+        .attr('maxlength', String(MAX_NAME_CHARS))
+        .on('input', ({ value: name }) => team(TeamMessage.ServiceNamed({ name })))
+        .class(
+          css(WELL_STYLE, {
+            height: '7',
+            borderRadius: 'lg',
+            paddingInline: '2',
+            fontSize: 'type.12',
+            outlineStyle: 'none',
+          }),
+        ),
+      stackSelects(
+        {
+          label: t.team.newService,
+          language,
+          framework: draft.framework,
+          languages: readyLanguages(game),
+          frameworks: frameworksFor(game, language),
+          disabled: false,
+          onLanguage: (next) =>
+            team(
+              TeamMessage.NewServiceRuntimeChosen({ runtime: runtimeFor(game, next) ?? runtime }),
+            ),
+          onFramework: (framework) => team(TeamMessage.NewServiceFrameworkChosen({ framework })),
+        },
+        h,
+      ),
+      h.div
+        .class(css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2' }))
+        .children(
+          button(
+            h,
+            {
+              onClick: team(TeamMessage.ServiceCreated({ runtime })),
+              isDisabled: refusal !== null,
+              variant: refusal === null ? 'default' : 'outline',
+              size: 'sm',
+            },
+            [
+              icon(h, Plus, css({ width: '3.5', height: '3.5' })),
+              t.team.setUpFor(t.units.devHours(SERVICE_SETUP_DH)),
+            ],
+          ),
+          refusal === null
+            ? undefined
+            : h.span
+                .class(css({ fontSize: 'type.11', color: 'mutedForeground' }))
+                .children(refusalIn(t, refusal)),
+        ),
+    )
+}
 
 const kindColor = (kind: RequestKind): string =>
   `#${KINDS[kind].color.toString(16).padStart(6, '0')}`
@@ -2373,37 +2546,25 @@ const CARVE_CARD = css({
   textAlign: 'start',
 })
 
-/* Where a carve-out lands: an existing Service, or an empty App Server that becomes one. */
+/* Where a carve-out lands: a Service other than the starting one. */
 type CarveTarget = Readonly<{
   value: string
   label: string
   language: LanguageId
-  fresh: boolean
 }>
 
-const carveTargets = (t: Messages, game: Game): ReadonlyArray<CarveTarget> => [
-  ...game.services.slice(1).map((service) => ({
-    value: `service:${service.id}`,
+const carveTargets = (t: Messages, game: Game): ReadonlyArray<CarveTarget> =>
+  game.services.slice(1).map((service) => ({
+    value: service.id,
     label: serviceName(t, service),
     language: RUNTIMES[stackOf(game, service).runtime].language,
-    fresh: false,
-  })),
-  ...game.nodes
-    .filter((node) => node.type === 'server' && node.serviceId === null)
-    .map((node) => ({
-      value: `node:${node.id}`,
-      label: nodeTitle(t, game, node),
-      language: RUNTIMES[node.runtime].language,
-      fresh: true,
-    })),
-]
+  }))
 
 const targetCard = (model: Model, target: CarveTarget, h: H<Message>): Content => {
-  const t = copy(h)
   const draft = model.board.team.service
   const on = draft.target === target.value
   const team = (message: TeamMessage) => Message.TeamChanged({ message })
-  const card = h.button
+  return h.button
     .key(`target-${target.value}`)
     .attr('type', 'button')
     .attr('aria-pressed', on ? 'true' : 'false')
@@ -2429,7 +2590,6 @@ const targetCard = (model: Model, target: CarveTarget, h: H<Message>): Content =
             })
           : css({
               borderColor: 'color-mix(in oklab, var(--foreground) 12%, transparent)',
-              borderStyle: target.fresh ? 'dashed' : 'solid',
               _hover: {
                 borderColor: 'color-mix(in oklab, var(--foreground) 30%, transparent)',
                 translate: '0 -1px',
@@ -2442,46 +2602,6 @@ const targetCard = (model: Model, target: CarveTarget, h: H<Message>): Content =
       h.span
         .class(css({ minWidth: '0', flex: '1', truncate: true, fontWeight: 'medium' }))
         .children(target.label),
-      target.fresh
-        ? h.span
-            .class(
-              css({
-                borderRadius: 'full',
-                paddingInline: '1.5',
-                fontSize: 'type.10',
-                fontWeight: 'semibold',
-                letterSpacing: '0.04em',
-                textTransform: 'uppercase',
-                color: 'primaryStrong',
-                backgroundColor: 'color-mix(in oklab, var(--primary) 14%, transparent)',
-              }),
-            )
-            .children(t.team.newServiceBadge)
-        : undefined,
-    )
-  if (!(on && target.fresh)) return card
-  return h.div
-    .key(`target-${target.value}-named`)
-    .class(css({ display: 'flex', flexDirection: 'column', gap: '1.5' }))
-    .children(
-      card,
-      h.input
-        .attr('type', 'text')
-        .value(draft.name)
-        .attr('placeholder', t.team.nameNewService)
-        .attr('aria-label', t.team.newServiceName)
-        .attr('maxlength', String(MAX_NAME_CHARS))
-        .on('input', ({ value: name }) => team(TeamMessage.ServiceNamed({ name })))
-        .class(
-          css(WELL_STYLE, {
-            height: '7',
-            marginLeft: '6',
-            borderRadius: 'lg',
-            paddingInline: '2',
-            fontSize: 'type.12',
-            outlineStyle: 'none',
-          }),
-        ),
     )
 }
 
@@ -2950,6 +3070,9 @@ const servicesCard = (model: Model, h: H<Message>): Content => {
                           true,
                           h,
                         ),
+                    settingUp(game, service.id) && !editService
+                      ? badge(h, { variant: 'secondary' }, [t.team.settingUp])
+                      : undefined,
                     paged && !editService
                       ? badge(
                           h,
@@ -3017,10 +3140,14 @@ const servicesCard = (model: Model, h: H<Message>): Content => {
               }),
             )
             .children(
+              ...fact(t.team.stack, serviceStack(model, service, h), h),
               ...fact(
                 t.team.features,
                 service.features.length === 0
-                  ? quiet(t.team.unclaimedFeatures, h)
+                  ? quiet(
+                      service.id === serviceOf(game).id ? t.team.unclaimedFeatures : t.team.noneYet,
+                      h,
+                    )
                   : service.features.map((id) => t.catalog.features[id].name).join(', '),
                 h,
               ),
@@ -3092,6 +3219,40 @@ const servicesCard = (model: Model, h: H<Message>): Content => {
           h,
         )
       }),
+      has(game, 'service-carve-out') && !game.sandbox
+        ? fold(
+            'new-service',
+            css({
+              borderRadius: 'lg',
+              borderWidth: '1px',
+              borderStyle: 'dashed',
+              borderColor: 'color-mix(in oklab, var(--foreground) 18%, transparent)',
+              '& > summary': {
+                paddingInline: '2.5',
+                paddingBlock: '2',
+              },
+            }),
+            [
+              h.span
+                .class(
+                  css({
+                    display: 'flex',
+                    height: '6',
+                    alignItems: 'center',
+                    gap: '1.5',
+                    fontSize: 'type.12',
+                    fontWeight: 'medium',
+                  }),
+                )
+                .children(
+                  icon(h, Plus, css({ width: '3.5', height: '3.5', color: 'primary' })),
+                  t.team.newService,
+                ),
+            ],
+            newService(model, h),
+            h,
+          )
+        : undefined,
       has(game, 'service-carve-out')
         ? fold(
             'split',

@@ -11,7 +11,8 @@ import {
   type RuntimeId,
 } from '@quorum/simulation/catalog'
 import { frameworkReady, runtimeReady } from '@quorum/simulation/lookups'
-import type { GameNode } from '@quorum/simulation/state'
+import type { Game, GameNode } from '@quorum/simulation/state'
+import { serviceOfNode } from '@quorum/simulation/work'
 import { copy, type Messages } from '@/i18n/messages.ts'
 import { Message } from '@/game/message.ts'
 import type { Model } from '@/game/model.ts'
@@ -301,6 +302,10 @@ const pickerView = <Item extends string>(config: PickerConfig<Item>, h: H<Messag
     )
 }
 
+/** True when the App Server's code comes from its Service: only its runtime is a choice here. */
+export const codeFromService = (game: Game, node: GameNode): boolean =>
+  !game.sandbox && node.type === 'server' && serviceOfNode(game, node) !== null
+
 export const runtimePickerView = (
   model: Model,
   node: GameNode,
@@ -317,7 +322,9 @@ export const runtimePickerView = (
       toParentMessage: (message) => Message.RuntimePickerChanged({ message }),
       onChoose: (id) => Message.OptionChosen({ nodeId: node.id, option: { kind: 'runtime', id } }),
       current: node.runtime,
-      items: RUNTIME_IDS,
+      items: codeFromService(game, node)
+        ? RUNTIME_IDS.filter((id) => RUNTIMES[id].language === RUNTIMES[node.runtime].language)
+        : RUNTIME_IDS,
       labelOf: (id) => t.catalog.runtimes[id].name,
       searchOf: (id) =>
         [

@@ -1,6 +1,14 @@
 import { Schema } from 'effect'
 import { UiSchema } from '@effect/ui'
-import { FeatureId, LanguageId, PolicyId, RequestKind, TeamKind } from '@quorum/simulation/state'
+import {
+  FeatureId,
+  FrameworkId,
+  LanguageId,
+  PolicyId,
+  RequestKind,
+  RuntimeId,
+  TeamKind,
+} from '@quorum/simulation/state'
 import * as Drag from './drag.ts'
 import type { UpdateReturnWithOutMessage } from './step.ts'
 import { RenameTarget, type Team } from './model.ts'
@@ -25,6 +33,14 @@ export const TeamMessage = UiSchema.TaggedEnum({
   ServiceKindsPicked: { kinds: Schema.Array(RequestKind) },
   BuildInChosen: { serviceId: Schema.NullOr(Schema.String) },
   SplitChosen: {},
+  NewServiceRuntimeChosen: { runtime: RuntimeId },
+  NewServiceFrameworkChosen: { framework: FrameworkId },
+  ServiceCreated: { runtime: RuntimeId },
+  ServiceStackChosen: {
+    serviceId: Schema.String,
+    runtime: Schema.NullOr(RuntimeId),
+    framework: Schema.NullOr(FrameworkId),
+  },
   ServiceMoved: { serviceId: Schema.String, teamId: Schema.String },
   DatastoreChosen: { serviceId: Schema.String, datastore: Schema.NullOr(Schema.String) },
   RenameStarted: { target: RenameTarget, id: Schema.String },
@@ -47,11 +63,12 @@ export const TeamOutMessage = UiSchema.TaggedEnum({
   SetResearchTeam: { teamId: Schema.NullOr(Schema.String) },
   QueueFeature: { id: FeatureId, service: Schema.NullOr(Schema.String) },
   RemoveFeature: { id: FeatureId },
-  SplitService: {
-    name: Schema.String,
-    kinds: Schema.Array(RequestKind),
-    service: Schema.NullOr(Schema.String),
-    node: Schema.NullOr(Schema.String),
+  SplitService: { kinds: Schema.Array(RequestKind), service: Schema.String },
+  CreateService: { name: Schema.String, runtime: RuntimeId, framework: FrameworkId },
+  ChangeServiceStack: {
+    serviceId: Schema.String,
+    runtime: Schema.NullOr(RuntimeId),
+    framework: Schema.NullOr(FrameworkId),
   },
   MoveService: { serviceId: Schema.String, teamId: Schema.String },
   DatastoreService: { serviceId: Schema.String, datastore: Schema.NullOr(Schema.String) },
@@ -61,7 +78,7 @@ export type TeamOutMessage = typeof TeamOutMessage.Type
 
 export const initTeam = (): Team => ({
   drag: Drag.init(),
-  service: { name: '', kinds: [], target: '', buildIn: null },
+  service: { name: '', kinds: [], target: '', buildIn: null, runtime: null, framework: 'none' },
   rename: null,
 })
 
@@ -112,19 +129,28 @@ export const updateTeam = (team: Team, message: TeamMessage): TeamReturn =>
     ServiceKindsPicked: ({ kinds }) => drafted(team, { kinds }),
     BuildInChosen: ({ serviceId }) => drafted(team, { buildIn: serviceId }),
     SplitChosen: () =>
-      team.service.kinds.length === 0
+      team.service.kinds.length === 0 || team.service.target === ''
         ? { model: team }
         : out(
             team,
             TeamOutMessage.SplitService({
-              name: team.service.name,
               kinds: team.service.kinds,
-              service: team.service.target.startsWith('service:')
-                ? team.service.target.slice(8)
-                : null,
-              node: team.service.target.startsWith('node:') ? team.service.target.slice(5) : null,
+              service: team.service.target,
             }),
           ),
+    NewServiceRuntimeChosen: ({ runtime }) => drafted(team, { runtime, framework: 'none' }),
+    NewServiceFrameworkChosen: ({ framework }) => drafted(team, { framework }),
+    ServiceCreated: ({ runtime }) =>
+      out(
+        team,
+        TeamOutMessage.CreateService({
+          name: team.service.name,
+          runtime,
+          framework: team.service.framework,
+        }),
+      ),
+    ServiceStackChosen: ({ serviceId, runtime, framework }) =>
+      out(team, TeamOutMessage.ChangeServiceStack({ serviceId, runtime, framework })),
     ServiceMoved: ({ serviceId, teamId }) =>
       out(team, TeamOutMessage.MoveService({ serviceId, teamId })),
     DatastoreChosen: ({ serviceId, datastore }) =>

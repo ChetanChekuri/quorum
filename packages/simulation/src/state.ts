@@ -432,6 +432,8 @@ export const Service = Schema.Struct({
   datastore: Datastore.pipe(
     Schema.withDecodingDefaultKey(Effect.succeed({ _tag: 'Auto' } as const)),
   ),
+  /** The language and framework the code is written in. A save without it reads its App Servers. */
+  stack: Schema.optionalKey(Schema.Struct({ runtime: RuntimeId, framework: FrameworkId })),
 })
 export type Service = typeof Service.Type
 

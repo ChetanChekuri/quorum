@@ -212,6 +212,7 @@ const stackNodes = (game: Game, service: Service = serviceOf(game)): ReadonlyArr
 export type Stack = Readonly<{ runtime: RuntimeId; framework: FrameworkId }>
 
 export const stackOf = (game: Game, service: Service = serviceOf(game)): Stack => {
+  if (service.stack) return service.stack
   const counts = new Map<string, number>()
   const nodes = stackNodes(game, service)
   for (const node of nodes) {

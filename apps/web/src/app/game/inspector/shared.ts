@@ -21,14 +21,14 @@ import { openRegions } from '@quorum/simulation/regions'
 import type { Ledger, NodeLedger } from '@quorum/simulation/ledger'
 import { engineOf, has, ramOf } from '@quorum/simulation/lookups'
 import type { DbEngine, Game, GameLink, GameNode, PmMode, Service } from '@quorum/simulation/state'
-import { serviceOfNode } from '@quorum/simulation/work'
+import { serviceOfNode, settingUp } from '@quorum/simulation/work'
 import { Message } from '@/game/message.ts'
 import { POOL_SLIDER_STEPS, poolFromSlider, sliderFromPool } from '@/game/pool-scale.ts'
 import type { Model } from '@/game/model.ts'
 import { EYEBROW, FIGURE, WELL_STYLE } from '@quorum/ui/game/bits'
 import { icon } from '../../ui/icon.ts'
 import { buttonClass, type ButtonSize, type ButtonVariant } from '../../ui/button-styles.ts'
-import { frameworkPickerView, runtimePickerView } from './stack-picker.ts'
+import { codeFromService, frameworkPickerView, runtimePickerView } from './stack-picker.ts'
 
 export type Child = View.Input<Message>
 export type Content = View.Content<Message>
@@ -572,7 +572,11 @@ export const stack = (
       ? [section(h, t.inspectorShared.poolSize, [poolControl(model, node, fit, t, h)])]
       : []),
     section(h, t.inspectorShared.framework, [
-      frameworkPickerView(model, node, h),
+      codeFromService(game, node)
+        ? h.p
+            .class(css({ fontSize: 'type.12-5', fontWeight: 'medium' }))
+            .children(t.catalog.frameworks[node.framework].name)
+        : frameworkPickerView(model, node, h),
       h.p
         .class(
           css({
@@ -661,7 +665,12 @@ export const serviceOwnership = (
               'service',
               [
                 ...(node.type === 'server' ? [['', t.inspectorShared.noService] as const] : []),
-                ...game.services.map((service) => [service.id, serviceNameIn(t, service)] as const),
+                ...game.services
+                  .filter(
+                    (service) =>
+                      !settingUp(game, service.id) || service.id === serviceOfNode(game, node)?.id,
+                  )
+                  .map((service) => [service.id, serviceNameIn(t, service)] as const),
               ],
               serviceOfNode(game, node)?.id ?? '',
               (serviceId) => Message.ServiceAssigned({ nodeId: node.id, serviceId }),

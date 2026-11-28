@@ -16,6 +16,7 @@ const ok = <Value, Error>(result: Result.Result<Value, Error>): Value => Result.
 const fromIdle = (): Game => {
   const game: Game = {
     ...preseedGame(1),
+    researched: [...preseedGame(1).researched, 'lang-go'],
     cash: 1e9,
     autopilot: false,
     cves: [],
@@ -56,8 +57,8 @@ const migrate = (
 }
 
 const finish = (game: Game): ReadonlySet<string> => {
-  const result = migrate(game, 'server', 'mod_php')
-  expect(result.game.nodes.find((node) => node.id === 'server')?.runtime).toBe('mod_php')
+  const result = migrate(game, 'server', 'go')
+  expect(result.game.nodes.find((node) => node.id === 'server')?.runtime).toBe('go')
   return result.seen
 }
 
@@ -80,7 +81,7 @@ describe('a Stack migration', () => {
   test('runs from Idle through its four steps and back to Idle, and cancelling one does the same', () => {
     const game = fromIdle()
     const before = game.nodes.find((node) => node.id === 'server')?.runtime
-    const started = ok(Work.changeStack(game, 'server', { runtime: 'mod_php' }))
+    const started = ok(Work.changeStack(game, 'server', { runtime: 'go' }))
     const cancelled = ok(Work.cancelMigration(started))
     expect(Migration.guards.Idle(serviceOf(cancelled).migration)).toBe(true)
     expect(cancelled.nodes.find((node) => node.id === 'server')?.runtime).toBe(before)
@@ -134,12 +135,48 @@ describe('Services with their own Stack', () => {
     ] as const)
       game = ok(Actions.connect(game, from, to))
     const empty = game
-    game = ok(Work.changeStack(game, reads, { runtime: 'go' }))
-    game = ok(Work.splitService(game, { kinds: ['read'], node: reads, name: 'Reads' }))
+    const setUp = (name: string) => {
+      const created = ok(Work.createService(empty, { name, runtime: 'go', framework: 'none' }))
+      const setup = created.backlog.find((entry) => entry.ref === 'setup')!
+      const next = step(ok(Work.rushItem({ ...created, devHours: 1e6 }, setup.id)), 1).game
+      const service = next.services.find((entry) => entry.name === name)!
+      return { game: ok(Work.assignService(next, reads, service.id)), service: service.id }
+    }
+    const reading = setUp('Reads')
+    game = ok(Work.splitService(reading.game, { kinds: ['read'], service: reading.service }))
     const item = game.backlog.find((entry) => entry.kind === 'split')!
     game = step(ok(Work.rushItem({ ...game, devHours: 1e6 }, item.id)), 1).game
-    return { game, lb, reads, empty }
+    return { game, lb, reads, empty, setUp }
   }
+
+  test('a new Service starts empty on its own Stack and runs only after its setup', () => {
+    const { empty, reads } = carved()
+    const created = ok(
+      Work.createService(empty, { name: 'Search', runtime: 'go', framework: 'none' }),
+    )
+    const service = created.services.at(-1)!
+    expect(service.codebase).toBe(0)
+    expect(service.features).toEqual([])
+    const setup = created.backlog.find((entry) => entry.ref === 'setup')!
+    expect(setup.service).toBe(service.id)
+    expect(Result.isFailure(Work.assignService(created, reads, service.id))).toBe(true)
+    const ready = step(ok(Work.rushItem({ ...created, devHours: 1e6 }, setup.id)), 1).game
+    expect(empty.nodes.find((node) => node.id === reads)?.runtime).not.toBe('go')
+    const running = ok(Work.assignService(ready, reads, service.id))
+    expect(running.nodes.find((node) => node.id === reads)?.runtime).toBe('go')
+    expect(serviceOfKind(running, 'read').id).toBe(serviceOf(running).id)
+  })
+
+  test('another runtime for the same code restarts one App Server and costs no Dev Hours', () => {
+    const { game } = carved()
+    const server = game.nodes.find((node) => node.id === 'server')!
+    expect(server.runtime).toBe('php_fpm')
+    const switched = ok(Work.changeStack(game, 'server', { runtime: 'mod_php' }))
+    expect(switched.nodes.find((node) => node.id === 'server')?.runtime).toBe('mod_php')
+    expect(Migration.guards.Idle(serviceOf(switched).migration)).toBe(true)
+    expect(switched.backlog).toEqual(game.backlog)
+    expect(switched.devHours).toBe(game.devHours)
+  })
 
   test('a new App Server serves nothing until it runs a Service', () => {
     const { empty, lb, reads } = carved()
@@ -161,8 +198,10 @@ describe('Services with their own Stack', () => {
   })
 
   test('one carve-out moves every chosen kind into the new Service', () => {
-    const { empty, reads } = carved()
-    const request = { kinds: ['read', 'write'] as const, node: reads, name: 'Data' }
+    const { setUp } = carved()
+    const data = setUp('Data')
+    const request = { kinds: ['read', 'write'] as const, service: data.service }
+    const empty = data.game
     let game = ok(Work.splitService(empty, request))
     const items = game.backlog.filter((entry) => entry.kind === 'split')
     expect(new Set(items.map((item) => item.target))).toEqual(new Set(['read', 'write']))
@@ -206,5 +245,6 @@ describe('Services with their own Stack', () => {
     }
     expect(next.nodes.find((node) => node.id === reads)?.runtime).toBe('node')
     expect(next.nodes.find((node) => node.id === 'server')?.runtime).toBe('php_fpm')
+    expect(next.services.find((entry) => entry.id === reading.id)?.stack?.runtime).toBe('node')
   })
 })

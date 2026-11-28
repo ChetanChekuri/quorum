@@ -392,6 +392,7 @@ const workItemName = (t: Messages, item: WorkItem): string => {
   if (item.kind === 'lever')
     return t.levers.item(t.catalog.pools[item.ref as RequestKind]?.label ?? item.ref)
   if (item.kind === 'split') return t.team.splitAService
+  if (item.kind === 'move' && item.ref === 'setup') return t.team.setUpService(item.target ?? '')
   if (item.kind === 'move')
     return item.ref === 'auth'
       ? t.team.moveAuthInHouse

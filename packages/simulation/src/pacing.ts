@@ -97,7 +97,14 @@ import {
 } from './state.ts'
 import { step } from './step.ts'
 import { drillDone, drillPassed } from './drill-machine.ts'
-import { languageOfService, salaryOf, serviceOf, signingOf, stackOf } from './team.ts'
+import {
+  languageOfService,
+  salaryOf,
+  serviceOf,
+  serviceOfKind,
+  signingOf,
+  stackOf,
+} from './team.ts'
 import {
   addIndex,
   approveBlock,
@@ -105,6 +112,9 @@ import {
   assignService,
   serviceOfNode,
   splitService,
+  createService,
+  settingUp,
+  changeServiceStack,
   createTeam,
   MAX_TEAMS,
   setTeamKind,
@@ -1149,24 +1159,33 @@ const look = (game: Game, tuning: Tuning, strategy: Strategy, boost = false): Ga
     if (target && stackOf(next).runtime !== target)
       next = tried(next, changeStack(next, first.id, { runtime: target }))
   }
-  const carved = servers(next).at(-1)
   const polyglotRuntime = LANGUAGE_RESEARCH.findLast(([id]) => has(next, id))?.[1]
+  const search = next.services.find((service) => service.name === 'Search')
   if (
     strategy === 'polyglot' &&
+    !search &&
     has(next, 'service-carve-out') &&
     next.services.length < 2 &&
     servers(next).length >= 2 &&
-    carved &&
     polyglotRuntime &&
     RUNTIMES[polyglotRuntime].language !== languageOfService(next) &&
     (mixOf(next).search ?? 0) > 0
-  ) {
-    const emptied = tried(next, assignService(next, carved.id, null))
-    const restacked = tried(emptied, changeStack(emptied, carved.id, { runtime: polyglotRuntime }))
-    const split = splitService(restacked, { kinds: ['search'], node: carved.id, name: 'Search' })
-    if (Result.isSuccess(split)) next = split.success
+  )
+    next = tried(
+      next,
+      createService(next, { name: 'Search', runtime: polyglotRuntime, framework: 'none' }),
+    )
+  if (search && !settingUp(next, search.id)) {
+    const carved = servers(next).at(-1)
+    if (carved && !servers(next).some((node) => node.serviceId === search.id))
+      next = tried(next, assignService(next, carved.id, search.id))
+    if (
+      serviceOfKind(next, 'search').id !== search.id &&
+      !next.backlog.some((item) => item.kind === 'split')
+    )
+      next = tried(next, splitService(next, { kinds: ['search'], service: search.id }))
   }
-  const carvedOut = next.services[1]
+  const carvedOut = search && next.services.find((service) => service.id === search.id)
   const carvedServer = carvedOut && servers(next).find((node) => node.serviceId === carvedOut.id)
   if (
     strategy === 'polyglot' &&
@@ -1176,7 +1195,7 @@ const look = (game: Game, tuning: Tuning, strategy: Strategy, boost = false): Ga
     stackOf(next, carvedOut).runtime !== 'go' &&
     Migration.guards.Idle(carvedOut.migration)
   )
-    next = tried(next, changeStack(next, carvedServer.id, { runtime: 'go' }))
+    next = tried(next, changeServiceStack(next, carvedOut.id, { runtime: 'go' }))
   for (const server of servers(next).filter((node) => node.serviceId === null))
     next = tried(next, assignService(next, server.id, serviceOf(next).id))
   if (
