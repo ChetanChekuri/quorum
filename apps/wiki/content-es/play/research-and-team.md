@@ -13,9 +13,9 @@ Pulsa `R` para abrir Investigación y gastar Conocimiento en un Estudio. Pulsa `
 
 El botón Investigación está en la barra de herramientas de arriba a la derecha. Aparece la primera vez que tu Conocimiento puede pagar un elemento, y una insignia cuenta los elementos que puedes permitirte. Antes de eso, `R` no hace nada.
 
-![El panel de Investigación con el árbol a la izquierda y la barra lateral de detalle a la derecha](/play/research-panel.png)
+![El panel de Investigación con la lista de líneas a la izquierda, el árbol en el centro y la barra lateral de detalle a la derecha](/play/research-panel.png)
 
-Mira los chips de la cabecera. Cada chip es un pool de Conocimiento y la cantidad que tienes. Luego mira el árbol: cada línea crece hacia arriba desde su raíz, con una banda por Era. Las líneas son Infraestructura, Datos, Fiabilidad, Observabilidad, Rendimiento, Runtimes, Frameworks, Seguridad, Producto y Coste.
+Mira la lista de líneas de la izquierda. Cada fila es una línea, con los elementos que tienes sobre su total y cuántos están disponibles para estudiar. Las líneas son Infraestructura, Datos, Fiabilidad, Observabilidad, Rendimiento, Runtimes, Frameworks, Seguridad, Producto y Coste. Selecciona una línea para ver su árbol, que se lee de izquierda a derecha con una columna por Era, y donde un trazo une cada elemento con el que necesita primero. Arrastra el árbol para moverte por él, o escribe en **Buscar investigación** para encontrar un elemento por su nombre. La barra de la parte inferior del árbol muestra tus pools de Conocimiento y la cantidad que tienes en cada uno.
 
 ### Lee un elemento
 

@@ -43,16 +43,19 @@ retención de Analítica. Gasta el Conocimiento en lugar de acapararlo.
 
 1. Pulsa **R**. También puedes seleccionar la fila superior de la tarjeta de Conocimiento. Se abre la
    pantalla de Investigación.
-2. Mira el árbol. Cada línea crece hacia arriba desde su raíz, con una banda por Era. Los elementos de
-   Eras posteriores salen en gris o difuminados.
+2. Mira la lista de líneas de la izquierda y el árbol que tiene al lado. El árbol muestra una línea
+   cada vez y se lee de izquierda a derecha, con una columna por Era. Los elementos de Eras
+   posteriores salen en gris o difuminados.
 
-Cada elemento muestra su coste en fichas, una ficha por cada pool que lo paga. Los pools que pagan son
-la **receta** del elemento. La mayoría de los elementos del Garaje cuestan Conocimiento de página y de
-lectura. La mayoría de los de Pre-semilla cuestan Conocimiento de escritura y de inicio de sesión.
+Haz clic en un elemento y su panel de detalle muestra su **Coste**, una fila por cada pool que lo
+paga. Los pools que pagan son la **receta** del elemento. La mayoría de los elementos del Garaje
+cuestan Conocimiento de página y de lectura. La mayoría de los de Pre-semilla cuestan Conocimiento de
+escritura y de inicio de sesión.
 
 ## Haz tu primer Estudio
 
-1. Haz clic en **Stripe Billing** en el árbol. Su panel de detalle se abre abajo a la derecha.
+1. Selecciona **Producto** en la lista de líneas y haz clic en **Stripe Billing** en el árbol. Su
+   panel de detalle se abre a la derecha.
 2. Lee la descripción: **Los pagos se cobran solos.**
 3. Lee las filas de **Coste**. Cada fila muestra el pool, el coste y cuánto tienes.
 4. Selecciona **Iniciar estudio**. El botón también muestra cuánto dura el Estudio.
@@ -70,7 +73,7 @@ los ingresos van directos a la Caja. Pulsar **C** pasa a ser opcional.
 ## Pon en cola un segundo Estudio
 
 1. Pulsa **R** otra vez.
-2. Haz clic en **Logs estructurados**, en la línea de Observabilidad.
+2. Selecciona **Observabilidad** en la lista de líneas y haz clic en **Logs estructurados**.
 3. Selecciona **Iniciar estudio**.
 
 Si ya corre un Estudio, el nuevo se une a la **Cola** del panel de detalle. El primer Estudio de la

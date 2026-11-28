@@ -13,9 +13,9 @@ Press `R` to open Research and spend Insight on a Study. Press `T` to open Team 
 
 The Research button is in the toolbar at the top right. It shows up the first time your Insight can pay for an item, and a badge counts the items you can afford. Before that, `R` does nothing.
 
-![The Research panel with the tree on the left and the detail sidebar on the right](/play/research-panel.png)
+![The Research panel with the track list on the left, the tree in the middle, and the detail sidebar on the right](/play/research-panel.png)
 
-Look at the header chips. Each chip is one Insight pool and the amount you hold. Then look at the tree: each track grows up from its root, with one band per Era. The tracks are Infrastructure, Data, Reliability, Observability, Performance, Runtimes, Frameworks, Security, Product, and Cost.
+Look at the track list on the left. Each row is one track, with the items you own out of its total and how many are ready to study. The tracks are Infrastructure, Data, Reliability, Observability, Performance, Runtimes, Frameworks, Security, Product, and Cost. Select a track to see its tree, which reads from left to right with one column per Era, and where a line joins an item to the item it needs first. Drag the tree to move around it, or type in **Find research** to find an item by name. The bar at the bottom of the tree shows your Insight pools and the amount you hold in each.
 
 ### Read an item
 

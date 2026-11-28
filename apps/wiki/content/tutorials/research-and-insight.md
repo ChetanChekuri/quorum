@@ -42,16 +42,17 @@ window. Spend Insight rather than hoard it.
 ## Open Research
 
 1. Press **R**. You can also select the top row of the Insight card. The Research screen opens.
-2. Look at the tree. Each track grows up from its root, through one band per Era. Items in later
-   Eras are greyed or faded.
+2. Look at the track list on the left and the tree beside it. The tree shows one track at a time
+   and reads from left to right, with one column per Era. Items in later Eras are greyed or faded.
 
-Each item shows its cost as chips, one chip per pool that pays for it. The pools that pay are the
-item's **recipe**. Most Garage items cost page and read Insight. Most Pre-seed items cost write and
-login Insight.
+Click an item and its detail panel shows its **Cost**, one row per pool that pays for it. The pools
+that pay are the item's **recipe**. Most Garage items cost page and read Insight. Most Pre-seed
+items cost write and login Insight.
 
 ## Run your first Study
 
-1. Click **Stripe Billing** in the tree. Its detail panel opens at the bottom right.
+1. Select **Product** in the track list, then click **Stripe Billing** in the tree. Its detail panel
+   opens on the right.
 2. Read the blurb: **Payments collect themselves.**
 3. Read the **Cost** rows. Each row shows the pool, the cost, and how much you hold.
 4. Select **Start Study**. The button also shows how long the Study takes.
@@ -69,7 +70,7 @@ and revenue goes straight to Cash. Pressing **C** is optional.
 ## Queue a second Study
 
 1. Press **R** again.
-2. Click **Structured logs**, in the Observability track.
+2. Select **Observability** in the track list, then click **Structured logs**.
 3. Select **Start Study**.
 
 If a Study already runs, the new one joins the **Queue** in the detail panel. The first Study in the

@@ -67,7 +67,7 @@ export const research: Messages['research'] = {
   search: 'Buscar investigación',
   found: (count) => `${count} encontradas`,
   ready: (count) => `${count} disponibles`,
-  tracks: 'Ramas',
+  tracks: 'Líneas',
   showDetail: 'Mostrar detalles',
   hideDetail: 'Ocultar detalles',
 }
