@@ -430,13 +430,33 @@ leading spans all read the same fields, so they agree.
 
 ## Research screen
 
-- A fullscreen tree that scrolls. Each track is a tree that grows up from its root, through one
-  band per Era. Items with no prerequisite in their track branch off the track's trunk.
-- Locked items are visible and greyed, with their requirements, so the player can plan one Era
-  ahead. Items beyond the next Era are silhouettes: their name and their effect line, with no price,
-  and they do not open. The screen opens scrolled to the focused item.
-- Each item shows its cost as one chip per recipe pool, with the pool's icon and amount, its
-  duration, its effect in one line, and what it unlocks. A silhouette shows only its effect line.
+- A fullscreen panel in three parts: the list of tracks, the tree of the shown track, and the detail
+  of the focused item. It shows one track at a time, so a long track such as Runtimes has the whole
+  tree to itself. The cost is that a prerequisite in another track is not on screen with the item
+  that needs it.
+- The track list names every track with its icon, the count of items owned out of its total, and the
+  count of items ready to study. A dot on a track's icon marks a track that holds part of the
+  focused item's chain, which is how a prerequisite in another track shows. On a narrow window the
+  list becomes a row above the tree that scrolls sideways.
+- The tree reads from left to right. Each column is an Era, a strip along the top names the columns
+  and marks the current Era, and a track keeps only the Eras it has items in.
+- An item is its icon with its name under it. A check marks an owned item, a meter shows a queued
+  Study's progress, and a warning marks an item that a Postmortem's open action item names. Cost,
+  duration, and unlocks stay in the detail, so the tree is icons and names only.
+- A line joins an item to the first prerequisite it has in its own track. Focusing an item lights
+  its whole chain and draws the lines to its other prerequisites in the track. The detail lists
+  every prerequisite, and selecting one there shows its track.
+- Locked items are visible and greyed, so the player can plan one Era ahead. Items beyond the next
+  Era are faded and do not open. The screen opens scrolled to the focused item.
+- A pressed mouse drags the tree, as it drags the board, so a player on a trackpad pans in both
+  directions with one gesture. The wheel and touch scroll it as well. A drag that starts on an item
+  does not select it.
+- A search box above the track list finds items by name, description, or track. It marks each hit
+  in the tree, fades the rest, and replaces each track's ready count with its count of hits. `Enter`
+  moves to the next hit, changing track when the hit is elsewhere, and `Esc` clears the search.
+- The detail shows the focused item's description, its cost as one row per recipe pool, its
+  duration, what it requires, and what it leads to. On a phone it is a sheet over the bottom of the
+  tree.
 - A queue of up to 8 Studies. The running Study shows its progress, the pool that limits it, and the
   lever that raises that pool.
 - The queue header names the Team that boosts the running Study and shows the speed it reaches, or
@@ -510,8 +530,8 @@ Advice and offers are Mail ([Mail](/design/18-mail)). The rules below cover what
 - Text at 150%. Settings › Text at 150% multiplies the interface's type by 1.5 through the
   `--type-scale` token, so rows, panels, and the HUD keep their boxes while their text grows. The
   board's cards scale with the board's zoom instead, because they are drawn on the canvas. The
-  Research tree is the exception: its Node boxes and the spacing between them grow by the same 1.5.
-  A name too long for one line wraps onto a second inside the taller box.
+  Research tree is the exception: its item cells and the spacing between them grow by the same 1.5.
+  A name too long for one line wraps onto a second inside the taller cell.
 
 ## Save
 
