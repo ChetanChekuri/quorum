@@ -14,8 +14,9 @@ import {
 import { DEFAULT_LOGO } from '../../game/logos.ts'
 import { fileFor, parseIndex } from '../../game/saves.ts'
 import { SAVE_INDEX_KEY, readStored } from '../../game/storage.ts'
-import { TICK_MS, initialModel, update } from '../../game/update.ts'
-import { CheckRoom, LoadCompany, LoadPrefs } from '../../game/commands.ts'
+import { TICK_MS, init, initialModel, update } from '../../game/update.ts'
+import { urlOf } from '../../game/route.ts'
+import { LoadCompany, LoadFounder, LoadPrefs, LoadSandboxStore } from '../../game/commands.ts'
 import { isExited } from '../../game/company-machine.ts'
 import { freshBoard, sync } from '../../game/update/shared.ts'
 import { Option } from 'effect'
@@ -141,40 +142,18 @@ export const CompanyPage = Html.component({
   model: Model,
   message: Message,
 }).make({
-  /* Every route reads the saved prefs: the game keeps its own copy of them. */
+  /* The game keeps its own copy of the saved prefs, founder, sandbox store and
+     company list, and writes them back whole, so every route reads them first.
+     A sandbox opens once its store has loaded, so a saved free board comes back,
+     and a challenge once the founder has. */
   init: ($) => {
-    const base = initialModel()
     const route = $.props.route
-    if (route._tag === 'Sandbox') {
-      const id = route.params.sandbox
-      const started = update(
-        { ...base, route, boot: { _tag: 'Ready' } },
-        id === 'free' ? Message.FreeSandboxStarted() : Message.GuidedStarted({ id }),
-      )
-      return $.set(started.model).run(LoadPrefs.make(), ...(started.commands ?? []))
+    if (route._tag !== 'Company') {
+      const started = init({ pathname: urlOf(route) })
+      return $.set(started.model).run(...(started.commands ?? []))
     }
-    if (route._tag === 'Challenge') {
-      const started = update(
-        {
-          ...base,
-          route,
-          boot: { _tag: 'Ready' },
-        },
-        Message.ChallengeStarted({ id: route.params.challenge }),
-      )
-      return $.set(started.model).run(LoadPrefs.make(), ...(started.commands ?? []))
-    }
-    if (route._tag === 'Room') {
-      const code = route.params.room
-      const model: Model = {
-        ...base,
-        route,
-        boot: { _tag: 'Ready' },
-        panel: 'room',
-        room: { ...base.room, phase: { _tag: 'Connecting', code } },
-      }
-      return $.set(model).run(LoadPrefs.make(), CheckRoom.make({ code }))
-    }
+    const base = initialModel()
+    const loads = [LoadPrefs.make(), LoadFounder.make(), LoadSandboxStore.make()]
     const stored = readStored(SAVE_INDEX_KEY)
     const read = stored === null ? null : Option.getOrNull(parseIndex(stored))
     const index = read?.index ?? null
@@ -187,7 +166,7 @@ export const CompanyPage = Html.component({
         companyPhase: { _tag: 'Open', id },
         saves: { _tag: 'Ready', index },
       }
-      return $.set(saved).run(LoadPrefs.make(), LoadCompany.make({ id, open: true }))
+      return $.set(saved).run(...loads, LoadCompany.make({ id, open: true }))
     }
     const game = base.board.game
     const file = fileFor({
@@ -206,7 +185,7 @@ export const CompanyPage = Html.component({
       saves: { _tag: 'Ready', index: { lastPlayed: file.id, companies: [file] } },
       board: freshBoard(game),
     }
-    return $.set(model).run(LoadPrefs.make(), sync(model, true))
+    return $.set(model).run(...loads, sync(model, true))
   },
 
   update: ($, message) => {
