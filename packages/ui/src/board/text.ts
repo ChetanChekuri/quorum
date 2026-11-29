@@ -1,10 +1,33 @@
-import { measureNaturalWidth, prepareWithSegments } from '@chenglou/pretext'
-import { Text } from 'pixi.js'
+import { DOMAdapter, Text } from 'pixi.js'
 
 export const MONO = '"Geist Mono", ui-monospace, monospace'
 export const SANS = '"Geist", ui-sans-serif, system-ui, sans-serif'
 
 const fontOf = new WeakMap<Text, string>()
+
+/* Widths come from a 2D context of our own: reading a label's width back from
+   Pixi rebuilds its texture, which is slow on a crowded board. */
+let measurer: CanvasRenderingContext2D | null = null
+const widths = new Map<string, number>()
+
+const widthOf = (text: string, font: string): number => {
+  const key = `${font}\n${text}`
+  const known = widths.get(key)
+  if (known !== undefined) return known
+  measurer ??= DOMAdapter.get().createCanvas(1, 1).getContext('2d') as CanvasRenderingContext2D
+  measurer.font = font
+  const width = measurer.measureText(text).width
+  widths.set(key, width)
+  return width
+}
+
+/* A label is cut where a line could break: around a run of spaces other than
+   no-break ones, after a hyphen, or between two CJK characters. */
+const SPACE = '[^\\S\\u00a0\\u202f]'
+const CJK =
+  '\\p{scx=Han}\\p{scx=Hiragana}\\p{scx=Katakana}\\p{scx=Hangul}\\u3000-\\u303f\\uff00-\\uffef'
+const WORD = `[^\\s${CJK}]|[\\u00a0\\u202f]`
+const BREAKS = new RegExp(`${SPACE}+|[${CJK}]|(?:(?!-)(?:${WORD}))*-+|(?:${WORD})+`, 'gu')
 
 const shapes = new WeakMap<
   Text,
@@ -13,7 +36,7 @@ const shapes = new WeakMap<
     font: string
     width: number
     segments: readonly string[]
-    widths: ArrayLike<number>
+    widths: readonly number[]
   }>
 >()
 
@@ -21,26 +44,16 @@ const shapeOf = (view: Text, text: string) => {
   const font = fontOf.get(view) ?? `500 12px ${SANS}`
   const known = shapes.get(view)
   if (known && known.text === text && known.font === font) return known
-  const prepared = prepareWithSegments(text, font)
+  const segments = text.trimStart().match(BREAKS) ?? []
   const shape = {
     text,
     font,
-    segments: prepared.segments,
-    widths: prepared.widths,
-    width: measureNaturalWidth(prepared),
+    segments,
+    widths: segments.map((segment) => widthOf(segment, font)),
+    width: widthOf(text, font),
   }
   shapes.set(view, shape)
   return shape
-}
-
-const ellipses = new Map<string, number>()
-
-const ellipsisIn = (font: string): number => {
-  const known = ellipses.get(font)
-  if (known !== undefined) return known
-  const width = measureNaturalWidth(prepareWithSegments('…', font))
-  ellipses.set(font, width)
-  return width
 }
 
 const fits = new WeakMap<
@@ -63,7 +76,7 @@ export const fitText = (view: Text, text: string, room: number): void => {
   const budget = room / scale
   let fit = shape.text
   if (shape.width > budget) {
-    const tail = ellipsisIn(shape.font)
+    const tail = widthOf('…', shape.font)
     let used = 0
     let kept = ''
     for (let index = 0; index < shape.segments.length; index += 1) {

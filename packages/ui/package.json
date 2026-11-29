@@ -14,7 +14,6 @@
     "stress": "node src/board/stress.perf.ts"
   },
   "dependencies": {
-    "@chenglou/pretext": "^1.0.0",
     "@quorum/simulation": "workspace:*",
     "@quorum/styled-system": "workspace:*",
     "@typeonce/effect-machine": "0.46.0",
