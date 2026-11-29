@@ -27,6 +27,31 @@ Quorum has no versions. It changes all the time, and this page lists the latest 
 - Let each Service carve out kinds onto its own Stack ([dee2be9](https://github.com/elianiva/quorum/commit/dee2be9c10d97c9e7e9c4661857c5665366ed61f))
 - Give each Service its own Stack in the design ([bc75e3a](https://github.com/elianiva/quorum/commit/bc75e3af1148f66ff1d07aa5f3dabfd58554623d))
 
+## Friday, 27 November 2026
+
+### Changed
+
+- Write the tile rails as background longhands ([190d410](https://github.com/elianiva/quorum/commit/190d41031a3ba88a813ef4b93638fe9548f1ebb8))
+- Remove the shared Foldkit controls ([a9ee98f](https://github.com/elianiva/quorum/commit/a9ee98f5a5723e11a1e3af2d645559ca597b60d2))
+- Port the web game state to Effect UI ([3d57c7a](https://github.com/elianiva/quorum/commit/3d57c7a2422a0f34230afd124bd0e583d16c69b5))
+- Remove the unused Foldkit lab screens ([b9fca13](https://github.com/elianiva/quorum/commit/b9fca1333cc078aee721bcbb15d349e2df9ab818))
+- Start sandbox, challenge, and room routes from the URL ([57d950b](https://github.com/elianiva/quorum/commit/57d950beaf98f76225cf3d6f1cdb2abab243c520))
+- Load the last played company when the board opens ([d7c2333](https://github.com/elianiva/quorum/commit/d7c2333a1a2b8ce44d625b8c770b9bc281d2f977))
+- Add the full title screen flows in Effect UI ([187b9c4](https://github.com/elianiva/quorum/commit/187b9c4b133d1dddd329f44a7da5899190da701d))
+- Allow the pinned Effect UI snapshot in strict diagnostics ([85dbdbb](https://github.com/elianiva/quorum/commit/85dbdbb111a8479a8a7e57bf5fdb691cb045deee))
+- Mount the team panel ([774b0a9](https://github.com/elianiva/quorum/commit/774b0a96bc6b5ac815a4177debd1be4aabaf03bc))
+- Add the hand-ported team panel ([dc8e9b2](https://github.com/elianiva/quorum/commit/dc8e9b2945785cc67929d5d8841b7cb36d16935f))
+- Mount the churn, cost, and mirror panels ([9749acd](https://github.com/elianiva/quorum/commit/9749acdeca7afb4d0fd3a552a1af1a9881286cb6))
+- Add the hand-ported cloud bill panel ([c0ac57e](https://github.com/elianiva/quorum/commit/c0ac57e944aea0b9139d480b623d55b1de316d30))
+- Add the hand-ported churn panel ([c234be7](https://github.com/elianiva/quorum/commit/c234be7ef22dc1b70442e08a97d7efae7ea5c3ad))
+- Add the hand-ported infrastructure mirror panel ([c8f3598](https://github.com/elianiva/quorum/commit/c8f3598d04cec89946cfe9f3f1cd667d70c09aa5))
+- Mount the inbox, mail queue, peek, and research views ([b0528e2](https://github.com/elianiva/quorum/commit/b0528e2add74ec4fa739855ad48b9abfc51bbbf3))
+- Add the hand-ported research panel ([7a7b69e](https://github.com/elianiva/quorum/commit/7a7b69e26648a564e99e37d2ce27ff8e1dff73fd))
+- Reuse the inbox unread counts in the dock ([47ff6a0](https://github.com/elianiva/quorum/commit/47ff6a0cc3eda7d72ace71d120616dbabbf2d8ec))
+- Add the hand-ported inbox, mail queue, and peek view ([e5a08d4](https://github.com/elianiva/quorum/commit/e5a08d436cc8f4157ffba510d1bf512a82a64ac5))
+- Mount the exit, playbook, sandbox, and challenge views ([0d50b6e](https://github.com/elianiva/quorum/commit/0d50b6e6566b2022cc390a935434dacc2defbf14))
+- Add the hand-ported challenge HUD and result panel ([8904220](https://github.com/elianiva/quorum/commit/89042204af36584e7b0f85147fc37609a2ae8f50))
+
 ## Thursday, 26 November 2026
 
 ### Changed
@@ -115,16 +140,3 @@ Quorum has no versions. It changes all the time, and this page lists the latest 
 - Replace the pool size stepper with a log slider that shows how many workers RAM fits ([a5599d6](https://github.com/elianiva/quorum/commit/a5599d64603e65a5373af04c77492f617d5a3e98))
 - Make each prefetched Worker task hold RAM ([86cf66a](https://github.com/elianiva/quorum/commit/86cf66af0bee46972b086045d58b4558e806151d))
 - Make INT4 and INT8 serving cost answer quality and lengthen the batch delay ([5a35895](https://github.com/elianiva/quorum/commit/5a35895a515a7dd82f37c6f63eda7eb8ec8b66dd))
-
-## Saturday, 21 November 2026
-
-### Changed
-
-- Make ARM cost capacity by language, and on data nodes ([36f0ffb](https://github.com/elianiva/quorum/commit/36f0ffb1845d9222555876437d01c6fa87ea4017))
-- Make the pacing bot fix the worst failing kind after Series B ([a21efb4](https://github.com/elianiva/quorum/commit/a21efb4af6df03b01f9bc8d3016cf28fdb217bfe))
-- Pin each server behind a consistent-hash Load Balancer, like sticky but evenly ([4935b1c](https://github.com/elianiva/quorum/commit/4935b1cc19b18480bb919c8b469abc0f9ce6ff20))
-- Make the pacing bot skip a replica it cannot put a pooler in front of ([403d148](https://github.com/elianiva/quorum/commit/403d1484f3973821c1dfbb14f8321d0423134d9d))
-- Let the Cache hot set grow with the square root of the Users ([4ca8423](https://github.com/elianiva/quorum/commit/4ca842372436986ce46dc4fd8722ac2668d30e6d))
-- Unlock Load Balancer policies in the Solver once lb-algorithms is researched ([c8fb223](https://github.com/elianiva/quorum/commit/c8fb223743eaa2d84d974b0de5e4c7179ee5f5d3))
-- Make Database disk I/O scale with load and let retention shrink the hot set ([befdc2c](https://github.com/elianiva/quorum/commit/befdc2c14d4727955a9646ea1cdcbaceb486a4af))
-- Make server memory, GC tuning, shedding and leaks scale with load ([500bc2e](https://github.com/elianiva/quorum/commit/500bc2e2664bdf2e993c942e43a8fb2fbab979bb))
