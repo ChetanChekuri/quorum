@@ -1,5 +1,6 @@
 import { room } from './room.ts'
 import { toasts } from './toasts.ts'
+import { card } from './card.ts'
 import { mailWords } from './mailWords.ts'
 import { mail } from './mail.ts'
 import { senders } from './senders.ts'
@@ -129,5 +130,6 @@ export const fr: Messages = {
   mail,
   mailWords,
   toasts,
+  card,
   pwa,
 }

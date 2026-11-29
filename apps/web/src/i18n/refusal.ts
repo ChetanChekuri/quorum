@@ -25,6 +25,13 @@ const names = (() => {
         text,
         (t) => (t.toasts.whats as unknown as Readonly<Record<string, string>>)[key] ?? text,
       )
+  for (const group of ['rows', 'values'] as const)
+    for (const [key, text] of Object.entries(english.card[group]))
+      if (!index.has(text))
+        index.set(
+          text,
+          (t) => (t.card[group] as unknown as Readonly<Record<string, string>>)[key] ?? text,
+        )
   return index
 })()
 

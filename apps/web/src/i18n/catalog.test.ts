@@ -3,7 +3,7 @@ import { CHALLENGES } from '@quorum/simulation/challenges'
 import { GLOSSARY, RESEARCH } from '@quorum/simulation/catalog'
 import { componentUrl, glossaryUrl } from '../platform/analytics.ts'
 import { copyIn, loadLocale } from './messages.ts'
-import { changeIn } from './refusal.ts'
+import { changeIn, nameIn } from './refusal.ts'
 import { supportedLocales } from './index.ts'
 
 beforeAll(async () => {
@@ -74,6 +74,14 @@ describe('Design change labels', () => {
       }
     },
   )
+})
+
+describe('board card text', () => {
+  test('a card row name and a fixed row value read in the chosen language', () => {
+    expect(nameIn(copyIn('ja'), 'Inbound')).toBe('流入')
+    expect(nameIn(copyIn('fr'), 'under attack')).toBe('attaqué')
+    expect(nameIn(copyIn('es'), 'Users')).toBe(copyIn('es').catalog.components.users.name)
+  })
 })
 
 describe('wiki links', () => {
