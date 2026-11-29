@@ -15,7 +15,9 @@ const TONE_SOUND: Record<Tone, Sound> = {
   danger: 'error',
 }
 
-const SPEED_PITCH: Record<number, number> = { 1: 1, 2: 1.5, 4: 2.25 }
+/* Pitch shifts are steps of the key, C major pentatonic, so cues stay in tune. */
+const step = (semitones: number): number => 2 ** (semitones / 12)
+const SPEED_PITCH: Record<number, number> = { 1: 1, 2: step(7), 4: step(12) }
 
 export const BIG_PURCHASE_CASH = 1_000
 
@@ -44,7 +46,7 @@ const gestureCue = (before: Model, message: Message, after: Model): Cue | null =
     case 'NodeTapped':
       return after.board.selected !== before.board.selected ? gesture('tick') : null
     case 'EmptyTapped':
-      return after.board.selected !== before.board.selected ? gesture('tick', 0.8) : null
+      return after.board.selected !== before.board.selected ? gesture('tick', step(-3)) : null
     case 'NodeMoved':
       return gesture('drop')
     case 'LinkRequested':
@@ -68,7 +70,7 @@ const gestureCue = (before: Model, message: Message, after: Model): Cue | null =
     case 'FullscreenToggled':
       return gesture('toggle')
     case 'DemandStepped':
-      return gesture('tick', message.direction > 0 ? 1.25 : 0.8)
+      return gesture('tick', message.direction > 0 ? step(4) : step(-3))
     case 'ReplaceBought':
     case 'RestartChosen':
     case 'FailedOver':
@@ -94,7 +96,7 @@ const gestureCue = (before: Model, message: Message, after: Model): Cue | null =
     case 'PostmortemFiled':
       return message.take ? gesture('unlock') : gesture('close')
     case 'PauseToggled':
-      return easyMode(after) ? gesture('toggle', clockPaused(after) ? 0.8 : 1.15) : null
+      return easyMode(after) ? gesture('toggle', clockPaused(after) ? step(-3) : step(2)) : null
     case 'SpeedCycled':
       if (!easyMode(after)) return null
       return gesture('tick', SPEED_PITCH[after.board.clock.speed] ?? 1)

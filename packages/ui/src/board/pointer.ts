@@ -261,7 +261,7 @@ export const bindPointer = (c: BoardController): void => {
         if (next._tag === 'Linking' || next._tag === 'Boxing') {
           if (next.snapTo !== gesture.snapTo) {
             if (next.snapTo) c.events.onSound?.('snap')
-            else c.events.onSound?.('detent', 0.7)
+            else c.events.onSound?.('detent', 2 ** (-5 / 12))
           }
         }
         canvas.style.cursor = 'crosshair'
