@@ -9,7 +9,6 @@ const ignored = [
   'dist/**',
   'coverage/**',
   'apps/web/art/kit/**',
-  '.agents/skills/statechart/**',
   'packages/simulation/solver/target/**',
   'packages/qmc/target/**',
 ]

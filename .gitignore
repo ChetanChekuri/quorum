@@ -21,9 +21,6 @@ packages/styled-system/helpers.d.ts
 apps/*/styled-system/
 .DS_Store
 
-# Upstream tests of the vendored statechart skill.
-.agents/skills/statechart/scripts/test/
-
 # Built from packages/simulation/content by `pnpm --filter @quorum/simulation content` (ADR 0030).
 packages/simulation/src/generated/
 packages/simulation/src/solver.wasm

@@ -15,7 +15,7 @@ concurrency:
 permissions:
   contents: read
 
-# Every check runs as its own job, so the four start together and the run ends when the slowest one
+# Every check runs as its own job, so the five start together and the run ends when the slowest one
 # does instead of adding them up. Each job installs Rust, because `check`, `typecheck`, `test`, and
 # `build` first run the `content` task, which builds the generated catalog and solver.wasm.
 # `typecheck`, `test`, and `build` keep Turbo's cache between runs: a package whose inputs did not
@@ -78,6 +78,19 @@ jobs:
       # balance moves, not on every push.
       - run: pnpm test
 
+  # everystate is a pinned devDependency (a native binary), so this job needs no Rust and no Java.
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm verify
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -99,7 +112,7 @@ jobs:
       - run: pnpm build
 
   deploy:
-    needs: [check, typecheck, test, build]
+    needs: [check, typecheck, test, verify, build]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
