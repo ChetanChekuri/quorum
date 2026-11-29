@@ -220,7 +220,10 @@ describe('the save of a tab that may not come back', () => {
   })
 
   test('a hidden tab asks for that save, and the autosave does not', () => {
-    const founded = update(initialModel(), Message.CompanyFounded()).model
+    const founded = update(
+      update(initialModel(), Message.CompanyFounded()).model,
+      Message.Connected(),
+    ).model
     const tick = (model: typeof founded) =>
       update(model, Message.Ticked({ elapsedMs: TICK_MS })).model
     const blurred = update(tick(tick(founded)), Message.WindowBlurred())

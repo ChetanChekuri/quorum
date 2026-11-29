@@ -12,6 +12,7 @@ import {
   type Room,
 } from '../model.ts'
 import { RoomPhase, roomStep } from '../room-machine.ts'
+import { clockStep } from '../clock-machine.ts'
 import { afterRound } from './session.ts'
 import { withFile } from '../saves.ts'
 import { savesOf, withSaves } from '../saves-machine.ts'
@@ -28,6 +29,7 @@ import {
   milestones,
   say,
   savePayloadOf,
+  withOverlay,
   withToast,
   type MessageCases,
   type UpdateResult,
@@ -90,7 +92,11 @@ const painted = (
     board: {
       ...model.board,
       game: { ...frame.game, history: [...samples] },
-      clock: { ...model.board.clock, speed: frame.speed, mode: { _tag: 'Running' } },
+      clock: {
+        ...model.board.clock,
+        speed: frame.speed,
+        mode: clockStep(model.board.clock.mode, { _tag: 'Resumed' }),
+      },
       whatIfsAt: -1,
       dashboard: { ...model.board.dashboard, history },
     },
@@ -184,7 +190,11 @@ const received = (model: Model, message: ServerMessage): UpdateResult =>
       const next = roomStep(model.room.phase, { _tag: 'Ended', reason: frame.reason })
       const route = AppRoute.guards.Room(model.route) ? AppRoute.Title() : model.route
       return withToast(
-        { ...model, route, room: { ...model.room, phase: next, seats: [] }, panel: 'none' },
+        withOverlay(
+          { ...model, route, room: { ...model.room, phase: next, seats: [] }, panel: 'none' },
+          'menu',
+          false,
+        ),
         say(model).room[reasonKeyOf(frame.reason)],
         'plain',
       )
@@ -212,14 +222,18 @@ const handover = (model: Model, game: Model['board']['game']): UpdateResult => {
     file === null
       ? model.saves
       : withSaves(model.saves, withFile(savesOf(model.saves), { ...file, online: null }))
-  const next: Model = {
-    ...model,
-    board,
-    saves: online,
-    room: { ...model.room, phase: roomStep(model.room.phase, { _tag: 'Left' }) },
-    route: AppRoute.Company(),
-    panel: 'none',
-  }
+  const next: Model = withOverlay(
+    {
+      ...model,
+      board,
+      saves: online,
+      room: { ...model.room, phase: roomStep(model.room.phase, { _tag: 'Left' }) },
+      route: AppRoute.Company(),
+      panel: 'none',
+    },
+    'menu',
+    false,
+  )
   const commands =
     file === null
       ? []
@@ -297,12 +311,16 @@ export const roomHandlers = (model: Model): MessageCases<UpdateResult, RoomTag> 
     if (exists || roomCode(model) !== code) return { model }
     const next = roomStep(model.room.phase, { _tag: 'Ended', reason: 'removed' })
     return withToast(
-      {
-        ...model,
-        route: AppRoute.Title(),
-        room: { ...model.room, phase: next, seats: [] },
-        panel: 'none',
-      },
+      withOverlay(
+        {
+          ...model,
+          route: AppRoute.Title(),
+          room: { ...model.room, phase: next, seats: [] },
+          panel: 'none',
+        },
+        'menu',
+        false,
+      ),
       say(model).room.missing,
       'plain',
     )
@@ -368,12 +386,16 @@ export const roomHandlers = (model: Model): MessageCases<UpdateResult, RoomTag> 
       ? send(model, { _tag: 'TakeOffline' })
       : withToast(model, say(model).room.notAvailable, 'warn'),
   RoomLeaveAsked: () => {
-    const next: Model = {
-      ...model,
-      room: { ...model.room, phase: roomStep(model.room.phase, { _tag: 'Left' }) },
-      route: hasCompany(model) ? AppRoute.Company() : AppRoute.Title(),
-      panel: 'none',
-    }
+    const next: Model = withOverlay(
+      {
+        ...model,
+        room: { ...model.room, phase: roomStep(model.room.phase, { _tag: 'Left' }) },
+        route: hasCompany(model) ? AppRoute.Company() : AppRoute.Title(),
+        panel: 'none',
+      },
+      'menu',
+      false,
+    )
     return withToast(next, say(model).room.left, 'plain')
   },
   RoomVoteAsked: ({ kind }) => send(model, { _tag: 'StartVote', kind }),

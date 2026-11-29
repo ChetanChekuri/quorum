@@ -173,7 +173,10 @@ export const clockMachine = Machine.make({
           target: 'PausedByOverlay',
           data: ({ state }) => ({ ...state, before: 'incident' as const }),
         },
-        Resumed: { target: 'Running' },
+        Resumed: {
+          target: 'PausedByOverlay',
+          data: ({ state }) => ({ ...state, before: 'running' as const }),
+        },
       },
     },
   },

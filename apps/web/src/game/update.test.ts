@@ -3198,3 +3198,87 @@ test('a Seat that joins is announced to the others', () => {
   expect(joined.toast?.message).toBe('Ada joined the Room.')
   expect(joined.toast?.tone).toBe('plain')
 })
+
+describe('clock reasons', () => {
+  const live = (model: Model): Model => ({
+    ...model,
+    room: {
+      ...EMPTY_ROOM,
+      phase: { _tag: 'Online', code: 'ABC234', seat: 'tab-1', owner: false },
+    },
+  })
+  const frame = (model: Model) =>
+    Message.RoomReceived({
+      message: {
+        _tag: 'Snapshot',
+        revision: 2,
+        time: model.board.game.time,
+        game: model.board.game,
+        samples: [],
+        seats: [],
+        owner: 'tab-1',
+        speed: 1,
+        vote: null,
+      },
+    })
+
+  test('a paused clock does not step the Company', () => {
+    const paused = update(
+      { ...inLab(), prefs: { ...inLab().prefs, easyMode: true } },
+      Message.PauseToggled(),
+    ).model
+    expect(paused.board.clock.mode._tag).toBe('PausedByPlayer')
+    const after = tick(paused, 5)
+    expect(after.board.game.time).toBe(paused.board.game.time)
+    expect(tick(update(paused, Message.PauseToggled()).model, 5).board.game.time).toBeGreaterThan(
+      paused.board.game.time,
+    )
+  })
+
+  test('a menu holds the clock, so no tick runs behind it', () => {
+    const opened = update(inLab(), Message.PanelOpened({ panel: 'menu' })).model
+    expect(tick(opened, 5).board.game.time).toBe(opened.board.game.time)
+  })
+
+  test('turning Easy mode off behind the menu keeps the clock held', () => {
+    const base = inLab()
+    const easy: Model = { ...base, prefs: { ...base.prefs, easyMode: true } }
+    const settings = update(easy, Message.PanelOpened({ panel: 'settings' })).model
+    expect(settings.board.clock.mode._tag).toBe('PausedByOverlay')
+    const off = update(
+      settings,
+      Message.PrefsChanged({ message: PrefsMessage.EasyModeToggled() }),
+    ).model
+    expect(off.prefs.easyMode).toBe(false)
+    expect(off.board.clock.mode._tag).toBe('PausedByOverlay')
+    expect(tick(off, 3).board.game.time).toBe(off.board.game.time)
+    const closed = update(off, Message.KeyPressed({ key: 'Escape' }))
+    const out = update(closed.model, Message.KeyPressed({ key: 'Escape' })).model
+    expect(out.board.clock.mode._tag).toBe('Running')
+  })
+
+  test('a Room frame keeps the clock held behind an open menu', () => {
+    const base = live(inLab())
+    const opened = update(base, Message.PanelOpened({ panel: 'menu' })).model
+    expect(opened.board.clock.mode._tag).toBe('PausedByOverlay')
+    const painted = update(opened, frame(opened)).model
+    expect(painted.board.clock.mode._tag).toBe('PausedByOverlay')
+    const closed = update(painted, Message.KeyPressed({ key: 'Escape' })).model
+    expect(closed.board.clock.mode._tag).toBe('Running')
+  })
+
+  test('leaving a Room with a menu open releases the clock', () => {
+    const base = live(inLab())
+    const opened = update(base, Message.PanelOpened({ panel: 'menu' })).model
+    expect(opened.board.clock.mode._tag).toBe('PausedByOverlay')
+    const left = update(opened, Message.RoomLeaveAsked()).model
+    expect(left.panel).toBe('none')
+    expect(left.board.clock.mode._tag).toBe('Running')
+    const ended = update(
+      opened,
+      Message.RoomReceived({ message: { _tag: 'Ended', reason: 'expired' } }),
+    ).model
+    expect(ended.panel).toBe('none')
+    expect(ended.board.clock.mode._tag).toBe('Running')
+  })
+})

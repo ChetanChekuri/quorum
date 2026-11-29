@@ -386,6 +386,7 @@ const eventToast = (t: Messages, event: StepEvent, game: Game): Note => {
 }
 
 const tick = (model: Model, elapsedMs: number): UpdateResult => {
+  if (clockPaused(model)) return { model }
   const challenge = boardChallenge(model.board)
   if (challenge?._tag === 'Running') return runTick(model, challenge, elapsedMs)
   const owed =
