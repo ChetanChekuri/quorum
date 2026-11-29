@@ -5,7 +5,7 @@ description: Model-check the Simulation's state machines against TLA+ models. Us
 
 # Verify the Simulation
 
-Eleven small TLA+ models in `packages/simulation/verification/` check rules that the unit tests do not reach. Each model is a hand-written copy of the code. A pass covers the model, not the code.
+Fourteen small TLA+ models in `packages/simulation/verification/` check rules that the unit tests do not reach. Each model is a hand-written copy of the code. A pass covers the model, not the code.
 
 ## Run
 
@@ -13,7 +13,7 @@ Eleven small TLA+ models in `packages/simulation/verification/` check rules that
 packages/simulation/verification/run.sh
 ```
 
-The script checks every model with the `statechart` skill and prints each report. It needs the network on the first run (mise installs Java and TLC). Run time is about two minutes. Read each result with the `statechart` skill.
+The script checks every model with `everystate` (a pinned devDependency, installed by `pnpm install`; no Java) and prints each result. It takes about a second. The web machines run the same way with `apps/web/verification/run.sh`. To check one model, run `pnpm exec everystate -config X.cfg X.tla`. On a failure, read the trace with the `formal-verification` skill.
 
 Random plays of the real code run in `packages/simulation/test/invariants.test.ts` and `packages/simulation/test/system.test.ts`. `system.test.ts` also plays the Team, Studies and Mirrors (hire, layoff, features, items, Research, IaC moves) and checks unique engineers, items and Studies, Research prerequisites, no double Research, and the edges of the hire, study, work-item, mirror, reshard and engine-change machines. It places every Component in random Designs, links, answers and steps them, and after every move checks that the Game is valid, every figure is finite, a Shut Node is Stopped, and the bridge, round, drill, quarter, incident, Node service, scaler and Link fuse each moved along an edge their machine declares (edges are found by sending the machine random events, so a direct write that skips `step` is caught if it makes an illegal move) (`pnpm --filter @quorum/simulation test`).
 
@@ -34,6 +34,14 @@ Last confirmed against commit `9fe79ad6`. Move this commit forward only after yo
 | `iac/Iac.tla`              | sync needs a tool; a switch blocks Apply; no Apply lands while another is landing                                                                                             | `state.ts` `Iac`; `mirror.ts` `pickIacTool`, `setSyncMode`, `switchLeft`, `applyRefusal`                                                                                              |
 | `work-block/WorkBlock.tla` | a Held item is never rushed or worked; a Blocked item never finishes; only a Free or Approved item finishes                                                                   | `work-item-machine.ts`; `work.ts` `advanceTeam`, `cancelItem`, `resumeItem`, `approveBlock`, `rushItem`, `takeable`                                                                   |
 | `gesture/Gesture.tla`      | a pointer up or cancel returns to Idle; a pinch drops the card; a hold needs a press; link, box and footer actions fire only from their phase                                 | `packages/ui/src/board/gesture-machine.ts`; `pointer.ts`; `controller.ts` `beginPinch`, `advanceHold`                                                                                 |
+
+| `data-move/DataMove.tla` | one reshard item and one engine item at most; a move item is queued only while its phase is Building; `Landed` is never sent | `data-move-machine.ts`; `work.ts` `queueReshard`, `queueEngineChange`, `moved`, `finishReshard`, `finishEngineChange`; `actions.ts` `sell`, `drain` |
+| `mirror/Mirror.tla` | a Land is always billed; Applying leaves only by landing; drift keeps its `since` | `mirror-machine.ts`; `mirror.ts` `applyMirror`, `land`, `advanceMirrors`; `actions.ts` `sell` |
+| `migration/Migration.tla` | a Service in Finishing has its `fix-bugs` item; the step counter moves only from Ready; the Stack is set once | `migration.ts` `startMigration`, `shiftMigration`, `cancelMigration`, `bugsFixed` |
+
+The web machines have their own models in `apps/web/verification/` (`agent-sync`, `company`, `room-server`, `clock-reasons` and the earlier ones), run by `apps/web/verification/run.sh`. `pnpm verify` runs both scripts.
+
+**Findings.** A bug that a model finds and the code does not yet fix stays out of the main cfg until the code is fixed: keep it in a `X.bug.cfg` with the code's own constants and have `run.sh` expect exit 12 or 13 from it. There are none now.
 
 `run.sh` exits 1 when a rule breaks. Do not weaken a rule to make it pass.
 
