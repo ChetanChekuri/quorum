@@ -42,10 +42,12 @@ export const LoadFounder = Command.make('LoadFounder', {}, () =>
   }),
 )
 
+/* The saved locale's copy loads before the prefs arrive, so the menu renders in it. */
 export const LoadPrefs = Command.make('LoadPrefs', {}, () =>
-  Effect.sync(() => {
+  Effect.promise(async () => {
     const prefs = loadPrefs()
     applySettings(prefs)
+    await loadLocale(prefs.locale)
     return TitleMessage.PrefsLoaded({ prefs })
   }),
 )

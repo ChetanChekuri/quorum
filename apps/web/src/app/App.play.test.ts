@@ -3,9 +3,16 @@ import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing'
 import { Locator, TestHost } from '@effect/ui/testing'
 import { Effect, Layer } from 'effect'
 import { TestClock } from 'effect/testing'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import { copyIn } from '../i18n/messages.ts'
 import { App } from './App.ts'
 import { AppRoute } from './routes.ts'
+
+const saved = new Map<string, string>()
+vi.mock('../game/storage.ts', async (original) => ({
+  ...(await original<typeof import('../game/storage.ts')>()),
+  readStored: (key: string) => saved.get(key) ?? null,
+}))
 
 const testLayers = Layer.mergeAll(
   TestClock.layer(),
@@ -38,4 +45,26 @@ it('boots into the title and founds a company through the wizard', async () => {
       }),
     ).pipe(Effect.provide(testLayers)),
   )
+})
+
+it('opens the title in the saved language', async () => {
+  saved.set('quorum.prefs.v1', JSON.stringify({ locale: 'ja' }))
+  try {
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const play = yield* HtmlPlay.make(App, { route: AppRoute.Title() })
+          yield* play.click(HtmlLocator.role('button', { name: 'Clock in' }))
+          yield* TestClock.adjust('900 millis')
+          /* The title loads the locale's copy itself; wait for that import, then check the menu. */
+          yield* Effect.promise(() =>
+            vi.waitFor(() => expect(copyIn('ja')).not.toBe(copyIn('en')), { timeout: 4_000 }),
+          )
+          yield* play.expect(Locator.text('会社を始める')).toExist()
+        }),
+      ).pipe(Effect.provide(testLayers)),
+    )
+  } finally {
+    saved.clear()
+  }
 })

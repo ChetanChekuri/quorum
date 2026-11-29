@@ -15,7 +15,7 @@ import { DEFAULT_LOGO } from '../../game/logos.ts'
 import { fileFor, parseIndex } from '../../game/saves.ts'
 import { SAVE_INDEX_KEY, readStored } from '../../game/storage.ts'
 import { TICK_MS, initialModel, update } from '../../game/update.ts'
-import { CheckRoom, LoadCompany } from '../../game/commands.ts'
+import { CheckRoom, LoadCompany, LoadPrefs } from '../../game/commands.ts'
 import { isExited } from '../../game/company-machine.ts'
 import { freshBoard, sync } from '../../game/update/shared.ts'
 import { Option } from 'effect'
@@ -141,6 +141,7 @@ export const CompanyPage = Html.component({
   model: Model,
   message: Message,
 }).make({
+  /* Every route reads the saved prefs: the game keeps its own copy of them. */
   init: ($) => {
     const base = initialModel()
     const route = $.props.route
@@ -150,7 +151,7 @@ export const CompanyPage = Html.component({
         { ...base, route, boot: { _tag: 'Ready' } },
         id === 'free' ? Message.FreeSandboxStarted() : Message.GuidedStarted({ id }),
       )
-      return $.set(started.model).run(...(started.commands ?? []))
+      return $.set(started.model).run(LoadPrefs.make(), ...(started.commands ?? []))
     }
     if (route._tag === 'Challenge') {
       const started = update(
@@ -161,7 +162,7 @@ export const CompanyPage = Html.component({
         },
         Message.ChallengeStarted({ id: route.params.challenge }),
       )
-      return $.set(started.model).run(...(started.commands ?? []))
+      return $.set(started.model).run(LoadPrefs.make(), ...(started.commands ?? []))
     }
     if (route._tag === 'Room') {
       const code = route.params.room
@@ -172,7 +173,7 @@ export const CompanyPage = Html.component({
         panel: 'room',
         room: { ...base.room, phase: { _tag: 'Connecting', code } },
       }
-      return $.set(model).run(CheckRoom.make({ code }))
+      return $.set(model).run(LoadPrefs.make(), CheckRoom.make({ code }))
     }
     const stored = readStored(SAVE_INDEX_KEY)
     const read = stored === null ? null : Option.getOrNull(parseIndex(stored))
@@ -186,7 +187,7 @@ export const CompanyPage = Html.component({
         companyPhase: { _tag: 'Open', id },
         saves: { _tag: 'Ready', index },
       }
-      return $.set(saved).run(LoadCompany.make({ id, open: true }))
+      return $.set(saved).run(LoadPrefs.make(), LoadCompany.make({ id, open: true }))
     }
     const game = base.board.game
     const file = fileFor({
@@ -205,7 +206,7 @@ export const CompanyPage = Html.component({
       saves: { _tag: 'Ready', index: { lastPlayed: file.id, companies: [file] } },
       board: freshBoard(game),
     }
-    return $.set(model).run(sync(model, true))
+    return $.set(model).run(LoadPrefs.make(), sync(model, true))
   },
 
   update: ($, message) => {

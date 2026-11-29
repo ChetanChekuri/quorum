@@ -1,9 +1,9 @@
 import { Locale } from '../i18n/index.ts'
-import { copyIn } from '../i18n/messages.ts'
+import { copyIn, loadLocale } from '../i18n/messages.ts'
 import { nameIn } from '../i18n/refusal.ts'
 import { activityIn } from './presence.ts'
 import * as Effect from 'effect/Effect'
-import { Schema } from 'effect'
+import { Option, Schema } from 'effect'
 import { Command } from '@effect/ui'
 import { fitBoard, focusBoard, repaintBoards, setBoard, zoomBoard } from '@quorum/ui/board/board'
 import { solveFlow } from '@quorum/simulation/solve'
@@ -23,6 +23,7 @@ import {
   Tone,
   TradeoffOption,
 } from './model.ts'
+import { parsePrefs } from './prefs-schema.ts'
 import { refreshed, SaveIndex } from './saves.ts'
 import {
   BROKEN_SAVE_KEY,
@@ -346,8 +347,15 @@ export const WriteSandboxStore = Command.make(
     }),
 )
 
+/* The saved locale's copy loads before the prefs arrive: the board keys its
+   drawings by locale, so a locale shown before its copy would stay English. */
 export const LoadPrefs = Command.make('LoadPrefs', { args: {} }, () =>
-  Effect.sync(() => Message.PrefsLoaded({ json: readStored(PREFS_KEY) })),
+  Effect.promise(async () => {
+    const json = readStored(PREFS_KEY)
+    const prefs = json === null ? Option.none() : parsePrefs(json)
+    if (Option.isSome(prefs)) await loadLocale(prefs.value.locale)
+    return Message.PrefsLoaded({ json })
+  }),
 )
 
 export const WritePrefs = Command.make('WritePrefs', { args: { prefs: Prefs } }, ({ prefs }) =>
