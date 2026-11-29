@@ -7,6 +7,7 @@ export const title: Messages['title'] = {
   importACompany: '会社を読み込む',
   importedCompany: '読み込んだ会社',
   startACompany: '会社を始める',
+  pitch: 'スタートアップを支えるシステムを、ボトルネックごとに築いていく。',
   companies: '会社一覧',
   startInPreSeed: 'プレシードで開始',
   skipsGarage: 'ガレージのチュートリアルを省略',

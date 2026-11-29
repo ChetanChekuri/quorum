@@ -7,6 +7,7 @@ export const title: Messages['title'] = {
   importACompany: 'Importar una empresa',
   importedCompany: 'Empresa importada',
   startACompany: 'Fundar una empresa',
+  pitch: 'Construye el sistema de una startup, un cuello de botella a la vez.',
   companies: 'Empresas',
   startInPreSeed: 'Empezar en Pre-semilla',
   skipsGarage: 'Omite el tutorial del garaje',

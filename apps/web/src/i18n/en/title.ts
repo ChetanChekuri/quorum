@@ -5,6 +5,7 @@ export const title = {
   importACompany: 'Import a company',
   importedCompany: 'Imported company',
   startACompany: 'Start a company',
+  pitch: 'Build the system behind a startup, one bottleneck at a time.',
   companies: 'Companies',
   startInPreSeed: 'Start in Pre-seed',
   skipsGarage: 'Skips the Garage tutorial',

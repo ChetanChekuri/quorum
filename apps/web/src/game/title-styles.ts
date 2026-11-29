@@ -190,7 +190,8 @@ export const WORLD = cx(
   css({
     '--pad': '24px',
     '--gap': 'clamp(48px, 7cqw, 96px)',
-    '--root': 'min(400px, 100cqw - 2 * var(--pad))',
+    '--col': 'min(400px, 100cqw - 2 * var(--pad))',
+    '--root': 'var(--col)',
     '--leaf': 'min(680px, 100cqw - 2 * var(--pad))',
     '--w1': 'var(--leaf)',
     position: 'absolute',
@@ -198,11 +199,10 @@ export const WORLD = cx(
     transform: 'translateX(calc((100cqw - var(--root)) / 2))',
     translate: '0 var(--camera-y, 0px)',
     transition: 'transform 380ms var(--ease-drawer), translate 380ms var(--ease-drawer)',
-    /* Opening a branch reads as two moves: across to the new column, then down
-       to its head. Sideways first, so the eye follows the wire, and the drop
-       starts as the slide settles. */
+    /* Opening a branch slides across to the new column, which always starts
+       at the top. */
     '&[data-pan="open"]': {
-      transition: 'transform 300ms var(--ease-drawer), translate 260ms var(--ease-drawer) 240ms',
+      transition: 'transform 340ms var(--ease-drawer), translate 260ms var(--ease-drawer)',
     },
     /* A wheel notch or a moving focus: the camera follows quickly. A trackpad
        or a finger: it follows 1:1, with no easing to lag behind the hand. */
@@ -213,7 +213,7 @@ export const WORLD = cx(
     '&&.is-still': { transition: 'none' },
     /* A list that opens a further branch (Settings, Companies) is as narrow as
        the root, so it still shows beside the branch it opened. */
-    '&:has(> .qm-page.is-list[data-depth="1"])': { '--w1': 'var(--root)' },
+    '&:has(> .qm-page.is-list[data-depth="1"])': { '--w1': 'var(--col)' },
     '&[data-depth="1"]': {
       transform: 'translateX(calc((100cqw - var(--w1)) / 2 - var(--root) - var(--gap)))',
     },
@@ -222,6 +222,10 @@ export const WORLD = cx(
         'translateX(calc((100cqw - var(--leaf)) / 2 - var(--root) - 2 * var(--gap) - var(--w1)))',
     },
     '@media (max-width: 900px), (max-aspect-ratio: 1 / 1)': { '--pad': '16px' },
+    /* Wide screens put the hero beside the menu, so the root is two columns. */
+    '@media (min-width: 901px) and (min-aspect-ratio: 1 / 1)': {
+      '--root': 'min(864px, 100cqw - 2 * var(--pad))',
+    },
     '@media (prefers-reduced-motion: reduce)': {
       transition: 'none',
       '&[data-pan]': { transition: 'none' },
@@ -239,7 +243,7 @@ export const PAGE = cx(
     top: '0',
     left: 'calc(var(--root) + var(--gap) + (var(--d) - 1) * (var(--w1) + var(--gap)))',
     width: 'var(--leaf)',
-    '&.is-list': { width: 'var(--root)' },
+    '&.is-list': { width: 'var(--col)' },
     '&.is-main': { left: '0', width: 'var(--root)' },
     '&:not(.is-active) .qm-hero-title': { opacity: '0.4', transition: 'opacity 200ms ease' },
     '&:not(.is-active) .qm-readout > :not(.is-open)': {
@@ -313,16 +317,23 @@ export const WIRES = cx(
     '& .qm-wire path': {
       fill: 'none',
       stroke: 'var(--foreground)',
-      strokeWidth: '1.5',
+      strokeWidth: '2',
       strokeLinecap: 'round',
       strokeLinejoin: 'round',
       strokeDasharray: '1',
       animation: 'qm-draw 300ms var(--ease-out) 40ms both',
     },
-    '& .qm-wire .qm-tip': {
-      fill: 'var(--signal)',
+    '& .qm-wire .qm-spine': {
+      fill: 'none',
       stroke: 'var(--foreground)',
       strokeWidth: '1.5',
+      strokeLinecap: 'round',
+      animation: 'qm-fade 220ms var(--ease-out) 260ms both',
+    },
+    '& .qm-wire .qm-tip': {
+      fill: 'var(--canvas)',
+      stroke: 'var(--foreground)',
+      strokeWidth: '3',
       animation: 'qm-fade 120ms var(--ease-out) 300ms both',
     },
     '& .qm-wire.is-sending path': { animation: 'none' },
@@ -346,6 +357,13 @@ export const MAIN = css({
   width: '100%',
   padding: '16px 0',
   '@media (max-width: 900px), (max-aspect-ratio: 1 / 1)': { gap: '22px', padding: '8px 0 20px' },
+  '@media (max-height: 800px)': { gap: '20px', padding: '8px 0' },
+  '@media (min-width: 901px) and (min-aspect-ratio: 1 / 1)': {
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr) var(--col)',
+    columnGap: '64px',
+    alignItems: 'start',
+  },
 })
 
 export const HERO = cx(
@@ -356,6 +374,7 @@ export const HERO = cx(
     gap: '28px',
     minWidth: '0',
     '@media (max-width: 900px), (max-aspect-ratio: 1 / 1)': { gap: '18px' },
+    '@media (max-height: 800px)': { gap: '14px' },
   }),
 )
 
@@ -367,6 +386,7 @@ export const HERO_TITLE = cx(
     '@media (max-width: 900px), (max-aspect-ratio: 1 / 1)': {
       '& .qm-mark': { width: 'min(62vw, 240px)' },
     },
+    '@media (max-height: 800px)': { '& .qm-mark': { width: 'min(100%, 220px)' } },
   }),
 )
 
@@ -381,6 +401,14 @@ export const READOUT = cx(
     '@media (max-width: 900px), (max-aspect-ratio: 1 / 1)': { maxWidth: 'none' },
   }),
 )
+
+export const PITCH = css({
+  margin: '0',
+  color: 'var(--muted-foreground)',
+  fontSize: 'var(--type-15)',
+  lineHeight: '1.4',
+  textWrap: 'balance',
+})
 
 export const READOUT_HEAD = css({ display: 'flex', alignItems: 'center', gap: '12px' })
 
@@ -463,6 +491,7 @@ export const INDEX = css({
   flexDirection: 'column',
   gap: '18px',
   padding: '4px 4px 4px 0',
+  '@media (max-height: 800px)': { gap: '10px' },
 })
 
 /* A section title sits on its own trunk with a solid node, and the items
@@ -530,6 +559,7 @@ export const LINE = cx(
     width: '100%',
     minHeight: '48px',
     padding: '7px 12px 7px 10px',
+    '@media (max-height: 800px)': { minHeight: '38px', paddingBlock: '4px' },
     borderRadius: 'var(--radius-lg)',
     color: 'var(--foreground)',
     textAlign: 'left',

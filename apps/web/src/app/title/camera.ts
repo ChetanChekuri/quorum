@@ -65,22 +65,11 @@ export const TreeCamera = Mount.make('TreeCamera', {}, (element: HTMLElement) =>
               parent
             )
           }
+          /* The ring docks level with the Back button, the head's own row. */
           const headOf = (column: HTMLElement): Element =>
-            column.firstElementChild?.firstElementChild ?? column
-
-          /* A branch hangs with its head level with the line it grew from. */
-          const place = () => {
-            for (const column of columns()) {
-              const anchor = anchorOf(column)
-              if (!anchor) continue
-              const line = at(anchor)
-              const head = at(headOf(column))
-              const top = at(column).top
-              const y =
-                (line.top + line.bottom) / 2 - (head.top - top + (head.bottom - head.top) / 2)
-              column.style.top = `${Math.round(y)}px`
-            }
-          }
+            column.querySelector('.qm-sub-head button') ??
+            column.firstElementChild?.firstElementChild ??
+            column
 
           const draw = () => {
             const live = new Set<string>()
@@ -91,18 +80,42 @@ export const TreeCamera = Mount.make('TreeCamera', {}, (element: HTMLElement) =>
               live.add(id)
               const from = at(anchor)
               const head = at(headOf(column))
-              const x1 = from.right + 6
+              /* The wire leaves the end of the line's text, or its figure, so it
+                 reads as coming out of the line. */
+              const figure = anchor.querySelector('.qm-figure')
+              const label = anchor.querySelector('.qm-label')
+              const x1 = (() => {
+                if (figure) return at(figure).right + 8
+                if (!label) return from.right + 6
+                const range = document.createRange()
+                range.selectNodeContents(label)
+                return range.getBoundingClientRect().right - world.getBoundingClientRect().left + 10
+              })()
               const y1 = (from.top + from.bottom) / 2
               const x2 = at(column).left - 4
               const y2 = (head.top + head.bottom) / 2
               const xm = x1 + (x2 - x1) / 2
-              const r = Math.min(10, Math.abs(y2 - y1) / 2, (x2 - x1) / 4)
+              const r = Math.min(14, Math.abs(y2 - y1) / 2, (x2 - x1) / 4)
               const dir = y2 >= y1 ? 1 : -1
+              /* Like a metro map: straight runs joined by 45-degree bends. */
               const d =
                 r < 0.5
                   ? `M${x1} ${y1}H${x2}`
-                  : `M${x1} ${y1}H${xm - r}Q${xm} ${y1} ${xm} ${y1 + dir * r}` +
-                    `V${y2 - dir * r}Q${xm} ${y2} ${xm + r} ${y2}H${x2}`
+                  : `M${x1} ${y1}H${xm - r}L${xm} ${y1 + dir * r}` +
+                    `V${y2 - dir * r}L${xm + r} ${y2}H${x2}`
+              /* A column of sections hangs from the wire: a spine drops from
+                 where the wire docks, with a stub to each section's node. */
+              const nodes = [...column.querySelectorAll<HTMLElement>('.qm-section > .qm-eyebrow')]
+                .map((title) => {
+                  const box = at(title)
+                  return { x: box.left + 8.5, y: (box.top + box.bottom) / 2 }
+                })
+                .filter((node) => node.x - x2 > 6)
+              const spine =
+                nodes.length < 2
+                  ? ''
+                  : `M${x2} ${y2}V${nodes[nodes.length - 1]!.y}` +
+                    nodes.map((node) => `M${x2} ${node.y}H${node.x - 4.5}`).join('')
               let wire = wires.querySelector<SVGGElement>(`[data-wire="${CSS.escape(id)}"]`)
               if (!wire) {
                 wire = document.createElementNS(SVG, 'g')
@@ -111,9 +124,11 @@ export const TreeCamera = Mount.make('TreeCamera', {}, (element: HTMLElement) =>
                 const path = document.createElementNS(SVG, 'path')
                 path.setAttribute('pathLength', '1')
                 const tip = document.createElementNS(SVG, 'circle')
-                tip.setAttribute('r', '3.5')
+                tip.setAttribute('r', '6')
                 tip.setAttribute('class', 'qm-tip')
-                wire.append(path, tip)
+                const spinePath = document.createElementNS(SVG, 'path')
+                spinePath.setAttribute('class', 'qm-spine')
+                wire.append(path, spinePath, tip)
                 if (!stillMotion()) {
                   const packet = document.createElementNS(SVG, 'circle')
                   packet.setAttribute('r', '4')
@@ -126,6 +141,7 @@ export const TreeCamera = Mount.make('TreeCamera', {}, (element: HTMLElement) =>
               }
               const path = wire.querySelector('path')!
               path.setAttribute('d', d)
+              wire.querySelector('.qm-spine')?.setAttribute('d', spine)
               const tip = wire.querySelector('.qm-tip')!
               tip.setAttribute('cx', `${x2}`)
               tip.setAttribute('cy', `${y2}`)
@@ -205,11 +221,10 @@ export const TreeCamera = Mount.make('TreeCamera', {}, (element: HTMLElement) =>
             const fresh = key !== openKey
             openKey = key
             if (!fresh) return aim(clampY(cameraY), 'glide')
-            const stageHeight = element.clientHeight
-            const head = r.head + cameraY
-            const tail = r.tail + cameraY
-            if (head >= MARGIN && tail <= stageHeight - MARGIN) return aim(cameraY, 'open')
-            aim(r.fits && head >= MARGIN ? r.bottom : r.top, 'open')
+            /* Every column hangs from the top, so a new one is always in view
+               at the same height: the camera only moves sideways and the wire
+               takes up the difference in height. */
+            aim(0, 'open')
           }
           const follow = (target: Element) => {
             const open = world.querySelector(ACTIVE)
@@ -229,7 +244,6 @@ export const TreeCamera = Mount.make('TreeCamera', {}, (element: HTMLElement) =>
           const reframe = () => {
             cancelAnimationFrame(pendingFrame)
             pendingFrame = requestAnimationFrame(() => {
-              place()
               frame()
             })
           }
@@ -237,7 +251,6 @@ export const TreeCamera = Mount.make('TreeCamera', {}, (element: HTMLElement) =>
             until = performance.now() + SETTLE_MS
             if (raf) return
             const tick = () => {
-              place()
               draw()
               raf = performance.now() < until ? requestAnimationFrame(tick) : 0
             }
@@ -260,7 +273,6 @@ export const TreeCamera = Mount.make('TreeCamera', {}, (element: HTMLElement) =>
                 setTimeout(() => ghost.remove(), LEAVE_MS)
               }
             }
-            place()
             reframe()
             const open = world.querySelector<HTMLElement>(ACTIVE)
             const lost = document.activeElement === null || document.activeElement === document.body
@@ -269,7 +281,6 @@ export const TreeCamera = Mount.make('TreeCamera', {}, (element: HTMLElement) =>
           })
           observer.observe(world, { childList: true, subtree: true })
           const resize = new ResizeObserver(() => {
-            place()
             frame()
             settle()
           })
@@ -340,7 +351,6 @@ export const TreeCamera = Mount.make('TreeCamera', {}, (element: HTMLElement) =>
           stage.addEventListener('touchcancel', onTouchEnd)
 
           world.classList.add('is-still')
-          place()
           frame()
           requestAnimationFrame(() =>
             requestAnimationFrame(() => world.classList.remove('is-still')),

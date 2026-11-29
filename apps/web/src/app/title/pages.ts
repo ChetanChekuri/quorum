@@ -422,6 +422,7 @@ const readout = (
 
 const firstRun = (h: H<TitleMessage>, t: Messages, open: boolean) =>
   h.section.class(cx(S.READOUT, 'is-empty')).children(
+    h.p.class(S.PITCH).children(t.title.pitch),
     h.button
       .class(cx(CTA, open && 'is-open'))
       .attr('type', 'button')
@@ -465,6 +466,7 @@ const mainIndex = (
   h: H<TitleMessage>,
   model: TitleModel,
   t: Messages,
+  current: MenuChoice,
 ): View.Content<TitleMessage> => {
   const file = lastFile(model)
   const count = savesOf(model.saves).companies.length
@@ -475,7 +477,7 @@ const mainIndex = (
   const to = (menu: MenuPage) => ({
     message: TitleMessage.MenuChosen({ menu }),
     branch: true,
-    open: false,
+    open: current === menu,
   })
   const company = [
     ...(file === null
@@ -581,7 +583,7 @@ export const mainPage = (
           h.h1.class(S.HERO_TITLE).children(wordmark(h)),
           file === null ? firstRun(h, t, menu === 'found') : readout(h, model, file, t),
         ),
-      mainIndex(h, model, t),
+      mainIndex(h, model, t, menu),
     )
 }
 
