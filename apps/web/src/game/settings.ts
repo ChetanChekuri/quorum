@@ -6,7 +6,7 @@ import type { Model, Prefs, SettingsSection } from './model.ts'
 import { PrefsMessage } from './prefs.ts'
 
 export type Setting =
-  | Readonly<{ kind: 'volume'; label: string; value: number }>
+  | Readonly<{ kind: 'volume'; id: 'volume' | 'music'; label: string; value: number }>
   | Readonly<{ kind: 'toggle'; id: string; label: string; isOn: boolean; message: Message }>
   | Readonly<{ kind: 'language'; label: string }>
   | Readonly<{ kind: 'action'; id: string; label: string; glyph: IconNode; message: Message }>
@@ -32,7 +32,8 @@ export const settingsSections = (model: Model, t: Messages): ReadonlyArray<Setti
       id: 'sound',
       label: t.panels.sound,
       rows: [
-        { kind: 'volume', label: t.panels.volume, value: prefs.volume },
+        { kind: 'volume', id: 'volume', label: t.panels.volume, value: prefs.volume },
+        { kind: 'volume', id: 'music', label: t.panels.music, value: prefs.music },
         toggle('mute', t.panels.muteSoundM, prefs.muted, PrefsMessage.MuteToggled()),
       ],
     },

@@ -85,6 +85,7 @@ export const initialModel = (): Model => {
       seenTradeoffs: [],
       muted: false,
       volume: 100,
+      music: 60,
       autoPause: false,
       blurPause: true,
       easyMode: false,

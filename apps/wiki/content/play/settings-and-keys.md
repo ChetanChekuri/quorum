@@ -13,25 +13,26 @@ Press `Esc` with nothing open to get the Menu, then choose **Settings**. On the 
 
 ## Settings
 
-| Setting                               | Effect                                                                                |
-| ------------------------------------- | ------------------------------------------------------------------------------------- |
-| **Volume**                            | Sets the level of the effect mix. On the title screen, `←` and `→` set it.            |
-| **Mute sound** (`M`)                  | Turns all sound off. The slider rests until you turn sound back on.                   |
-| **Easy mode**                         | Adds Pause and the speed control, and reveals **Pause on SEV1 and SEV2**.             |
-| **Pause on SEV1 and SEV2**            | Pauses the clock when a severe incident starts. Off by default.                       |
-| **Pause when the window loses focus** | Pauses when you switch tabs or windows. On by default.                                |
-| **Reduce motion**                     | Cuts animation. When off, the game follows your system setting.                       |
-| **Text at 150%**                      | Makes interface text larger. Cards on the board scale with zoom instead.              |
-| **Dark mode**                         | Uses the dark interface.                                                              |
-| **Language**                          | Picks the interface language.                                                         |
-| **Agent access**                      | Lets a local agent read the game through the relay. It can only read. Off by default. |
-| **Share anonymous usage data**        | Sends anonymous usage data. Off stops capture. On by default.                         |
-| **Privacy policy**                    | Opens the policy in a new page.                                                       |
-| **Copy save as text**                 | Copies this Company as text that starts with `QSV1:`.                                 |
-| **Download save file**                | Saves this Company as a file named after it, such as `quorum-acme-cloud.txt`.         |
-| **Import a save file**                | Loads a Company from a save file.                                                     |
-| **Paste a save**                      | Asks you to paste that `QSV1:` text and loads it.                                     |
-| **Copy state as JSON**                | Copies the whole game state, for bug reports.                                         |
+| Setting                               | Effect                                                                                                                                                   |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Volume**                            | Sets the level of the effect mix. On the title screen, `←` and `→` set it.                                                                               |
+| **Music**                             | Sets the level of the board's music, which plays the running system: each busy Link is a voice, and the harmony follows Apdex. At 0 the board is silent. |
+| **Mute sound** (`M`)                  | Turns all sound off. The slider rests until you turn sound back on.                                                                                      |
+| **Easy mode**                         | Adds Pause and the speed control, and reveals **Pause on SEV1 and SEV2**.                                                                                |
+| **Pause on SEV1 and SEV2**            | Pauses the clock when a severe incident starts. Off by default.                                                                                          |
+| **Pause when the window loses focus** | Pauses when you switch tabs or windows. On by default.                                                                                                   |
+| **Reduce motion**                     | Cuts animation. When off, the game follows your system setting.                                                                                          |
+| **Text at 150%**                      | Makes interface text larger. Cards on the board scale with zoom instead.                                                                                 |
+| **Dark mode**                         | Uses the dark interface.                                                                                                                                 |
+| **Language**                          | Picks the interface language.                                                                                                                            |
+| **Agent access**                      | Lets a local agent read the game through the relay. It can only read. Off by default.                                                                    |
+| **Share anonymous usage data**        | Sends anonymous usage data. Off stops capture. On by default.                                                                                            |
+| **Privacy policy**                    | Opens the policy in a new page.                                                                                                                          |
+| **Copy save as text**                 | Copies this Company as text that starts with `QSV1:`.                                                                                                    |
+| **Download save file**                | Saves this Company as a file named after it, such as `quorum-acme-cloud.txt`.                                                                            |
+| **Import a save file**                | Loads a Company from a save file.                                                                                                                        |
+| **Paste a save**                      | Asks you to paste that `QSV1:` text and loads it.                                                                                                        |
+| **Copy state as JSON**                | Copies the whole game state, for bug reports.                                                                                                            |
 
 Settings belong to the browser, not to a Company. Read [Move a Company to another browser](/guides/move-a-company) before you use **Import a save file**, and the [privacy page](/about/privacy) for what the usage data holds.
 

@@ -908,7 +908,7 @@ const achievementsBody = (
    ========================================================================== */
 
 export type SettingRow =
-  | Readonly<{ kind: 'volume'; label: string }>
+  | Readonly<{ kind: 'volume'; id: 'volume' | 'music'; label: string }>
   | Readonly<{ kind: 'toggle'; id: string; label: string; isOn: boolean; message: TitleMessage }>
   | Readonly<{ kind: 'language'; label: string }>
   | Readonly<{
@@ -939,7 +939,8 @@ export const settingsSections = (model: TitleModel, t: Messages): ReadonlyArray<
       id: 'sound',
       label: t.panels.sound,
       rows: [
-        { kind: 'volume', label: t.panels.volume },
+        { kind: 'volume', id: 'volume', label: t.panels.volume },
+        { kind: 'volume', id: 'music', label: t.panels.music },
         toggle('mute', t.panels.muteSoundM, prefs.muted, TitleMessage.MuteToggled()),
       ],
     },
@@ -1197,12 +1198,16 @@ const sliderThumbClass = css({
 
 const volumeSlider = (
   model: TitleModel,
-  t: Messages,
+  id: 'volume' | 'music',
+  name: string,
   h: H<TitleMessage>,
 ): View.Content<TitleMessage> => {
-  const value = model.prefs.volume
+  const value = model.prefs[id]
   const isDisabled = model.prefs.muted
-  const id = 'volume'
+  const changed = (next: number): TitleMessage =>
+    id === 'music'
+      ? TitleMessage.MusicChanged({ music: next })
+      : TitleMessage.VolumeChanged({ volume: next })
   const fraction = Math.max(0, Math.min(1, value / 100))
   return h.div
     .class(css({ display: 'flex', flexDirection: 'column', gap: '2', width: '100%' }))
@@ -1210,7 +1215,7 @@ const volumeSlider = (
       h.div
         .class(css({ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }))
         .children(
-          h.label.attr('id', `${id}-label`).class(settingLabelClass).children(t.panels.volume),
+          h.label.attr('id', `${id}-label`).class(settingLabelClass).children(name),
           h.span
             .class(
               css({
@@ -1286,7 +1291,7 @@ const volumeSlider = (
                         : key === 'End'
                           ? 100
                           : null
-                return next === null ? undefined : TitleMessage.VolumeChanged({ volume: next })
+                return next === null ? undefined : changed(next)
               },
               { preventDefault: true },
             )
@@ -1298,7 +1303,7 @@ const volumeSlider = (
             .attr('step', '5')
             .value(String(value))
             .disabled(isDisabled)
-            .attr('aria-label', t.panels.volume)
+            .attr('aria-label', name)
             .style({
               position: 'absolute',
               left: '0',
@@ -1309,7 +1314,7 @@ const volumeSlider = (
               cursor: 'pointer',
             })
             .class(css({ margin: '0' }))
-            .on('input', ({ value: next }) => TitleMessage.VolumeChanged({ volume: Number(next) })),
+            .on('input', ({ value: next }) => changed(Number(next))),
         ),
     )
 }
@@ -1387,9 +1392,9 @@ const settingRow = (
   switch (setting.kind) {
     case 'volume':
       return h.div
-        .key('volume')
+        .key(setting.id)
         .class(cx(S.SETTING, 'is-volume'))
-        .children(volumeSlider(model, t, h))
+        .children(volumeSlider(model, setting.id, setting.label, h))
     case 'toggle':
       return h.div
         .key(setting.id)

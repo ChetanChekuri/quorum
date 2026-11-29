@@ -13,25 +13,26 @@ Pulsa `Esc` sin nada abierto para ver el Menú y luego elige **Ajustes**. En la 
 
 ## Ajustes
 
-| Ajuste                                      | Efecto                                                                                                 |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| **Volumen**                                 | Fija el nivel de la mezcla de efectos. En la pantalla de título, `←` y `→` lo fijan.                   |
-| **Silenciar sonido** (`M`)                  | Apaga todo el sonido. El control deslizante descansa hasta que vuelves a activar el sonido.            |
-| **Modo fácil**                              | Añade Pausar y el control de velocidad, y revela **Pausar en SEV1 y SEV2**.                            |
-| **Pausar en SEV1 y SEV2**                   | Pausa el reloj cuando empieza un incidente grave. Desactivado por defecto.                             |
-| **Pausar cuando la ventana pierde el foco** | Pausa cuando cambias de pestaña o de ventana. Activado por defecto.                                    |
-| **Reducir movimiento**                      | Recorta la animación. Si está desactivado, el juego sigue el ajuste de tu sistema.                     |
-| **Texto al 150%**                           | Agranda el texto de la interfaz. Las tarjetas del tablero escalan con el zoom en su lugar.             |
-| **Modo oscuro**                             | Usa la interfaz oscura.                                                                                |
-| **Idioma**                                  | Elige el idioma de la interfaz.                                                                        |
-| **Acceso para agentes**                     | Permite que un agente local lea el juego a través del relay. Solo puede leer. Desactivado por defecto. |
-| **Compartir datos de uso anónimos**         | Envía datos de uso anónimos. Desactivado detiene la captura. Activado por defecto.                     |
-| **Política de privacidad**                  | Abre la política en una página nueva.                                                                  |
-| **Copiar partida como texto**               | Copia esta Empresa como texto que empieza por `QSV1:`.                                                 |
-| **Descargar partida como archivo**          | Guarda esta Empresa como un archivo con su nombre, como `quorum-acme-cloud.txt`.                       |
-| **Importar partida desde un archivo**       | Carga una Empresa desde un archivo de partida.                                                         |
-| **Pegar una partida**                       | Te pide pegar ese texto `QSV1:` y lo carga.                                                            |
-| **Copiar estado como JSON**                 | Copia todo el estado del juego, para informes de errores.                                              |
+| Ajuste                                      | Efecto                                                                                                                                                       |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Volumen**                                 | Fija el nivel de la mezcla de efectos. En la pantalla de título, `←` y `→` lo fijan.                                                                         |
+| **Música**                                  | Fija el nivel de la música del tablero, que toca el sistema en marcha: cada Link con tráfico es una voz, y la armonía sigue al Apdex. En 0 el tablero calla. |
+| **Silenciar sonido** (`M`)                  | Apaga todo el sonido. El control deslizante descansa hasta que vuelves a activar el sonido.                                                                  |
+| **Modo fácil**                              | Añade Pausar y el control de velocidad, y revela **Pausar en SEV1 y SEV2**.                                                                                  |
+| **Pausar en SEV1 y SEV2**                   | Pausa el reloj cuando empieza un incidente grave. Desactivado por defecto.                                                                                   |
+| **Pausar cuando la ventana pierde el foco** | Pausa cuando cambias de pestaña o de ventana. Activado por defecto.                                                                                          |
+| **Reducir movimiento**                      | Recorta la animación. Si está desactivado, el juego sigue el ajuste de tu sistema.                                                                           |
+| **Texto al 150%**                           | Agranda el texto de la interfaz. Las tarjetas del tablero escalan con el zoom en su lugar.                                                                   |
+| **Modo oscuro**                             | Usa la interfaz oscura.                                                                                                                                      |
+| **Idioma**                                  | Elige el idioma de la interfaz.                                                                                                                              |
+| **Acceso para agentes**                     | Permite que un agente local lea el juego a través del relay. Solo puede leer. Desactivado por defecto.                                                       |
+| **Compartir datos de uso anónimos**         | Envía datos de uso anónimos. Desactivado detiene la captura. Activado por defecto.                                                                           |
+| **Política de privacidad**                  | Abre la política en una página nueva.                                                                                                                        |
+| **Copiar partida como texto**               | Copia esta Empresa como texto que empieza por `QSV1:`.                                                                                                       |
+| **Descargar partida como archivo**          | Guarda esta Empresa como un archivo con su nombre, como `quorum-acme-cloud.txt`.                                                                             |
+| **Importar partida desde un archivo**       | Carga una Empresa desde un archivo de partida.                                                                                                               |
+| **Pegar una partida**                       | Te pide pegar ese texto `QSV1:` y lo carga.                                                                                                                  |
+| **Copiar estado como JSON**                 | Copia todo el estado del juego, para informes de errores.                                                                                                    |
 
 Los Ajustes pertenecen al navegador, no a una Empresa. Lee [Mover una Empresa a otro navegador](/guides/move-a-company) antes de usar **Importar partida desde un archivo**, y la [página de privacidad](/about/privacy) para saber qué contienen los datos de uso.
 

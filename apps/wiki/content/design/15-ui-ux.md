@@ -501,8 +501,17 @@ Advice and offers are Mail ([Mail](/design/18-mail)). The rules below cover what
 - No sounds or popups for routine events. A refused action answers with one low pulse, and the
   warning triple is for what the factory raises: a new alarm, or a change that made things worse.
   An incident has its own klaxon, and an Era milestone its whistle.
-- Sound has a level: Settings › Volume slides the effect mix from silent to full, and Mute sound,
-  or `M`, silences it. Both are saved with the other preferences.
+- The running Board plays itself, in one tempo and in C major pentatonic. Each busy Link (the
+  eight busiest on the tab) is a voice whose Request kind picks its note and whose rate sets how
+  many notes it plays in a bar. Packet rain and a quiet drone grow with traffic. Apdex below its
+  target turns the harmony minor, failing calls spill, and a Node that goes down powers off.
+  Layers join as the Milestone nears, an Incident takes the music over until it resolves, and a
+  new voice or a raised round lands on the next beat. A pause stops it.
+- Every tone in the one-shot sounds is in the same key, with C6 as home. Collecting Cash in a
+  streak climbs the scale to the octave.
+- Sound has two levels: Settings › Volume slides the effect mix from silent to full, and Settings ›
+  Music sets the Board's music under it. Mute sound, or `M`, silences both. All three are saved
+  with the other preferences.
 - Era transitions use a full-screen card with an illustration of that Era's machines (one more machine in each Era, joined by cables), the new kinds and the new problem in one sentence. One
   click to continue.
 

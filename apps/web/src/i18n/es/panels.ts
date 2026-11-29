@@ -21,6 +21,7 @@ export const panels: Messages['panels'] = {
   titleScreen: 'Pantalla de título',
   muteSoundM: 'Silenciar sonido (M)',
   volume: 'Volumen',
+  music: 'Música',
   sound: 'Sonido',
   play: 'Jugar',
   display: 'Pantalla',

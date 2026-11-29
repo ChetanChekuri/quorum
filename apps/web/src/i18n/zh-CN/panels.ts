@@ -20,6 +20,7 @@ export const panels: Messages['panels'] = {
   titleScreen: '返回标题页',
   muteSoundM: '静音（M）',
   volume: '音量',
+  music: '音乐',
   sound: '声音',
   play: '玩法',
   display: '显示',

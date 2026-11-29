@@ -1,9 +1,10 @@
 import { Subscription } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { css, cx } from '@quorum/styled-system/css'
-import { Duration, Schema, Stream } from 'effect'
+import { Duration, Effect, Schema, Stream } from 'effect'
 import { Message } from '../../game/message.ts'
 import { syncAgent } from '../../game/agent-room.ts'
+import { stopMusic, syncMusic } from '../../game/music.ts'
 import { speak } from '../../i18n/messages.ts'
 import {
   Model,
@@ -193,6 +194,7 @@ export const CompanyPage = Html.component({
   update: ($, message) => {
     const result = update($.model, message)
     syncAgent(result.model)
+    syncMusic(result.model)
     const next = $.set(result.model)
     return result.commands === undefined ? next : next.run(...result.commands)
   },
@@ -200,6 +202,8 @@ export const CompanyPage = Html.component({
   subscriptions: () => [
     Subscription.make('keys', keys),
     Subscription.make('blurs', blurs),
+    /* The board's music lives as long as the page. */
+    Subscription.make('music', Stream.never.pipe(Stream.ensuring(Effect.sync(stopMusic)))),
     Subscription.make(
       'tick',
       Stream.tick(Duration.millis(TICK_MS)).pipe(

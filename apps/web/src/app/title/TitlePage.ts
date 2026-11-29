@@ -726,6 +726,11 @@ export const TitlePage = Html.component({
       return $.evolve({ prefs }).run(WritePrefs.make({ prefs }), ApplySettings.make({ prefs }))
     },
 
+    MusicChanged: ($, { music }) => {
+      const prefs = { ...$.model.prefs, music: volumeIn(music) }
+      return $.evolve({ prefs }).run(WritePrefs.make({ prefs }), ApplySettings.make({ prefs }))
+    },
+
     AutoPauseToggled: ($) => {
       const prefs = { ...$.model.prefs, autoPause: !$.model.prefs.autoPause }
       return $.evolve({ prefs }).run(WritePrefs.make({ prefs }), ApplySettings.make({ prefs }))

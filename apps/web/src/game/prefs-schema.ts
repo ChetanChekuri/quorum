@@ -18,6 +18,7 @@ export const Prefs = Schema.Struct({
   seenTradeoffs: Schema.Array(TradeoffKind).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   muted: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
   volume: Schema.Finite.pipe(Schema.withDecodingDefaultKey(Effect.succeed(100))),
+  music: Schema.Finite.pipe(Schema.withDecodingDefaultKey(Effect.succeed(60))),
   autoPause: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
   blurPause: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(true))),
   easyMode: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
@@ -51,5 +52,6 @@ export const parsePrefs = (json: string) =>
       Option.map(Schema.decodeOption(Prefs)(readableFields(saved)), (prefs) => ({
         ...prefs,
         volume: volumeIn(prefs.volume),
+        music: volumeIn(prefs.music),
       })),
   )

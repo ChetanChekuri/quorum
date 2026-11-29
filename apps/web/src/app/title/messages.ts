@@ -62,6 +62,7 @@ export const TitleMessage = UiSchema.TaggedEnum({
   LocaleChosen: { locale: Locale },
   MuteToggled: {},
   VolumeChanged: { volume: Schema.Finite },
+  MusicChanged: { music: Schema.Finite },
   AutoPauseToggled: {},
   BlurPauseToggled: {},
   EasyModeToggled: {},

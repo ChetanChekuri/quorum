@@ -1833,16 +1833,19 @@ const SLIDER_HEADER_CLASS = css({
   justifyContent: 'space-between',
 })
 
-const volumeSlider = (model: Model, h: H<Message>): Content => {
-  const t = copy(h)
-  const value = model.prefs.volume
+const volumeSlider = (
+  model: Model,
+  h: H<Message>,
+  id: 'volume' | 'music',
+  name: string,
+): Content => {
+  const value = model.prefs[id]
   const isDisabled = model.prefs.muted
-  const id = 'volume'
   const fraction = Math.max(0, Math.min(1, value / 100))
   const label = `${value}%`
   return h.div.class(SLIDER_ROW_CLASS).children(
     h.div.class(SLIDER_HEADER_CLASS).children(
-      h.label.attr('id', `${id}-label`).class(SLIDER_LABEL_CLASS).children(t.panels.volume),
+      h.label.attr('id', `${id}-label`).class(SLIDER_LABEL_CLASS).children(name),
       h.div
         .class(
           css({
@@ -1911,7 +1914,7 @@ const volumeSlider = (model: Model, h: H<Message>): Content => {
           .attr('step', '5')
           .value(String(value))
           .disabled(isDisabled)
-          .attr('aria-label', t.panels.volume)
+          .attr('aria-label', name)
           .style({
             position: 'absolute',
             left: '0',
@@ -1924,14 +1927,17 @@ const volumeSlider = (model: Model, h: H<Message>): Content => {
           .class(css({ margin: '0' }))
           .on('input', ({ value: next }) =>
             Message.PrefsChanged({
-              message: PrefsMessage.VolumeChanged({ volume: Number(next) }),
+              message:
+                id === 'music'
+                  ? PrefsMessage.MusicChanged({ music: Number(next) })
+                  : PrefsMessage.VolumeChanged({ volume: Number(next) }),
             }),
           ),
       ),
   )
 }
 
-const volumeRow = (model: Model, h: H<Message>): Content =>
+const volumeRow = (model: Model, h: H<Message>, id: 'volume' | 'music', name: string): Content =>
   h.div
     .class(
       css({
@@ -1939,7 +1945,7 @@ const volumeRow = (model: Model, h: H<Message>): Content =>
         paddingBlock: '2.5',
       }),
     )
-    .children(volumeSlider(model, h))
+    .children(volumeSlider(model, h, id, name))
 
 /* The language picker `@/i18n/picker.ts` drew with a listbox, as a native select
    that sends the same `PrefsMessage.LocaleChosen` the listbox's out message did. */
@@ -2070,7 +2076,7 @@ const settingAction = (label: string, message: Message, glyph: IconNode, h: H<Me
 const settingRow = (setting: Setting, model: Model, h: H<Message>): Content => {
   switch (setting.kind) {
     case 'volume':
-      return volumeRow(model, h)
+      return volumeRow(model, h, setting.id, setting.label)
     case 'toggle':
       return settingSwitch(
         {

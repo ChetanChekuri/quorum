@@ -18,6 +18,7 @@ export const panels = {
   titleScreen: 'Title screen',
   muteSoundM: 'Mute sound (M)',
   volume: 'Volume',
+  music: 'Music',
   sound: 'Sound',
   play: 'Play',
   display: 'Display',
