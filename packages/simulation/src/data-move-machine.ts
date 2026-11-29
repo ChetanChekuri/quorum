@@ -6,14 +6,12 @@ export const DataMovePhase = Schema.TaggedUnion({
   Idle: {},
   Building: {},
   Copying: { until: Schema.Finite },
-  Landed: {},
 })
 export type DataMovePhase = typeof DataMovePhase.Type
 
 export const DataMoveEvent = Schema.TaggedUnion({
   Queued: {},
   Built: { until: Schema.Finite },
-  Landed: {},
   Finished: {},
 })
 export type DataMoveEvent = typeof DataMoveEvent.Type
@@ -42,12 +40,6 @@ export const dataMoveMachine = Machine.make({ root: States, events: Events }).ha
     },
     Copying: {
       on: {
-        Landed: { target: 'Landed', data: () => ({ _tag: 'Landed' }) },
-        Finished: { target: 'Idle', data: idle },
-      },
-    },
-    Landed: {
-      on: {
         Finished: { target: 'Idle', data: idle },
       },
     },
@@ -58,4 +50,3 @@ export const step = (phase: DataMovePhase, event: DataMoveEvent): DataMovePhase 
   planState(dataMoveMachine, phase, event)
 
 export const isIdle = DataMovePhase.guards.Idle
-export const finished = DataMovePhase.guards.Landed

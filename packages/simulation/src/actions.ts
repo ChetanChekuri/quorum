@@ -1,6 +1,8 @@
 import { RUNNING, warming, withWarm } from './life.ts'
 import { PROMOTE_DATA_LOSS } from './generated/replica.ts'
 import { step as roundStep } from './era-round-machine.ts'
+import { step as moveStep } from './data-move-machine.ts'
+import { isApplying } from './mirror-machine.ts'
 import {
   type Action,
   Refusal,
@@ -404,16 +406,49 @@ export const unboxNodes = (game: Game, ids: ReadonlyArray<string>): Action => {
     : ok({ ...game, boxes })
 }
 
+/** A resharding or engine change aimed at a sold Database has nothing left to land on. */
+const cancelMoves = (game: Game, id: string): Game => {
+  const reshard = game.reshard.node === id && game.reshard.phase._tag !== 'Idle'
+  const engine = game.engineChange.node === id && game.engineChange.phase._tag !== 'Idle'
+  if (!reshard && !engine) return game
+  return {
+    ...game,
+    backlog: game.backlog.filter(
+      (item) => !((reshard && item.ref === 'reshard') || (engine && item.ref === 'engine')),
+    ),
+    ...(reshard
+      ? { reshard: { ...game.reshard, phase: moveStep(game.reshard.phase, { _tag: 'Finished' }) } }
+      : {}),
+    ...(engine
+      ? {
+          engineChange: {
+            ...game.engineChange,
+            phase: moveStep(game.engineChange.phase, { _tag: 'Finished' }),
+          },
+        }
+      : {}),
+  }
+}
+
 export const sell = (game: Game, id: string): Action =>
   withNode(game, id, (node) =>
     COMPONENTS[node.type].fixed
       ? notAllowed(`${COMPONENTS[node.type].name} stays.`)
-      : ok({
-          ...game,
-          cash: game.cash + refundOf(game, node) - owedOf(game, node),
-          nodes: game.nodes.filter((entry) => entry.id !== id),
-          links: game.links.filter((link) => link.from !== id && link.to !== id),
-        }),
+      : game.mirrors.some(
+            (mirror) => isApplying(mirror.sync) && Object.values(mirror.nodes).includes(id),
+          )
+        ? notAllowed('An Apply is landing.')
+        : ok(
+            cancelMoves(
+              {
+                ...game,
+                cash: game.cash + refundOf(game, node) - owedOf(game, node),
+                nodes: game.nodes.filter((entry) => entry.id !== id),
+                links: game.links.filter((link) => link.from !== id && link.to !== id),
+              },
+              id,
+            ),
+          ),
   )
 
 export const move = (game: Game, id: string, x: number, y: number): Game =>

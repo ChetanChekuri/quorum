@@ -149,6 +149,42 @@ describe('Services with their own Stack', () => {
     return { game, lb, reads, empty, setUp }
   }
 
+  test('each Service that finishes its last step queues its own fix-bugs item', () => {
+    const { game } = carved()
+    const primary = serviceOf(game)
+    const reads = serviceOfKind(game, 'read')
+    expect(reads.id).not.toBe(primary.id)
+    const lastStep = (from: RuntimeId, to: RuntimeId): Migration =>
+      Migration.cases.Ready.make({
+        runtime: to,
+        framework: 'none',
+        fromRuntime: from,
+        fromFramework: 'none',
+        total: 10,
+        step: 3,
+        bugs: false,
+        scope: 'design',
+      })
+    const both = {
+      ...game,
+      services: game.services.map((service) =>
+        service.id === primary.id
+          ? { ...service, codebase: 10, migration: lastStep('php_fpm', 'go') }
+          : service.id === reads.id
+            ? { ...service, codebase: 10, migration: lastStep('go', 'php_fpm') }
+            : service,
+      ),
+    }
+    const shifted = ok(Work.shiftMigration(ok(Work.shiftMigration(both, primary.id)), reads.id))
+    for (const id of [primary.id, reads.id]) {
+      const service = shifted.services.find((entry) => entry.id === id)!
+      expect(Migration.guards.Finishing(service.migration)).toBe(true)
+      expect(shifted.backlog.some((item) => item.ref === 'fix-bugs' && item.service === id)).toBe(
+        true,
+      )
+    }
+  })
+
   test('a new Service starts empty on its own Stack and runs only after its setup', () => {
     const { empty, reads } = carved()
     const created = ok(

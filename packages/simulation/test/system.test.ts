@@ -476,6 +476,27 @@ describe('the Team, the Studies and the Mirrors', () => {
     expect(Result.isFailure(Mirrors.pickIacTool(applied, 'pulumi'))).toBe(true)
   })
 
+  test('a Node is not sold while its Mirror applies it, so Land cannot rebuild it for free', () => {
+    const chosen = take(teamStart(), Mirrors.pickIacTool(teamStart(), 'terraform'))
+    const mirrored = take(chosen, Mirrors.startMirror(chosen, 'eu', 'na'))
+    const server = mirrored.nodes.find((node) => node.id === 'server')!
+    const copy = { ...server, id: 'copy', region: 'eu' as const }
+    const withCopy = (sync: Mirror.MirrorSync): Game => ({
+      ...mirrored,
+      nodes: [...mirrored.nodes, copy],
+      mirrors: mirrored.mirrors.map((mirror) => ({
+        ...mirror,
+        nodes: { ...mirror.nodes, server: 'copy' },
+        code: { server: { type: 'server' } },
+        sync,
+      })),
+    })
+    const applying = withCopy(Mirror.MirrorSync.cases.Applying.make({ readyAt: 5 }))
+    expect(Result.isFailure(Actions.sell(applying, 'copy'))).toBe(true)
+    const settled = withCopy(Mirror.MirrorSync.cases.InSync.make({ seen: null }))
+    expect(Result.isSuccess(Actions.sell(settled, 'copy'))).toBe(true)
+  })
+
   test('random moves keep every engineer, item and Study single, and every machine on its edges', () => {
     fc.assert(
       fc.property(fc.array(teamMove, { minLength: 10, maxLength: 60 }), (moves) => {

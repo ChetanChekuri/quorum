@@ -382,6 +382,11 @@ const finishReshard = (game: Game): Game => {
   const reshard = game.reshard
   if (reshard.phase._tag !== 'Copying' || game.time < reshard.phase.until) return game
   const group = reshardGroupOf(game, reshard)
+  const taking = game.nodes.filter(
+    (node) =>
+      node.type === 'database' && (dataGroupOf(game, node) === group || node.id === reshard.node),
+  )
+  if (taking.some((node) => node.service._tag === 'Shut')) return game
   return {
     ...game,
     reshard: {
@@ -403,6 +408,8 @@ const finishReshard = (game: Game): Game => {
 const finishEngineChange = (game: Game): Game => {
   const change = game.engineChange
   if (change.phase._tag !== 'Copying' || game.time < change.phase.until) return game
+  if (game.nodes.some((node) => node.type === 'database' && node.service._tag === 'Shut'))
+    return game
   return {
     ...game,
     engineChange: {

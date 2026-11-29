@@ -315,7 +315,11 @@ export const shiftMigration = (game: Game, serviceId?: string): Action => {
   const before = nodesOf(game, scope, service).filter((node) => onStack(node, stack)).length
   let next = convert(game, stack, nodesAt(game, step, scope, service), scope, service)
   const moved = nodesOf(next, scope, service).filter((node) => onStack(node, stack)).length > before
-  if (moved && scope === 'design' && !next.backlog.some((item) => item.ref === 'fix-bugs'))
+  if (
+    moved &&
+    scope === 'design' &&
+    !next.backlog.some((item) => item.ref === 'fix-bugs' && item.service === service.id)
+  )
     next = enqueue(
       next,
       'task',

@@ -7,6 +7,7 @@ import {
   place,
   promoteReplica,
   resize,
+  sell,
   setCdnOptions,
   setDbEngine,
   setLbVariant,
@@ -318,6 +319,44 @@ describe('Data Groups', () => {
     expect(result.success.reshard.topology).toBe('multi')
     expect(result.success.reshard.group).toBe(group)
     expect(result.success.backlog.some((item) => item.ref === 'reshard')).toBe(true)
+  })
+
+  test('selling a move’s target drops the move', () => {
+    const company: Game = { ...freeSandbox(), sandbox: false, cash: 100_000 }
+    const first = company.nodes.find((node) => node.type === 'database')!.id
+    const [two, second] = build(company, 'database')
+    const queued = ok(Work.queueEngineChange(two, second, 'mysql'))
+    expect(queued.engineChange.phase._tag).toBe('Building')
+    const sold = ok(sell(queued, second))
+    expect(sold.engineChange.phase._tag).toBe('Idle')
+    expect(sold.backlog.some((item) => item.ref === 'engine')).toBe(false)
+    const other = ok(sell(queued, first))
+    expect(other.engineChange.phase._tag).toBe('Building')
+    expect(other.backlog.some((item) => item.ref === 'engine')).toBe(true)
+  })
+
+  test('an engine change waits for a Shut Database before it lands', () => {
+    const company: Game = { ...freeSandbox(), sandbox: false, cash: 100_000 }
+    const first = company.nodes.find((node) => node.type === 'database')!
+    const copying: Game = {
+      ...company,
+      nodes: company.nodes.map((node) =>
+        node.id === first.id ? { ...node, service: { _tag: 'Shut' } } : node,
+      ),
+      engineChange: { node: first.id, to: 'mysql', phase: { _tag: 'Copying', until: 0 } },
+    }
+    const held = step(copying, 1).game
+    expect(held.engineChange.phase._tag).toBe('Copying')
+    expect(held.nodes.find((node) => node.id === first.id)?.dbEngine).toBe(first.dbEngine)
+    const revived: Game = {
+      ...held,
+      nodes: held.nodes.map((node) =>
+        node.id === first.id ? { ...node, service: { _tag: 'InService' } } : node,
+      ),
+    }
+    const landed = step(revived, 1).game
+    expect(landed.engineChange.phase._tag).toBe('Idle')
+    expect(landed.nodes.find((node) => node.id === first.id)?.dbEngine).toBe('mysql')
   })
 
   test('a Database links into a Read Replica to copy it, and links to no other Database', () => {
