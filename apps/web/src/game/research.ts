@@ -14,6 +14,7 @@ export const STUDY_QUEUE = 'study-queue'
 
 export const ResearchMessage = UiSchema.TaggedEnum({
   Focused: { id: ResearchId },
+  Unfocused: {},
   Bought: { id: ResearchId },
   TrackPicked: { track: ResearchTrackId },
   Searched: { query: Schema.String },
@@ -49,8 +50,9 @@ export const EMPTY_RESEARCH: Research = {
   track: null,
   query: '',
   detailOpen: false,
-  drag: Drag.init(),
+  sheetOpen: true,
   poolsOpen: false,
+  drag: Drag.init(),
   sheetWidth: SHEET_DEFAULT_WIDTH_PX,
 }
 
@@ -93,7 +95,11 @@ const dragged = (research: Research, message: Drag.Message): ResearchReturn => {
 
 export const updateResearch = (research: Research, message: ResearchMessage): ResearchReturn =>
   ResearchMessage.match(message, {
-    Focused: ({ id }) => ({ model: { ...research, focus: id, track: RESEARCH[id].track } }),
+    Focused: ({ id }) => ({
+      model: { ...research, focus: id, track: RESEARCH[id].track, sheetOpen: true },
+    }),
+    Unfocused: () => ({ model: { ...research, sheetOpen: false } }),
+    PoolsToggled: () => ({ model: { ...research, poolsOpen: !research.poolsOpen } }),
     TrackPicked: ({ track }) => ({ model: { ...research, track } }),
     Searched: ({ query }) => ({ model: { ...research, query } }),
     DetailToggled: () => ({ model: { ...research, detailOpen: !research.detailOpen } }),
@@ -102,7 +108,6 @@ export const updateResearch = (research: Research, message: ResearchMessage): Re
     StudyMoved: ({ id, direction }) => out(research, ResearchOutMessage.Move({ id, direction })),
     StudyPrioritized: ({ id }) => out(research, ResearchOutMessage.StudyNow({ id })),
     StudyCancelled: ({ id }) => out(research, ResearchOutMessage.Cancel({ id })),
-    PoolsToggled: () => ({ model: { ...research, poolsOpen: !research.poolsOpen } }),
     LeverBuilt: ({ kind }) => out(research, ResearchOutMessage.LeverUp({ kind })),
     LeverRemoved: ({ kind }) => out(research, ResearchOutMessage.LeverDown({ kind })),
     SheetResized: ({ width }) => ({

@@ -61,7 +61,7 @@ import { Message } from './message.ts'
 import { exitLegacy, offCompany, clockPaused, easyMode, type Model, type Panel } from './model.ts'
 import { ResearchMessage } from './research.ts'
 import { PrefsMessage } from './prefs.ts'
-import { dockGroups, dockItems, playbooksShown, shown } from './reveal.ts'
+import { dockGroups, dockItems, playbooksShown, researchShown, shown } from './reveal.ts'
 import { speedsOf } from './update/constant.ts'
 
 export const PALETTE_GROUPS = [
@@ -189,7 +189,7 @@ const nodeRows = (t: Messages, model: Model): ReadonlyArray<PaletteCommand> => {
 const researchRows = (t: Messages, model: Model): ReadonlyArray<PaletteCommand> => {
   const game = model.board.game
   const rows: Array<PaletteCommand> = []
-  if (!offCompany(model) && shown(model, 'research'))
+  if (researchShown(model))
     rows.push({
       id: 'panel:research',
       group: 'research',

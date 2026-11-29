@@ -16,7 +16,7 @@ import { PrefsMessage } from '../prefs.ts'
 import { clockIn } from './shell.ts'
 import { closePanel, type Dispatch, type MessageCases, type UpdateResult } from './shared.ts'
 import { step as tradeoffStep } from '../tradeoff-machine.ts'
-import { dockGroups, dockItems, playbooksShown, shown } from '../reveal.ts'
+import { dockGroups, dockItems, playbooksShown, researchShown, shown } from '../reveal.ts'
 import { leaveExited } from './companies.ts'
 import { has, priceOf, resizePrice } from '@quorum/simulation/lookups'
 import { mailKey } from './mail.ts'
@@ -92,6 +92,14 @@ export const keysHandlers = (
           }
         if (model.board.insightHelp)
           return { model: { ...model, board: { ...model.board, insightHelp: false } } }
+        /* An open pools popup closes before the Research panel does. */
+        if (model.panel === 'research' && model.board.research.poolsOpen)
+          return {
+            model: {
+              ...model,
+              board: { ...model.board, research: { ...model.board.research, poolsOpen: false } },
+            },
+          }
         if (linkFromOf(model.board) !== null)
           return {
             model: {
@@ -135,7 +143,7 @@ export const keysHandlers = (
         return { model: next }
       }
       case 'r':
-        if (offCompany(model) || !shown(model, 'research')) return { model }
+        if (!researchShown(model)) return { model }
         return route(
           model,
           Message.PanelOpened({ panel: model.panel === 'research' ? 'none' : 'research' }),

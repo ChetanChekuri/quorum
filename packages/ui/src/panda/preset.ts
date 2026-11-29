@@ -327,13 +327,20 @@ const motion = {
       '@starting-style': drawerStart,
     },
   },
+  /* On a wide window, Research's detail sheet slides in from the right edge and back out, as the
+     tree beside it widens and narrows. */
+  '.enter-panel.sheet': {
+    '@media (min-width: 640px) and (min-height: 500px)': {
+      transition: 'transform 320ms var(--ease-drawer), opacity 200ms var(--ease-out)',
+      '@starting-style': { opacity: '1 !important', transform: 'translateX(100%)' },
+    },
+  },
   '.enter-panel.sheet[data-exiting], html .modal-overlay[data-exiting] .enter-modal': {
     '@media (min-width: 640px) and (max-height: 499px)': drawerExit,
   },
 
-  ":root[data-input='keyboard'] :is(.enter-pop, .enter-panel, .enter-modal, .enter-backdrop, .modal-overlay, .swap, .deck-pools)":
+  ":root[data-input='keyboard'] :is(.enter-pop, .enter-panel, .enter-modal, .enter-backdrop, .modal-overlay, .swap)":
     { transitionDuration: '0ms' },
-  ":root[data-input='keyboard'] .deck-pools-clip": { transitionDuration: '0ms' },
 
   /* New content in a surface that stays: it comes into focus where the old content was, while
      the surface morphs to fit (src/game/motion.ts). The blur masks the crossfade, so it reads as
@@ -346,36 +353,6 @@ const motion = {
       filter: 'blur(4px)',
       transform: 'translateY(3px)',
     },
-  },
-
-  /* The Research deck's pool list: the row stays where it is and the list folds out above it. A
-     grid row collapses to nothing, so the card keeps its width and the row never wraps or clips
-     while the deck grows. */
-  '.deck-pools': {
-    display: 'grid',
-    gridTemplateRows: '0fr',
-    opacity: 0,
-    transition: 'grid-template-rows 320ms var(--ease-out), opacity 160ms var(--ease-out)',
-  },
-  ".deck-pools[data-open='true']": {
-    gridTemplateRows: '1fr',
-    opacity: 1,
-    transition: 'grid-template-rows 320ms var(--ease-out), opacity 200ms var(--ease-out) 80ms',
-  },
-  '.deck-pools-clip': {
-    display: 'flex',
-    flexDirection: 'column',
-    justifyContent: 'flex-end',
-    minHeight: '0px',
-    overflow: 'clip',
-    translate: '0 4px',
-    transition: 'translate 320ms var(--ease-out)',
-  },
-  /* The list keeps its height and leaves through the top, so it pulls out of the row. */
-  '.deck-pools-clip > *': { flex: 'none' },
-  ".deck-pools[data-open='true'] .deck-pools-clip": { translate: '0 0' },
-  '.deck-pools, .deck-pools-clip': {
-    '@media (prefers-reduced-motion: reduce)': { transitionDuration: '0.01ms' },
   },
 
   /* A morphing box clips what does not fit it yet. */
@@ -394,6 +371,11 @@ const motion = {
     animation: 'exit-modal 180ms var(--ease-out) forwards',
   },
   '.enter-panel[data-exiting]': { animation: 'exit-panel 200ms var(--ease-out) forwards' },
+  '.enter-panel.sheet[data-exiting]': {
+    '@media (min-width: 640px) and (min-height: 500px)': {
+      animation: 'exit-sheet-side 240ms var(--ease-drawer) forwards',
+    },
+  },
   '.enter-toast[data-exiting]': { animation: 'exit-toast 260ms ease forwards' },
   '.enter-down[data-exiting]': { animation: 'exit-up 180ms var(--ease-out) forwards' },
   '.enter-left[data-exiting]': { animation: 'exit-left 180ms var(--ease-out) forwards' },
@@ -469,6 +451,7 @@ const motionKeyframes = {
   'exit-fade': { to: { opacity: '0' } },
   'exit-modal': { to: { opacity: '0', transform: 'scale(0.97)' } },
   'exit-panel': { to: { opacity: '0', transform: 'translateX(16px)' } },
+  'exit-sheet-side': { to: { transform: 'translateX(100%)' } },
   'exit-toast': { to: { opacity: '0', transform: 'translateY(12px) scale(0.98)' } },
   'exit-up': { to: { opacity: '0', transform: 'translateY(-6px)' } },
   'exit-left': { to: { opacity: '0', transform: 'translateX(-8px)' } },

@@ -96,7 +96,7 @@ import { redoAvailable, settleProgress, undoAvailable } from '@/game/feedback.ts
 import { Message } from '@/game/message.ts'
 import { type MoreItem } from '@/game/more.ts'
 import { speedFactorOf } from '@/game/research.ts'
-import { glowing, playbooksShown, shown } from '@/game/reveal.ts'
+import { glowing, playbooksShown, researchShown, shown } from '@/game/reveal.ts'
 import { WIKI_URL } from '@/platform/analytics.ts'
 import { clock as mmss, compact, money, rate } from '@quorum/ui/game/format'
 import { POOL_ICONS, POOL_ORDER, poolColor } from '@quorum/ui/game/pools'
@@ -3099,7 +3099,7 @@ export const toolbar = (h: H<Message>, model: Model): Content => {
     )
     .children(
       desktopOnly(h, [exitButton(h, model)]),
-      offCompany(model) || !shown(model, 'research') ? null : researchButton,
+      researchShown(model) ? researchButton : null,
       offCompany(model) || !shown(model, 'team') ? null : teamButton,
       desktopOnly(h, [
         !playbooksShown(model)

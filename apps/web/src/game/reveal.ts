@@ -25,6 +25,13 @@ const veteran = (model: Model): boolean => offCompany(model) || model.founder.hi
 export const shown = (model: Model, key: Reveal): boolean =>
   veteran(model) || model.board.disclosure.revealed.includes(key)
 
+/* A Company shows Research once it is revealed. Of the Sandboxes, only the free one shows it:
+   everything there is researched, so the player can read the whole tree. */
+export const researchShown = (model: Model): boolean =>
+  model.board.session._tag === 'Company'
+    ? shown(model, 'research')
+    : model.board.session._tag === 'Sandbox' && model.board.session.run.id === null
+
 export const glowing = (model: Model, key: Reveal): boolean => {
   const flow = model.board.disclosure
   return flow._tag === 'Cueing' && flow.key === key && flow.left > 0

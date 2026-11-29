@@ -264,8 +264,11 @@ export const Research = Schema.Struct({
   query: Schema.String,
   /* A phone shows the detail sheet in full only when the player asks. */
   detailOpen: Schema.Boolean,
-  drag: Drag.DragModel,
+  /* The detail sheet shows the focused item. Pressing that item again closes it. */
+  sheetOpen: Schema.Boolean,
+  /* The Insight pools show in a popover under the Research header. */
   poolsOpen: Schema.Boolean,
+  drag: Drag.DragModel,
   sheetWidth: Schema.Finite,
 })
 export type Research = typeof Research.Type

@@ -1795,6 +1795,34 @@ test('the tree shows the picked track until the player focuses an item in anothe
   expect(focused.board.research.track).toBe('reliability')
 })
 
+test('pressing the focused item again closes the detail sheet, and another item opens it', () => {
+  const focused = research(withStudies([]), ResearchMessage.Focused({ id: 'canary' }))
+  const closed = research(focused, ResearchMessage.Unfocused())
+  expect(closed.board.research.sheetOpen).toBe(false)
+  expect(closed.board.research.focus).toBe('canary')
+  const reopened = research(closed, ResearchMessage.Focused({ id: 'opcache' }))
+  expect(reopened.board.research.sheetOpen).toBe(true)
+})
+
+test('Esc closes an open pools popup first, then the Research panel', () => {
+  const open = research(withStudies([]), ResearchMessage.PoolsToggled())
+  const once = update(open, Message.KeyPressed({ key: 'Escape' })).model
+  expect(once.panel).toBe('research')
+  expect(once.board.research.poolsOpen).toBe(false)
+  expect(update(once, Message.KeyPressed({ key: 'Escape' })).model.panel).not.toBe('research')
+})
+
+test('the free Sandbox opens Research with R, and a guided Sandbox does not', () => {
+  const free = update(inLab(), Message.FreeSandboxStarted()).model
+  expect(update({ ...free, panel: 'none' }, Message.KeyPressed({ key: 'r' })).model.panel).toBe(
+    'research',
+  )
+  const guided = update(inLab(), Message.GuidedStarted({ id: 'out-of-credits' })).model
+  expect(update({ ...guided, panel: 'none' }, Message.KeyPressed({ key: 'r' })).model.panel).toBe(
+    'none',
+  )
+})
+
 test('queueing a locked item queues its missing prerequisites first, within the queue limit', () => {
   const queued = research(withStudies([]), ResearchMessage.Bought({ id: 'opcache' }))
   expect(studyList(queued.board.game.studies)).toEqual([

@@ -7,9 +7,8 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
-  ChevronDown,
-  ChevronUp,
   CircleHelp,
+  Coins,
   Lock,
   Pause,
   Search,
@@ -56,7 +55,7 @@ import { glossaryUrl } from '@/platform/analytics.ts'
 import { compact, sharePercent } from '@quorum/ui/game/format'
 import { POOL_ICONS, POOL_ORDER, poolColor, recipeOf } from '@quorum/ui/game/pools'
 import { COMPONENT_ICONS } from '@quorum/ui/game/component-icons'
-import { EYEBROW, FIGURE, FLOAT, PANEL, SCROLL, toneText, type Tone } from '@quorum/ui/game/bits'
+import { EYEBROW, FIGURE, FLOAT, toneText, type Tone } from '@quorum/ui/game/bits'
 import { STACK_LOGOS } from '@quorum/ui/game/icons'
 import { LOOKS, TRACK_ICONS, colorOf } from '@quorum/ui/game/research-marks'
 import { eraName } from '@quorum/ui/game/research-layouts'
@@ -1095,7 +1094,11 @@ const nodeView = (
         .attr('data-lit', lit ? '' : undefined)
         .attr('aria-pressed', focused ? 'true' : 'false')
         .on('click', () =>
-          Message.ResearchChanged({ message: ResearchMessage.Focused({ id: entry.id }) }),
+          Message.ResearchChanged({
+            message: focused
+              ? ResearchMessage.Unfocused()
+              : ResearchMessage.Focused({ id: entry.id }),
+          }),
         )
         .on('dblclick', () =>
           Message.ResearchChanged({ message: ResearchMessage.Bought({ id: entry.id }) }),
@@ -1167,24 +1170,6 @@ const progressOf = (game: Game, track: ResearchTrack) => {
     total: entries.length,
   }
 }
-
-/* The track's area: a rounded panel under its items. */
-const areaView = (track: ResearchTrack, edge: number, head: number, h: H<Message>): Content =>
-  h.section
-    .key(`area-${track}`)
-    .attr('data-area', track)
-    .attr('aria-label', copy(h).catalog.researchTracks[track].label)
-    .style({ top: `${head}px`, left: `${edge}px`, right: `${edge}px` })
-    .class(
-      css({
-        position: 'absolute',
-        bottom: '0',
-        zIndex: '1',
-        borderRadius: '2xl',
-        backgroundColor: 'color-mix(in oklab, var(--foreground) 3.5000000000000004%, transparent)',
-      }),
-    )
-    .children()
 
 /* The Era of each group of columns. */
 const eraStrip = (game: Game, layout: Areas, h: H<Message>): Content =>
@@ -1279,12 +1264,14 @@ const tree = (
   const game = model.board.game
   const input = { track, compact: isPhone(), scale: scaleOf(model) }
   const layout = researchAreas(input)
-  const chain = chainOf(focus.id)
+  /* With the sheet closed, no item is pressed and no chain is lit. */
+  const open = model.board.research.sheetOpen
+  const chain = open ? chainOf(focus.id) : new Set<ResearchId>()
   const studies = studyList(game.studies)
   const states = new Map<ResearchId, State>()
   for (const { entry } of layout.spots.values()) states.set(entry.id, stateOf(game, entry))
   const searching = found.size > 0
-  const key = [...states.values()].join()
+  const key = `${[...states.values()].join()}:${open}`
   if (
     keptMarks?.layout !== layout ||
     keptMarks.key !== key ||
@@ -1299,7 +1286,7 @@ const tree = (
       view: marks(
         layout,
         researchLinks(input, focus.id),
-        chainEdges(focus.id),
+        open ? chainEdges(focus.id) : new Set<string>(),
         new Set([...states].filter(([, state]) => state === 'owned').map(([id]) => id)),
         h,
       ),
@@ -1312,7 +1299,6 @@ const tree = (
     .style({ minWidth: `${layout.width}px`, height: `${layout.height}px` })
     .children(
       ...bands(game, layout, h),
-      lazyNode(`area-${track}`, areaView, [track, layout.edge, layout.head, h]),
       keptMarks.view,
       ...[...layout.spots.values()].map((spot) => {
         const entry = spot.entry
@@ -1326,7 +1312,7 @@ const tree = (
           pad - 2,
           state,
           isFar(game, entry, state),
-          entry.id === focus.id,
+          open && entry.id === focus.id,
           chain.has(entry.id),
           found.has(entry.id),
           searching && !found.has(entry.id),
@@ -1465,6 +1451,18 @@ const attachTree = (host: HTMLElement): (() => void) => {
   })
   const events = new AbortController()
   dragScroll(view, events.signal)
+  /* A track grows sideways and most fit the window's height, so a vertical wheel moves the tree
+     sideways. A track taller than the window still scrolls down by drag or scrollbar. */
+  view.addEventListener(
+    'wheel',
+    (event) => {
+      if (isPhone() || event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return
+      event.preventDefault()
+      view.scrollLeft +=
+        event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY * 16 : event.deltaY
+    },
+    { passive: false, signal: events.signal },
+  )
   /* A narrow window lays the tracks out in a row, and a mouse drags that row too. */
   const tracks = host.querySelector<HTMLElement>('[role="navigation"]')
   if (tracks) dragScroll(tracks, events.signal)
@@ -1501,7 +1499,9 @@ const trackList = (
 ): Content => {
   const t = copy(h)
   const game = model.board.game
-  const linked = new Set([...chainOf(focus.id)].map((id) => RESEARCH[id].track))
+  const linked = new Set(
+    model.board.research.sheetOpen ? [...chainOf(focus.id)].map((id) => RESEARCH[id].track) : [],
+  )
   return h.div
     .key('tracks')
     .attr('role', 'navigation')
@@ -1512,11 +1512,10 @@ const trackList = (
         minHeight: '0',
         flex: '1 1 0%',
         flexDirection: 'column',
-        gap: '0.5',
         overflowY: 'auto',
         paddingInline: '2',
-        paddingBottom: '3',
-        scrollbarWidth: 'none',
+        paddingBottom: '1',
+        scrollbarWidth: 'thin',
         _compact: {
           flex: 'none',
           flexDirection: 'row',
@@ -1531,6 +1530,16 @@ const trackList = (
         const { owned, ready, total } = progressOf(game, track)
         const hits = areaOrder.filter((id) => found.has(id) && RESEARCH[id].track === track).length
         const on = shown === track
+        const done = owned === total
+        const searching = found.size > 0
+        /* A search counts what it found; otherwise the pill counts what the player can study now. */
+        const tag = searching
+          ? hits > 0
+            ? t.research.found(hits)
+            : undefined
+          : ready > 0 && !done
+            ? t.research.ready(ready)
+            : undefined
         return h.button
           .key(track)
           .attr('type', 'button')
@@ -1543,7 +1552,7 @@ const trackList = (
             cx(
               css({
                 display: 'flex',
-                height: '14',
+                height: '11',
                 flexShrink: '0',
                 cursor: 'pointer',
                 alignItems: 'center',
@@ -1554,63 +1563,129 @@ const trackList = (
                 _hover: {
                   backgroundColor: 'color-mix(in oklab, var(--foreground) 5%, transparent)',
                 },
+                _compact: { width: '44' },
               }),
               on ? css({ backgroundColor: 'well', boxShadow: 'well' }) : '',
             ),
           )
           .children(
-            h.span.class(css({ position: 'relative', display: 'grid', flexShrink: '0' })).children(
-              icon(h, TRACK_ICONS[track], css({ width: '5', height: '5' })),
-              linked.has(track) && !on
-                ? h.span
-                    .attr('data-linked', '')
-                    .class(
-                      css({
-                        position: 'absolute',
-                        top: '-1',
-                        right: '-1',
-                        width: '2',
-                        height: '2',
-                        borderRadius: 'full',
-                        backgroundColor: 'primaryStrong',
-                        boxShadow: '0 0 0 2px var(--canvas)',
-                      }),
-                    )
-                    .children()
-                : undefined,
-            ),
             h.span
-              .class(css({ display: 'flex', minWidth: '0', flexDirection: 'column', gap: '0.5' }))
+              .class(
+                cx(
+                  css({ position: 'relative', display: 'grid', flexShrink: '0' }),
+                  on ? '' : css({ color: 'mutedForeground' }),
+                ),
+              )
               .children(
-                h.span
-                  .class(css({ whiteSpace: 'nowrap', fontSize: 'type.13', fontWeight: 'medium' }))
-                  .children(t.catalog.researchTracks[track].label),
+                icon(h, TRACK_ICONS[track], css({ width: '4.5', height: '4.5' })),
+                linked.has(track) && !on
+                  ? h.span
+                      .attr('data-linked', '')
+                      .class(
+                        css({
+                          position: 'absolute',
+                          top: '-1',
+                          right: '-1',
+                          width: '2',
+                          height: '2',
+                          borderRadius: 'full',
+                          backgroundColor: 'primaryStrong',
+                          boxShadow: '0 0 0 2px var(--canvas)',
+                        }),
+                      )
+                      .children()
+                  : undefined,
+              ),
+            h.span
+              .class(
+                css({
+                  display: 'flex',
+                  minWidth: '0',
+                  flex: '1 1 0%',
+                  flexDirection: 'column',
+                  gap: '1.5',
+                }),
+              )
+              .children(
+                h.span.class(css({ display: 'flex', alignItems: 'center', gap: '2' })).children(
+                  h.span
+                    .class(
+                      cx(
+                        ONE_LINE,
+                        css({
+                          minWidth: '0',
+                          flex: '1 1 0%',
+                          fontSize: 'type.13',
+                          fontWeight: 'medium',
+                        }),
+                      ),
+                    )
+                    .children(t.catalog.researchTracks[track].label),
+                  tag === undefined
+                    ? undefined
+                    : h.span
+                        .attr('title', tag)
+                        .class(
+                          cx(
+                            searching ? FOUND : '',
+                            css({
+                              flexShrink: '0',
+                              borderRadius: 'full',
+                              paddingInline: '1.5',
+                              fontSize: 'type.10-5',
+                              fontWeight: 'medium',
+                              color: 'primaryStrong',
+                              backgroundColor:
+                                'color-mix(in oklab, var(--primary-strong) 12%, transparent)',
+                            }),
+                          ),
+                        )
+                        .children(tag),
+                  done
+                    ? h.span
+                        .attr('title', t.research.researched)
+                        .class(css({ display: 'inline-flex', flexShrink: '0', color: 'ok' }))
+                        .children(
+                          icon(h, Check, css({ width: '3.5', height: '3.5', strokeWidth: '3' })),
+                        )
+                    : h.span
+                        .class(
+                          cx(
+                            FIGURE,
+                            css({
+                              flexShrink: '0',
+                              fontSize: 'type.10-5',
+                              color: 'mutedForeground',
+                            }),
+                          ),
+                        )
+                        .children(`${owned}/${total}`),
+                ),
                 h.span
                   .class(
                     css({
                       display: 'flex',
-                      alignItems: 'baseline',
-                      gap: '2',
-                      whiteSpace: 'nowrap',
-                      fontSize: 'type.11',
-                      color: 'mutedForeground',
+                      height: '3px',
+                      overflow: 'hidden',
+                      borderRadius: 'full',
+                      backgroundColor: 'color-mix(in oklab, var(--foreground) 8%, transparent)',
                     }),
                   )
                   .children(
                     h.span
-                      .class(cx(FIGURE, css({ fontSize: 'type.10-5' })))
-                      .children(`${owned}/${total}`),
-                    found.size > 0
-                      ? hits > 0
-                        ? h.span
-                            .class(cx(FOUND, css({ color: 'foreground' })))
-                            .children(t.research.found(hits))
-                        : undefined
-                      : ready > 0
-                        ? h.span
-                            .class(css({ color: 'foreground' }))
-                            .children(t.research.ready(ready))
-                        : undefined,
+                      .class(css({ height: '100%', backgroundColor: done ? 'ok' : 'foreground' }))
+                      .style({ width: `${(owned / total) * 100}%` })
+                      .children(),
+                    h.span
+                      .class(
+                        css({
+                          height: '100%',
+                          backgroundColor:
+                            'color-mix(in oklab, var(--primary-strong) 45%, transparent)',
+                        }),
+                      )
+                      .style({ width: `${(ready / total) * 100}%` })
+                      .children(),
                   ),
               ),
           )
@@ -2052,7 +2127,9 @@ const ResearchDrag = Mount.makeStream('ResearchDrag', {}, (element: HTMLElement)
   ),
 )
 
-const queuePanel = (model: Model, focus: ResearchId, h: H<Message>): Child => {
+/* The Study queue. A wide window shows it in the left column, under the tracks, so it stays when
+   the detail sheet closes. A phone has no column, so its sheet shows it. */
+const queuePanel = (model: Model, focus: ResearchId | null, h: H<Message>): Child => {
   const t = copy(h)
 
   const game = model.board.game
@@ -2093,9 +2170,10 @@ const queuePanel = (model: Model, focus: ResearchId, h: H<Message>): Child => {
         maxHeight: '30%',
         flexShrink: '0',
         flexDirection: 'column',
-        borderBottomWidth: '1px',
-        borderBottomStyle: 'solid',
+        borderTopWidth: '1px',
+        borderTopStyle: 'solid',
         borderColor: 'hairline',
+        _compact: { borderTopWidth: '0', borderBottomWidth: '1px', borderBottomStyle: 'solid' },
       }),
     )
     .on(
@@ -2112,9 +2190,10 @@ const queuePanel = (model: Model, focus: ResearchId, h: H<Message>): Child => {
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: '3',
-            paddingInline: '5',
-            paddingTop: '4',
+            paddingInline: '4',
+            paddingTop: '3',
             paddingBottom: '2',
+            _compact: { paddingInline: '5', paddingTop: '4' },
           }),
         )
         .children(
@@ -2649,406 +2728,408 @@ const detail = (model: Model, entry: ResearchDef, h: H<Message>): Content => {
             ? { label: t.research.locked, tone: 'outline' }
             : { label: t.research.available, tone: 'secondary' }
   const expanded = model.board.research.detailOpen
-  return h.aside
-    .key('detail')
-    .attr('data-exit', 'gesture')
-    .attr('data-peek', expanded ? undefined : '')
-    .class(
-      cx(
-        css({
-          position: 'absolute',
-          insetBlock: '0',
-          right: '0',
-          zIndex: '20',
-          display: 'flex',
-          width: 'var(--sheet-w)',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          borderLeftWidth: '1px',
-          borderLeftStyle: 'solid',
-          borderColor: 'hairline',
-          backgroundColor: 'card',
-          _compact: {
-            insetInline: '0',
-            top: 'auto',
-            bottom: '0',
-            maxHeight: '66%',
-            width: 'auto',
-            borderTopLeftRadius: '2xl',
-            borderTopRightRadius: '2xl',
-            borderTopWidth: '1px',
-            borderTopStyle: 'solid',
-            borderLeftWidth: '0px',
-            paddingBottom: 'env(safe-area-inset-bottom)',
-            boxShadow: 'float',
-            /* A phone's sheet starts as its header and its button, so the tree keeps the screen. */
-            '&[data-peek] > :not([data-detail-keep])': { display: 'none' },
-          },
-        }),
-        'enter-panel',
-        'sheet',
-      ),
-    )
-    .children(
-      h.button
-        .key('handle')
-        .attr('type', 'button')
-        .attr('data-detail-keep', '')
-        .attr('aria-expanded', expanded ? 'true' : 'false')
-        .attr('aria-label', expanded ? t.research.hideDetail : t.research.showDetail)
-        .on('click', () => Message.ResearchChanged({ message: ResearchMessage.DetailToggled() }))
-        .class(
+  return (
+    h.aside
+      .key('detail')
+      /* Its own width, so a closing sheet keeps it while it slides out. */
+      .style({ '--detail-w': `${model.board.research.sheetWidth}px` })
+      .attr('data-exit', 'gesture')
+      .attr('data-peek', expanded ? undefined : '')
+      .class(
+        cx(
           css({
-            display: 'none',
-            flexShrink: '0',
-            cursor: 'pointer',
-            justifyContent: 'center',
-            paddingTop: '2.5',
-            paddingBottom: '1.5',
+            position: 'absolute',
+            insetBlock: '0',
+            right: '0',
+            zIndex: '20',
+            display: 'flex',
+            width: 'var(--detail-w)',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            borderLeftWidth: '1px',
+            borderLeftStyle: 'solid',
+            borderColor: 'hairline',
+            backgroundColor: 'card',
             _compact: {
-              display: 'flex',
+              insetInline: '0',
+              top: 'auto',
+              bottom: '0',
+              maxHeight: '66%',
+              width: 'auto',
+              borderTopLeftRadius: '2xl',
+              borderTopRightRadius: '2xl',
+              borderTopWidth: '1px',
+              borderTopStyle: 'solid',
+              borderLeftWidth: '0px',
+              paddingBottom: 'env(safe-area-inset-bottom)',
+              boxShadow: 'float',
+              /* A phone's sheet starts as its header and its button, so the tree keeps the screen. */
+              '&[data-peek] > :not([data-detail-keep])': { display: 'none' },
             },
           }),
-        )
-        .children(
-          h.span
-            .class(
-              css({
-                height: '1',
-                width: '10',
-                borderRadius: 'full',
-                backgroundColor: 'color-mix(in oklab, var(--foreground) 15%, transparent)',
-              }),
-            )
-            .children(),
+          'enter-panel',
+          'sheet',
         ),
-      h.div
-        .key('resize')
-        .attr('role', 'separator')
-        .attr('aria-orientation', 'vertical')
-        .attr('aria-label', t.research.resizePane)
-        .attr('title', t.research.resizePane)
-        .attr('aria-valuemin', String(SHEET_MIN_WIDTH_PX))
-        .attr('aria-valuemax', String(SHEET_MAX_WIDTH_PX))
-        .attr('aria-valuenow', String(Math.round(model.board.research.sheetWidth)))
-        .attr('tabindex', '0')
-        .onMount(ResearchResize({}))
-        .class(
-          cx(
+      )
+      .children(
+        h.button
+          .key('handle')
+          .attr('type', 'button')
+          .attr('data-detail-keep', '')
+          .attr('aria-expanded', expanded ? 'true' : 'false')
+          .attr('aria-label', expanded ? t.research.hideDetail : t.research.showDetail)
+          .on('click', () => Message.ResearchChanged({ message: ResearchMessage.DetailToggled() }))
+          .class(
             css({
-              position: 'absolute',
-              insetBlock: '0',
-              left: '0',
-              zIndex: '10',
-              width: '2',
-              cursor: 'col-resize',
-              touchAction: 'none',
-              _focusVisible: {
-                outlineWidth: '2px',
-                outlineStyle: 'solid',
-                outlineColor: 'primary',
-              },
+              display: 'none',
+              flexShrink: '0',
+              cursor: 'pointer',
+              justifyContent: 'center',
+              paddingTop: '2.5',
+              paddingBottom: '1.5',
               _compact: {
-                display: 'none',
+                display: 'flex',
               },
             }),
-            'group',
+          )
+          .children(
+            h.span
+              .class(
+                css({
+                  height: '1',
+                  width: '10',
+                  borderRadius: 'full',
+                  backgroundColor: 'color-mix(in oklab, var(--foreground) 15%, transparent)',
+                }),
+              )
+              .children(),
           ),
-        )
-        .children(
-          h.span
-            .class(
+        h.div
+          .key('resize')
+          .attr('role', 'separator')
+          .attr('aria-orientation', 'vertical')
+          .attr('aria-label', t.research.resizePane)
+          .attr('title', t.research.resizePane)
+          .attr('aria-valuemin', String(SHEET_MIN_WIDTH_PX))
+          .attr('aria-valuemax', String(SHEET_MAX_WIDTH_PX))
+          .attr('aria-valuenow', String(Math.round(model.board.research.sheetWidth)))
+          .attr('tabindex', '0')
+          .onMount(ResearchResize({}))
+          .class(
+            cx(
               css({
-                pointerEvents: 'none',
                 position: 'absolute',
                 insetBlock: '0',
                 left: '0',
-                width: '0.5',
-                backgroundColor: 'transparent',
-                transitionProperty:
-                  'color, background-color, border-color, text-decoration-color, fill, stroke',
-                transitionDuration: 'fast',
-                transitionTimingFunction: 'out',
-                '.group:hover &': {
-                  backgroundColor: 'color-mix(in oklab, var(--foreground) 20%, transparent)',
+                zIndex: '10',
+                width: '2',
+                cursor: 'col-resize',
+                touchAction: 'none',
+                _focusVisible: {
+                  outlineWidth: '2px',
+                  outlineStyle: 'solid',
+                  outlineColor: 'primary',
                 },
-                '.group[data-resizing] &': {
-                  backgroundColor: 'primaryStrong',
-                },
-              }),
-            )
-            .children(),
-        ),
-      h.div
-        .attr('data-detail-keep', '')
-        .class(
-          css({
-            display: 'flex',
-            flexShrink: '0',
-            alignItems: 'flex-start',
-            gap: '3',
-            borderBottomWidth: '1px',
-            borderBottomStyle: 'solid',
-            borderColor: 'hairline',
-            paddingInline: '5',
-            paddingBlock: '4',
-            _compact: { paddingBlock: '2' },
-          }),
-        )
-        .children(
-          researchMark(entry, 'lg', state === 'locked', h),
-          h.div
-            .class(
-              css({
-                display: 'flex',
-                minWidth: '0',
-                flex: '1 1 0%',
-                flexDirection: 'column',
-                gap: '1',
-              }),
-            )
-            .children(
-              h.div
-                .class(
-                  css({
-                    display: 'flex',
-                    minWidth: '0',
-                    alignItems: 'center',
-                    gap: '2',
-                  }),
-                )
-                .children(
-                  h.span
-                    .class(
-                      css({
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                        fontSize: 'type.17',
-                        lineHeight: 'tight',
-                        fontWeight: 'semibold',
-                        letterSpacing: 'tight',
-                      }),
-                    )
-                    .children(t.catalog.research[entry.id].name),
-                  ...(status === null
-                    ? []
-                    : [
-                        badge(
-                          h,
-                          {
-                            variant: status.tone,
-                            className: css({
-                              flexShrink: '0',
-                            }),
-                          },
-                          [status.label],
-                        ),
-                      ]),
-                ),
-              h.span
-                .class(EYEBROW)
-                .children(`${track} · ${t.catalog.eras[entry.era]?.name ?? eraName(entry.era)}`),
-            ),
-          button(
-            h,
-            {
-              onClick: Message.PanelClosed(),
-              variant: 'ghost',
-              size: 'icon-sm',
-              className: css({
-                flexShrink: '0',
-                color: 'mutedForeground',
-              }),
-              attributes: { 'aria-label': t.research.closeEsc, title: t.research.closeEsc },
-            },
-            icon(
-              h,
-              X,
-              css({
-                width: '4',
-                height: '4',
-              }),
-            ),
-          ),
-        ),
-      stalled?.stall
-        ? requirement(t, stalled.stall, first, consequence, h)
-        : full
-          ? fullNotice(MAX_STUDIES, t, h)
-          : undefined,
-      queuePanel(model, entry.id, h),
-      h.div
-        .key(entry.id)
-        .class(
-          cx(
-            css({
-              minHeight: '0',
-              flex: '1 1 0%',
-              overflow: 'auto',
-              scrollbarWidth: 'thin',
-            }),
-            'enter-pop',
-          ),
-        )
-        .children(
-          h.section
-            .class(
-              css({
-                borderBottomWidth: '1px',
-                borderBottomStyle: 'solid',
-                borderColor: 'hairline',
-                paddingInline: '5',
-                paddingBlock: '4',
-                '&:last-child': {
-                  borderBottomWidth: '0px',
+                _compact: {
+                  display: 'none',
                 },
               }),
-            )
-            .children(
-              h.p
-                .class(
-                  css({
-                    fontSize: 'type.13',
-                    lineHeight: 'relaxed',
-                    color: 'color-mix(in oklab, var(--foreground) 85%, transparent)',
-                  }),
-                )
-                .children(
-                  state === 'owned'
-                    ? t.catalog.research[entry.id].blurb
-                    : `${t.catalog.research[entry.id].blurb} ${t.catalog.research[entry.id].advice}`,
-                ),
-              h.div
-                .class(
-                  css({
-                    marginTop: '3',
-                  }),
-                )
-                .children(terms(entry, h)),
+              'group',
             ),
-          open
-            ? h.section
-                .class(
-                  css({
-                    borderBottomWidth: '1px',
-                    borderBottomStyle: 'solid',
-                    borderColor: 'hairline',
-                    paddingInline: '5',
-                    paddingBlock: '4',
-                    '&:last-child': {
-                      borderBottomWidth: '0px',
-                    },
-                  }),
-                )
-                .children(
-                  h.div
-                    .class(
-                      css({
-                        display: 'flex',
-                        alignItems: 'flex-start',
-                        gap: '2',
-                        fontSize: 'type.12',
-                        lineHeight: 'snug',
-                        color: 'warn',
-                      }),
-                    )
-                    .children(
-                      icon(
-                        h,
-                        TriangleAlert,
-                        css({
-                          marginTop: '1px',
-                          width: '3.5',
-                          height: '3.5',
-                          flexShrink: '0',
-                        }),
-                      ),
-                      t.research.openActionItemTheIncidentIt,
-                    ),
-                )
-            : undefined,
-          state === 'owned' ? undefined : costRows(game, ledger, entry, h),
-          linkSection(
-            t.research.requires,
-            entry.requires.map((id) => RESEARCH[id]),
-            game,
-            h,
-          ),
-          linkSection(t.research.leadsTo, follow, game, h),
-        ),
-      h.div
-        .attr('data-detail-keep', '')
-        .class(
-          css({
-            display: 'flex',
-            flexShrink: '0',
-            gap: '2',
-            borderTopWidth: '1px',
-            borderTopStyle: 'solid',
-            borderColor: 'hairline',
-            padding: '3',
-          }),
-        )
-        .children(
-          button(
-            h,
-            {
-              onClick: Message.ResearchChanged({
-                message:
-                  queued > 0
-                    ? ResearchMessage.StudyPrioritized({ id: entry.id })
-                    : ResearchMessage.Bought({ id: entry.id }),
-              }),
-              isDisabled:
-                full || !(state === 'buy' || queueable || (state === 'saving' && queued > 0)),
-              size: 'lg',
-              variant: full
-                ? 'outline'
-                : state === 'buy' || queueable || queued > 0
-                  ? 'default'
-                  : 'outline',
-              className: cx(
-                FIGURE,
+          )
+          .children(
+            h.span
+              .class(
                 css({
+                  pointerEvents: 'none',
+                  position: 'absolute',
+                  insetBlock: '0',
+                  left: '0',
+                  width: '0.5',
+                  backgroundColor: 'transparent',
+                  transitionProperty:
+                    'color, background-color, border-color, text-decoration-color, fill, stroke',
+                  transitionDuration: 'fast',
+                  transitionTimingFunction: 'out',
+                  '.group:hover &': {
+                    backgroundColor: 'color-mix(in oklab, var(--foreground) 20%, transparent)',
+                  },
+                  '.group[data-resizing] &': {
+                    backgroundColor: 'primaryStrong',
+                  },
+                }),
+              )
+              .children(),
+          ),
+        h.div
+          .attr('data-detail-keep', '')
+          .class(
+            css({
+              display: 'flex',
+              flexShrink: '0',
+              alignItems: 'flex-start',
+              gap: '3',
+              borderBottomWidth: '1px',
+              borderBottomStyle: 'solid',
+              borderColor: 'hairline',
+              paddingInline: '5',
+              paddingBlock: '4',
+              _compact: { paddingBlock: '2' },
+            }),
+          )
+          .children(
+            researchMark(entry, 'lg', state === 'locked', h),
+            h.div
+              .class(
+                css({
+                  display: 'flex',
                   minWidth: '0',
                   flex: '1 1 0%',
+                  flexDirection: 'column',
+                  gap: '1',
                 }),
-              ),
-            },
-            [
-              state === 'owned'
-                ? icon(
-                    h,
-                    Check,
+              )
+              .children(
+                h.div
+                  .class(
                     css({
-                      width: '4',
-                      height: '4',
-                      color: 'ok',
+                      display: 'flex',
+                      minWidth: '0',
+                      alignItems: 'center',
+                      gap: '2',
                     }),
                   )
-                : undefined,
-              label,
-            ],
-          ),
-          queued >= 0
-            ? button(
+                  .children(
+                    h.span
+                      .class(
+                        css({
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                          fontSize: 'type.17',
+                          lineHeight: 'tight',
+                          fontWeight: 'semibold',
+                          letterSpacing: 'tight',
+                        }),
+                      )
+                      .children(t.catalog.research[entry.id].name),
+                    ...(status === null
+                      ? []
+                      : [
+                          badge(
+                            h,
+                            {
+                              variant: status.tone,
+                              className: css({
+                                flexShrink: '0',
+                              }),
+                            },
+                            [status.label],
+                          ),
+                        ]),
+                  ),
+                h.span
+                  .class(EYEBROW)
+                  .children(`${track} · ${t.catalog.eras[entry.era]?.name ?? eraName(entry.era)}`),
+              ),
+            button(
+              h,
+              {
+                onClick: Message.ResearchChanged({ message: ResearchMessage.Unfocused() }),
+                variant: 'ghost',
+                size: 'icon-sm',
+                className: css({
+                  flexShrink: '0',
+                  color: 'mutedForeground',
+                }),
+                attributes: { 'aria-label': t.research.hideDetail, title: t.research.hideDetail },
+              },
+              icon(
                 h,
-                {
-                  onClick: Message.ResearchChanged({
-                    message: ResearchMessage.StudyCancelled({ id: entry.id }),
-                  }),
-                  size: 'lg',
-                  variant: 'outline',
-                },
-                [t.research.cancel],
-              )
+                X,
+                css({
+                  width: '4',
+                  height: '4',
+                }),
+              ),
+            ),
+          ),
+        stalled?.stall
+          ? requirement(t, stalled.stall, first, consequence, h)
+          : full
+            ? fullNotice(MAX_STUDIES, t, h)
             : undefined,
-        ),
-    )
+        isPhone() ? queuePanel(model, entry.id, h) : undefined,
+        h.div
+          .key(entry.id)
+          .class(
+            cx(
+              css({
+                minHeight: '0',
+                flex: '1 1 0%',
+                overflow: 'auto',
+                scrollbarWidth: 'thin',
+              }),
+              'enter-pop',
+            ),
+          )
+          .children(
+            h.section
+              .class(
+                css({
+                  borderBottomWidth: '1px',
+                  borderBottomStyle: 'solid',
+                  borderColor: 'hairline',
+                  paddingInline: '5',
+                  paddingBlock: '4',
+                  '&:last-child': {
+                    borderBottomWidth: '0px',
+                  },
+                }),
+              )
+              .children(
+                h.p
+                  .class(
+                    css({
+                      fontSize: 'type.13',
+                      lineHeight: 'relaxed',
+                      color: 'color-mix(in oklab, var(--foreground) 85%, transparent)',
+                    }),
+                  )
+                  .children(
+                    state === 'owned'
+                      ? t.catalog.research[entry.id].blurb
+                      : `${t.catalog.research[entry.id].blurb} ${t.catalog.research[entry.id].advice}`,
+                  ),
+                h.div
+                  .class(
+                    css({
+                      marginTop: '3',
+                    }),
+                  )
+                  .children(terms(entry, h)),
+              ),
+            open
+              ? h.section
+                  .class(
+                    css({
+                      borderBottomWidth: '1px',
+                      borderBottomStyle: 'solid',
+                      borderColor: 'hairline',
+                      paddingInline: '5',
+                      paddingBlock: '4',
+                      '&:last-child': {
+                        borderBottomWidth: '0px',
+                      },
+                    }),
+                  )
+                  .children(
+                    h.div
+                      .class(
+                        css({
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: '2',
+                          fontSize: 'type.12',
+                          lineHeight: 'snug',
+                          color: 'warn',
+                        }),
+                      )
+                      .children(
+                        icon(
+                          h,
+                          TriangleAlert,
+                          css({
+                            marginTop: '1px',
+                            width: '3.5',
+                            height: '3.5',
+                            flexShrink: '0',
+                          }),
+                        ),
+                        t.research.openActionItemTheIncidentIt,
+                      ),
+                  )
+              : undefined,
+            state === 'owned' ? undefined : costRows(game, ledger, entry, h),
+            linkSection(
+              t.research.requires,
+              entry.requires.map((id) => RESEARCH[id]),
+              game,
+              h,
+            ),
+            linkSection(t.research.leadsTo, follow, game, h),
+          ),
+        h.div
+          .attr('data-detail-keep', '')
+          .class(
+            css({
+              display: 'flex',
+              flexShrink: '0',
+              gap: '2',
+              borderTopWidth: '1px',
+              borderTopStyle: 'solid',
+              borderColor: 'hairline',
+              padding: '3',
+            }),
+          )
+          .children(
+            button(
+              h,
+              {
+                onClick: Message.ResearchChanged({
+                  message:
+                    queued > 0
+                      ? ResearchMessage.StudyPrioritized({ id: entry.id })
+                      : ResearchMessage.Bought({ id: entry.id }),
+                }),
+                isDisabled:
+                  full || !(state === 'buy' || queueable || (state === 'saving' && queued > 0)),
+                size: 'lg',
+                variant: full
+                  ? 'outline'
+                  : state === 'buy' || queueable || queued > 0
+                    ? 'default'
+                    : 'outline',
+                className: cx(
+                  FIGURE,
+                  css({
+                    minWidth: '0',
+                    flex: '1 1 0%',
+                  }),
+                ),
+              },
+              [
+                state === 'owned'
+                  ? icon(
+                      h,
+                      Check,
+                      css({
+                        width: '4',
+                        height: '4',
+                        color: 'ok',
+                      }),
+                    )
+                  : undefined,
+                label,
+              ],
+            ),
+            queued >= 0
+              ? button(
+                  h,
+                  {
+                    onClick: Message.ResearchChanged({
+                      message: ResearchMessage.StudyCancelled({ id: entry.id }),
+                    }),
+                    size: 'lg',
+                    variant: 'outline',
+                  },
+                  [t.research.cancel],
+                )
+              : undefined,
+          ),
+      )
+  )
 }
-
-const DECK_POOLS = 4
 
 const poolCell = (
   game: Game,
@@ -3063,7 +3144,7 @@ const poolCell = (
   const share = cap > 0 ? Math.min(1, held / cap) : 0
   return h.div
     .key(pool)
-    .attr('data-deck-pool', pool)
+    .attr('data-pool', pool)
     .attr('title', `${insightName(t, pool)} ${t.research.outOf(compact(held), compact(cap))}`)
     .class(
       cx(
@@ -3074,35 +3155,17 @@ const poolCell = (
           gap: '1.5',
           borderRadius: 'md',
           paddingInline: '1.5',
-          paddingTop: '0.5',
-          paddingBottom: '1.5',
+          paddingTop: '1',
+          paddingBottom: '2',
         }),
-        blocked &&
-          css({
-            backgroundColor: 'warnSoft',
-            boxShadow: 'warnLineStrong',
-          }),
+        blocked && css({ backgroundColor: 'warnSoft', boxShadow: 'warnLineStrong' }),
       ),
     )
     .children(
       h.span
-        .class(
-          css({
-            display: 'inline-flex',
-          }),
-        )
+        .class(css({ display: 'inline-flex' }))
         .style({ color: poolColor(pool) })
-        .children(
-          icon(
-            h,
-            POOL_ICONS[pool],
-            css({
-              width: '3',
-              height: '3',
-              flexShrink: '0',
-            }),
-          ),
-        ),
+        .children(icon(h, POOL_ICONS[pool], css({ width: '3.5', height: '3.5', flexShrink: '0' }))),
       h.span
         .class(
           css({
@@ -3111,7 +3174,7 @@ const poolCell = (
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap',
-            fontSize: 'type.10-5',
+            fontSize: 'type.11-5',
             color: 'mutedForeground',
           }),
         )
@@ -3120,14 +3183,8 @@ const poolCell = (
         .class(
           cx(
             FIGURE,
-            css({
-              fontSize: 'type.11',
-            }),
-            blocked &&
-              css({
-                fontWeight: 'semibold',
-                color: 'danger',
-              }),
+            css({ fontSize: 'type.11-5' }),
+            blocked && css({ fontWeight: 'semibold', color: 'danger' }),
           ),
         )
         .children(compact(held)),
@@ -3137,7 +3194,7 @@ const poolCell = (
             position: 'absolute',
             insetInline: '1.5',
             bottom: '1',
-            height: '3px',
+            height: '2px',
             overflow: 'hidden',
             borderRadius: 'full',
             backgroundColor: 'color-mix(in oklab, var(--foreground) 10%, transparent)',
@@ -3147,15 +3204,9 @@ const poolCell = (
           h.span
             .class(
               cx(
-                css({
-                  display: 'block',
-                  height: '100%',
-                  borderRadius: 'full',
-                }),
+                css({ display: 'block', height: '100%', borderRadius: 'full' }),
                 blocked
-                  ? css({
-                      backgroundColor: 'danger',
-                    })
+                  ? css({ backgroundColor: 'danger' })
                   : css({
                       backgroundColor: 'color-mix(in oklab, var(--foreground) 40%, transparent)',
                     }),
@@ -3167,243 +3218,136 @@ const poolCell = (
     )
 }
 
-const pinnedChip = (game: Game, pool: InsightPool, need: number, h: H<Message>): Content => {
-  const t = copy(h)
-  const held = game.pools[pool]
-  const blocked = held < need
-  const heldLabel = compact(held)
-  const needLabel = compact(need)
-  const figure = blocked ? `${heldLabel}/${needLabel}` : heldLabel
-  return h.span
-    .attr('data-deck-pin', pool)
-    .attr('title', `${insightName(t, pool)} ${t.research.outOf(heldLabel, needLabel)}`)
-    .attr('aria-label', `${insightName(t, pool)} ${t.research.outOf(heldLabel, needLabel)}`)
-    .class(
-      cx(
-        FIGURE,
-        css({
-          display: 'inline-flex',
-          flexShrink: '0',
-          alignItems: 'center',
-          gap: '1.5',
-          borderRadius: 'md',
-          paddingBlock: '0.5',
-          paddingRight: '1.5',
-          paddingLeft: '1',
-          fontSize: 'type.12-5',
-          whiteSpace: 'nowrap',
-        }),
-        blocked &&
-          css({
-            backgroundColor: 'warnSoft',
-          }),
-      ),
-    )
-    .children(
-      h.span
-        .class(
-          css({
-            display: 'inline-flex',
-          }),
-        )
-        .style({ color: poolColor(pool) })
-        .children(
-          icon(
-            h,
-            POOL_ICONS[pool],
-            css({
-              width: '3',
-              height: '3',
-              flexShrink: '0',
-            }),
-          ),
-        ),
-      h.span
-        .class(
-          css({
-            fontSize: 'type.11',
-            color: 'mutedForeground',
-          }),
-        )
-        .children(t.catalog.pools[pool].label),
-      h.span
-        .class(
-          blocked
-            ? css({
-                fontWeight: 'semibold',
-                color: 'danger',
-              })
-            : '',
-        )
-        .children(figure),
-    )
-}
-
-const poolDeck = (model: Model, h: H<Message>): Content => {
-  const t = copy(h)
-
-  const game = model.board.game
-  const ledger = ledgerOf(model)
-  const open = model.board.research.poolsOpen
+/* The pool the running Study waits on, and whether the Study is short of it. */
+const shortPool = (game: Game) => {
   const running = currentStudy(game.studies)
   const limit = running ? limitingPool(game) : null
   const need =
     running && limit
       ? (recipeOf(running.id, game.discounts).find(([pool]) => pool === limit)?.[1] ?? 0)
       : 0
-  const rest = POOL_ORDER.filter((pool) => pool !== limit && game.pools[pool] >= 1)
-    .toSorted((a, b) => ledger.insight[b] - ledger.insight[a])
-    .slice(0, limit ? DECK_POOLS : DECK_POOLS + 1)
-  return h.div
-    .key('deck')
+  return { limit, blocked: limit !== null && need > game.pools[limit] }
+}
+
+/* The button that shows the Insight pools. A dot marks it while the running Study is short of a
+   pool. */
+const poolsButton = (model: Model, h: H<Message>): Content => {
+  const t = copy(h)
+  const open = model.board.research.poolsOpen
+  const { blocked } = shortPool(model.board.game)
+  return h.button
+    .key('pools-toggle')
+    .attr('type', 'button')
+    .attr('data-pools-toggle', '')
+    .attr('aria-expanded', open ? 'true' : 'false')
+    .attr('title', t.research.pools)
+    .on('click', () => Message.ResearchChanged({ message: ResearchMessage.PoolsToggled() }))
     .class(
-      css({
-        pointerEvents: 'auto',
-        position: 'absolute',
-        bottom: '4',
-        left: '4',
-        zIndex: '20',
-        display: 'flex',
-        maxWidth: 'calc(100%-2rem)',
-        flexDirection: 'column',
-        alignItems: 'flex-start',
-        _compact: {
-          display: 'none',
-        },
-      }),
+      cx(
+        css({
+          position: 'relative',
+          display: 'inline-flex',
+          flexShrink: '0',
+          cursor: 'pointer',
+          alignItems: 'center',
+          gap: '1.5',
+          borderRadius: 'md',
+          paddingInline: '2',
+          paddingBlock: '1',
+          fontSize: 'type.12',
+          color: 'mutedForeground',
+          _hover: {
+            backgroundColor: 'color-mix(in oklab, var(--foreground) 5%, transparent)',
+            color: 'foreground',
+          },
+          _compact: { display: 'none' },
+        }),
+        open && css({ backgroundColor: 'well', boxShadow: 'well', color: 'foreground' }),
+        'press',
+      ),
     )
     .children(
-      h.div
-        .class(
-          cx(
-            PANEL,
-            css({
-              display: 'flex',
-              flexDirection: 'column',
-              padding: '2',
-            }),
-          ),
-        )
-        .children(
-          h.div
-            .key('deck-pools')
-            .attr('role', 'group')
-            .attr('aria-label', t.research.pools)
-            .attr('aria-hidden', open ? 'false' : 'true')
-            .attr('inert', open ? undefined : '')
-            .attr('data-open', open ? 'true' : 'false')
-            .class('deck-pools')
-            .children(
-              h.div.class('deck-pools-clip').children(
-                h.div
-                  .class(
-                    css({
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                      columnGap: '1.5',
-                      rowGap: '0.5',
-                      paddingBottom: '2',
-                    }),
-                  )
-                  .children(
-                    ...POOL_ORDER.map((pool) =>
-                      poolCell(game, ledger, pool, pool === limit && need > game.pools[pool], h),
-                    ),
-                  ),
-              ),
-            ),
-          h.div
+      icon(h, Coins, css({ width: '3.5', height: '3.5' })),
+      t.hud.pools,
+      blocked
+        ? h.span
+            .attr('data-pools-short', '')
             .class(
               css({
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                columnGap: '3',
-                rowGap: '1',
+                position: 'absolute',
+                top: '0.5',
+                right: '0.5',
+                width: '1.5',
+                height: '1.5',
+                borderRadius: 'full',
+                backgroundColor: 'danger',
               }),
             )
-            .children(
-              limit ? pinnedChip(game, limit, need, h) : undefined,
-              ...rest.map((pool) =>
-                insightChip(
-                  h,
-                  pool,
-                  compact(game.pools[pool]),
-                  false,
-                  'plain',
-                  insightName(t, pool),
-                ),
-              ),
-              h.button
-                .attr('type', 'button')
-                .attr('data-deck-toggle', '')
-                .attr('title', open ? t.research.hidePools : t.research.showPools)
-                .attr('aria-expanded', open ? 'true' : 'false')
-                .on('click', () =>
-                  Message.ResearchChanged({ message: ResearchMessage.PoolsToggled() }),
-                )
-                .class(
-                  cx(
-                    css({
-                      display: 'flex',
-                      flexShrink: '0',
-                      alignItems: 'center',
-                      gap: '1',
-                      borderRadius: 'md',
-                      backgroundColor: 'nested',
-                      paddingInline: '2',
-                      paddingBlock: '1',
-                      fontSize: 'type.11-5',
-                      boxShadow: 'line',
-                      _hover: {
-                        backgroundColor: 'well',
-                      },
-                    }),
-                    'press',
-                  ),
-                )
-                .children(
-                  h.span
-                    .class(
-                      css({
-                        display: 'grid',
-                        justifyItems: 'center',
-                      }),
-                    )
-                    .children(
-                      h.span
-                        .class(
-                          css({
-                            gridColumnStart: '1',
-                            gridRowStart: '1',
-                          }),
-                        )
-                        .children(
-                          open ? t.research.fewerPools : t.research.allPools(POOL_ORDER.length),
-                        ),
-                      h.span
-                        .attr('aria-hidden', 'true')
-                        .class(
-                          css({
-                            visibility: 'hidden',
-                            gridColumnStart: '1',
-                            gridRowStart: '1',
-                          }),
-                        )
-                        .children(t.research.allPools(POOL_ORDER.length)),
-                    ),
-                  icon(
-                    h,
-                    open ? ChevronUp : ChevronDown,
-                    css({
-                      width: '3',
-                      height: '3',
-                      color: 'mutedForeground',
-                    }),
-                  ),
-                ),
-            ),
-        ),
+            .children()
+        : undefined,
+    )
+}
+
+/* A press outside the pools popup closes it. The Pools button toggles it on its own. */
+const PoolsDismiss = Mount.makeStream('PoolsDismiss', {}, (element: HTMLElement) =>
+  Stream.callback<Message>((queue) =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const down = (event: PointerEvent) => {
+          const target = event.target
+          if (!(target instanceof Node) || element.contains(target)) return
+          if (target instanceof Element && target.closest('[data-pools-toggle]')) return
+          Queue.offerUnsafe(
+            queue,
+            Message.ResearchChanged({ message: ResearchMessage.PoolsToggled() }),
+          )
+        }
+        yield* Effect.acquireRelease(
+          Effect.sync(() => document.addEventListener('pointerdown', down, true)),
+          () => Effect.sync(() => document.removeEventListener('pointerdown', down, true)),
+        )
+        return yield* Effect.never
+      }),
+    ),
+  ),
+)
+
+/* The Insight pools the player holds, in a popover beside the left column, clear of the tracks. The pool the
+   running Study waits on is marked, held or not. */
+const poolList = (model: Model, h: H<Message>): Content => {
+  const game = model.board.game
+  const ledger = ledgerOf(model)
+  const { limit, blocked } = shortPool(game)
+  return h.div
+    .key('pools')
+    .onMount(PoolsDismiss({}))
+    .attr('role', 'group')
+    .attr('aria-label', copy(h).research.pools)
+    .attr('data-exit', 'gesture')
+    .style({ '--transform-origin': 'top left' })
+    .class(
+      cx(
+        FLOAT,
+        css({
+          position: 'absolute',
+          top: '3',
+          left: 'calc(100% + 0.5rem)',
+          width: '72',
+          zIndex: '30',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+          columnGap: '1',
+          rowGap: '0.5',
+          padding: '2',
+          _compact: { display: 'none' },
+        }),
+        'enter-pop',
+      ),
+    )
+    .children(
+      ...POOL_ORDER.filter((pool) => pool === limit || game.pools[pool] >= 1).map((pool) =>
+        poolCell(game, ledger, pool, pool === limit && blocked, h),
+      ),
     )
 }
 
@@ -3418,11 +3362,12 @@ export const researchPanel = (
   const track = model.board.research.track ?? focus.track
   const found = foundIn(t, model.board.research.query)
   const unsampled = unsampledOf(ledgerOf(model))
+  const open = model.board.research.sheetOpen
   return h.div
     .key('research')
     .attr('data-research-panel', '')
     .attr('data-exit', 'gesture')
-    .style({ '--sheet-w': `${model.board.research.sheetWidth}px` })
+    .style({ '--sheet-w': open ? `${model.board.research.sheetWidth}px` : '0px' })
     .class(
       cx(
         css({
@@ -3445,6 +3390,9 @@ export const researchPanel = (
             left: '0',
             right: 'var(--sheet-w)',
             display: 'flex',
+            transition: 'right 320ms var(--ease-drawer)',
+            '[data-research-panel]:has([data-resizing]) &': { transition: 'none' },
+            '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
             _compact: {
               right: '0',
               flexDirection: 'column',
@@ -3456,10 +3404,12 @@ export const researchPanel = (
             .key('side')
             .class(
               css({
+                position: 'relative',
                 display: 'flex',
-                width: '52',
+                width: '72',
                 flexShrink: '0',
                 flexDirection: 'column',
+                backgroundColor: 'card',
                 borderRightWidth: '1px',
                 borderRightStyle: 'solid',
                 borderColor: 'hairline',
@@ -3486,16 +3436,29 @@ export const researchPanel = (
                   }),
                 )
                 .children(
-                  h.span
+                  h.div
                     .class(
                       css({
+                        display: 'flex',
                         flexShrink: '0',
-                        fontSize: 'type.17',
-                        fontWeight: 'semibold',
-                        letterSpacing: 'tight',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '2',
                       }),
                     )
-                    .children(t.research.research),
+                    .children(
+                      h.span
+                        .class(
+                          css({
+                            flexShrink: '0',
+                            fontSize: 'type.17',
+                            fontWeight: 'semibold',
+                            letterSpacing: 'tight',
+                          }),
+                        )
+                        .children(t.research.research),
+                      poolsButton(model, h),
+                    ),
                   searchBox(model, focus, found, h),
                   unsampled.share >= 0.01
                     ? h.span
@@ -3517,6 +3480,8 @@ export const researchPanel = (
                     : undefined,
                 ),
               trackList(model, focus, track, found, h),
+              isPhone() ? undefined : queuePanel(model, open ? focus.id : null, h),
+              model.board.research.poolsOpen ? poolList(model, h) : undefined,
             ),
           h.div
             .class(
@@ -3532,19 +3497,18 @@ export const researchPanel = (
                 .key('scroll')
                 .attr('data-research-scroll', '')
                 .class(
-                  cx(
-                    css({
-                      position: 'absolute',
-                      inset: '0',
-                      cursor: 'grab',
-                      _compact: {
-                        borderTopWidth: '1px',
-                        borderTopStyle: 'solid',
-                        borderColor: 'hairline',
-                      },
-                    }),
-                    SCROLL,
-                  ),
+                  css({
+                    position: 'absolute',
+                    inset: '0',
+                    cursor: 'grab',
+                    overflow: 'auto',
+                    scrollbarWidth: 'thin',
+                    _compact: {
+                      borderTopWidth: '1px',
+                      borderTopStyle: 'solid',
+                      borderColor: 'hairline',
+                    },
+                  }),
                 )
                 .children(
                   h.div
@@ -3552,7 +3516,6 @@ export const researchPanel = (
                       css({
                         width: 'max-content',
                         minWidth: '100%',
-                        paddingBottom: '40',
                         _compact: {
                           paddingBottom: '68vh',
                         },
@@ -3560,9 +3523,8 @@ export const researchPanel = (
                     )
                     .children(...tree(model, focus, track, found, h)),
                 ),
-              poolDeck(model, h),
             ),
         ),
-      detail(model, focus, h),
+      open ? detail(model, focus, h) : undefined,
     )
 }
