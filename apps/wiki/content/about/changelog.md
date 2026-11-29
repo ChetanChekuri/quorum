@@ -27,6 +27,27 @@ Quorum has no versions. It changes all the time, and this page lists the latest 
 - Let each Service carve out kinds onto its own Stack ([dee2be9](https://github.com/elianiva/quorum/commit/dee2be9c10d97c9e7e9c4661857c5665366ed61f))
 - Give each Service its own Stack in the design ([bc75e3a](https://github.com/elianiva/quorum/commit/bc75e3af1148f66ff1d07aa5f3dabfd58554623d))
 
+## Thursday, 26 November 2026
+
+### Changed
+
+- Define Link rules in the Component catalog ([08d6b1d](https://github.com/elianiva/quorum/commit/08d6b1ddc3d154dcd37c5f1e3cf87fcb34964598))
+- Make team morale recoverable with per-team offsites ([19e086a](https://github.com/elianiva/quorum/commit/19e086a55fc433e91705894013977259b436eaa4))
+- Ring the port that a cross-zone link arrives on ([39df836](https://github.com/elianiva/quorum/commit/39df83641948c3e2ee289966a0f54c07d4579070))
+- Fold each Service in the Services card behind a summary row ([191ee70](https://github.com/elianiva/quorum/commit/191ee707380581fe4523fa7fc8a5b345d479ff5d))
+- Let a Seat rename a team in a live Room ([1974f98](https://github.com/elianiva/quorum/commit/1974f98460e48aed30b304ec6942e8ed3a79d663))
+- Let the player choose which language to hire ([c2d5e3e](https://github.com/elianiva/quorum/commit/c2d5e3e386f7bf37c71c3ddcac0c5e3e204f5d00))
+- Make Workers consumer pools and move their Stack in two steps ([c6c0361](https://github.com/elianiva/quorum/commit/c6c0361d688a67579fe552151eabd08277b6c43c))
+- Let the Parts section and sandbox controls close after they open ([e18d6a8](https://github.com/elianiva/quorum/commit/e18d6a829cf9008bc4c5679f8847767b2b6304fd))
+- Lay out the DORA metrics card as a two-by-two grid ([0dd5851](https://github.com/elianiva/quorum/commit/0dd58516c184b4f7787b25f6ade311627451fe41))
+- Add sixteen engineer names and sign-offs ([264cee3](https://github.com/elianiva/quorum/commit/264cee3d089f99a07208ab80543fcb76915f0b14))
+- Close the Inbox when the inspector opens and keep each Company's state separate ([f2c4a0a](https://github.com/elianiva/quorum/commit/f2c4a0a699e6853105956d930d5cfadce4e70074))
+- Label the database volume slot IOPS instead of Disk ([521c4c6](https://github.com/elianiva/quorum/commit/521c4c63214a6bece897c71832115fcc1918c42c))
+- Move every stylesheet rule into Panda ([0f910a1](https://github.com/elianiva/quorum/commit/0f910a19d8078482fa0b2362b0d4ca5c11c96cfa))
+- Align settings rows with the menu lines ([29acacd](https://github.com/elianiva/quorum/commit/29acacd17cbc024ae9ff937846478f242f66c08c))
+- Name current real products in the component catalog ([6172ff8](https://github.com/elianiva/quorum/commit/6172ff8262ad49db7a6562e9bc03a0c0136f5dda))
+- Add the changelog entry for 2026-11-25 (#70) ([f06cf4a](https://github.com/elianiva/quorum/commit/f06cf4a2dbaeedea4ecff24c8ebeb189509be070))
+
 ## Wednesday, 25 November 2026
 
 ### Changed
@@ -107,15 +128,3 @@ Quorum has no versions. It changes all the time, and this page lists the latest 
 - Unlock Load Balancer policies in the Solver once lb-algorithms is researched ([c8fb223](https://github.com/elianiva/quorum/commit/c8fb223743eaa2d84d974b0de5e4c7179ee5f5d3))
 - Make Database disk I/O scale with load and let retention shrink the hot set ([befdc2c](https://github.com/elianiva/quorum/commit/befdc2c14d4727955a9646ea1cdcbaceb486a4af))
 - Make server memory, GC tuning, shedding and leaks scale with load ([500bc2e](https://github.com/elianiva/quorum/commit/500bc2e2664bdf2e993c942e43a8fb2fbab979bb))
-
-## Friday, 20 November 2026
-
-### Changed
-
-- Replace implicit phases with explicit state machines ([dd5f688](https://github.com/elianiva/quorum/commit/dd5f6882738c29d1b2a104400ac11e6423a5f519))
-- Record the ADRs as current decisions and renumber the duplicates ([3aba303](https://github.com/elianiva/quorum/commit/3aba30308515fcb12da4ab32cd7ff52a19d52727))
-- Remove the reference example, the art generator, and unused code, dependencies and exports ([42070c3](https://github.com/elianiva/quorum/commit/42070c367298adc112523a7812518170f407ad8d))
-- Let idle teams boost the running Study ([f5c92f2](https://github.com/elianiva/quorum/commit/f5c92f21e2496eea2aaae0a44bd5ca21b18e0bee))
-- Show what the Autoscaler is doing and what it does next ([1c4b845](https://github.com/elianiva/quorum/commit/1c4b84588a4e39b433c0f31adec4bf20e380d3b2))
-- Show which Link runs past its timeout on the Dashboard ([430a166](https://github.com/elianiva/quorum/commit/430a166238b2154a80468330eda4de8639ef18b7))
-- Replace the running build when a deploy lands ([fe8640f](https://github.com/elianiva/quorum/commit/fe8640fbd90cd0f747e1dc108788af94b1ec9397))
