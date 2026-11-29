@@ -14,6 +14,12 @@ vi.mock('../game/storage.ts', async (original) => ({
   readStored: (key: string) => saved.get(key) ?? null,
 }))
 
+const played: Array<string> = []
+vi.mock('../game/sound.ts', async (original) => ({
+  ...(await original<typeof import('../game/sound.ts')>()),
+  play: (sound: string) => void played.push(sound),
+}))
+
 const testLayers = Layer.mergeAll(
   TestClock.layer(),
   Router.memory({ routes: AppRoute, url: '/' }),
@@ -26,6 +32,7 @@ it('boots into the title and founds a company through the wizard', async () => {
         const play = yield* HtmlPlay.make(App, { route: AppRoute.Title() })
 
         yield* play.click(HtmlLocator.role('button', { name: 'Clock in' }))
+        expect(played).toEqual(['clockin'])
         yield* TestClock.adjust('900 millis')
         yield* play.expect(Locator.text('Start a company')).toExist()
 

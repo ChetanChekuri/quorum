@@ -1,6 +1,9 @@
 import { Command, Component, Head, Router, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
-import { Effect, Schema } from 'effect'
+import { Effect, Option, Schema } from 'effect'
+import { parsePrefs } from '../game/prefs-schema.ts'
+import { play, setMuted, setVolume } from '../game/sound.ts'
+import { PREFS_KEY, readStored } from '../game/storage.ts'
 import { Locale } from '../i18n/index.ts'
 import { AppRoute } from './routes.ts'
 import { Boot } from './boot.ts'
@@ -34,6 +37,21 @@ export const RevealTitle = Command.make('RevealTitle', {}, () =>
   Effect.sleep('900 millis').pipe(Effect.as(AppMessage.TitleRevealed())),
 )
 
+/* The title page applies the saved sound settings, but it has not loaded yet,
+   so the clock-in reads them itself. */
+const PlayClockIn = Command.make('PlayClockIn', {}, () =>
+  Effect.sync(() => {
+    const stored = readStored(PREFS_KEY)
+    const prefs = stored === null ? Option.none() : parsePrefs(stored)
+    if (Option.isSome(prefs)) {
+      setMuted(prefs.value.muted)
+      setVolume(prefs.value.volume)
+    }
+    play('clockin')
+    return Component.noop
+  }),
+)
+
 const AppModel = Schema.Struct({
   route: AppRoute,
   boot: Boot,
@@ -59,7 +77,10 @@ const App = Html.component({
 
     ClockedIn: ($) => {
       if ($.model.boot._tag !== 'Shut') return $.model
-      return $.set({ ...$.model, boot: { _tag: 'Clocking' } }).run(RevealTitle.make())
+      return $.set({ ...$.model, boot: { _tag: 'Clocking' } }).run(
+        PlayClockIn.make(),
+        RevealTitle.make(),
+      )
     },
 
     TitleRevealed: ($) => $.evolve({ boot: { _tag: 'Ready' } }),
