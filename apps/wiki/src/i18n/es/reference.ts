@@ -30,6 +30,7 @@ export const reference: Messages['reference'] = {
     startingOut: 'Cómo empieza',
     everyVenture: 'Todos los Emprendimientos',
     whatItUnlocks: 'Qué desbloquea',
+    whenToTake: 'Cuándo tomarla',
     prerequisites: 'Requisitos previos',
     incidentsItPrevents: 'Incidentes que evita',
     readingACost: 'Cómo leer un coste',

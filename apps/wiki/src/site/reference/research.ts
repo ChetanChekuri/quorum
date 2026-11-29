@@ -119,13 +119,14 @@ const entity = <Msg>(l: Lang, entry: ResearchDef): Page<Msg> => {
     headings: [
       ...found.headings,
       ...headingsFor([
+        entry.advice === undefined ? null : l.title('whenToTake'),
         unlocks.length ? l.title('whatItUnlocks') : null,
         l.title('prerequisites'),
         prevents.length ? l.title('incidentsItPrevents') : null,
         BY_RESEARCH[entry.id]?.length ? l.title('engineeringTerms') : null,
       ]),
     ],
-    text: `${entry.blurb} ${found.text}`,
+    text: `${entry.blurb} ${entry.advice ?? ''} ${found.text}`,
     aside: (h) =>
       factsBox(
         l,
@@ -152,6 +153,9 @@ const entity = <Msg>(l: Lang, entry: ResearchDef): Page<Msg> => {
         ...(found.prose === null
           ? []
           : [prose(h, l.locale, found.prose.document, found.prose.anchors ?? undefined)]),
+        entry.advice === undefined
+          ? h.span.children()
+          : section(l.title('whenToTake'), [paragraph(entry.advice, h)], h),
         unlocks.length
           ? section(
               l.title('whatItUnlocks'),

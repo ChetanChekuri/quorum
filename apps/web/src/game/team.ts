@@ -58,6 +58,7 @@ export const TeamOutMessage = UiSchema.TaggedEnum({
   CreateTeam: {},
   RemoveTeam: { teamId: Schema.String },
   Assign: { engineerId: Schema.String, teamId: Schema.String },
+  PlaceWork: { id: Schema.Finite, index: Schema.Finite },
   SetPolicy: { teamId: Schema.String, policy: PolicyId },
   SetKind: { teamId: Schema.String, kind: TeamKind },
   SetResearchTeam: { teamId: Schema.NullOr(Schema.String) },
@@ -76,6 +77,9 @@ export const TeamOutMessage = UiSchema.TaggedEnum({
 })
 export type TeamOutMessage = typeof TeamOutMessage.Type
 
+/** The id of the droppable Up next column on the board. */
+export const QUEUE = 'queue'
+
 export const initTeam = (): Team => ({
   drag: Drag.init(),
   service: { name: '', kinds: [], target: '', buildIn: null, runtime: null, framework: 'none' },
@@ -91,13 +95,25 @@ const dragged = (team: Team, message: Drag.Message): TeamReturn => {
   const drop = next.outMessage
   return {
     model: { ...team, drag: next.model },
-    ...(drop?._tag === 'Reordered' && drop.fromContainerId !== drop.toContainerId
-      ? {
-          outMessage: TeamOutMessage.Assign({
-            engineerId: drop.itemId,
-            teamId: drop.toContainerId,
-          }),
-        }
+    ...(drop?._tag === 'Reordered'
+      ? drop.toContainerId === QUEUE
+        ? drop.fromContainerId === QUEUE
+          ? {
+              outMessage: TeamOutMessage.PlaceWork({
+                id: Number(drop.itemId),
+                // The pointer index counts the dragged card itself.
+                index: drop.toIndex > drop.fromIndex ? drop.toIndex - 1 : drop.toIndex,
+              }),
+            }
+          : {}
+        : drop.fromContainerId !== drop.toContainerId && drop.fromContainerId !== QUEUE
+          ? {
+              outMessage: TeamOutMessage.Assign({
+                engineerId: drop.itemId,
+                teamId: drop.toContainerId,
+              }),
+            }
+          : {}
       : {}),
   }
 }

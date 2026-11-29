@@ -169,7 +169,7 @@ import { ledgerOf, type Model, type ServiceDraft } from '../../game/model.ts'
 import { identityOf } from '../../game/mail.ts'
 import { glowing, shown } from '../../game/reveal.ts'
 import { copy, localized, nodeTitle, type Messages } from '../../i18n/messages.ts'
-import { TeamMessage } from '../../game/team.ts'
+import { QUEUE, TeamMessage } from '../../game/team.ts'
 import { badge } from '../ui/badge.ts'
 import { buttonClass, type ButtonSize, type ButtonVariant } from '../ui/button-styles.ts'
 import { icon } from '../ui/icon.ts'
@@ -555,6 +555,8 @@ const attachDrag = (host: HTMLElement, offer: (message: DragMessage) => void): (
   }
   const down = (event: PointerEvent) => {
     if (event.button !== DRAG_BUTTON_LEFT) return
+    if (event.target instanceof Element && event.target.closest('button, select, input') !== null)
+      return
     const handle = handleOf(event.target)
     if (handle === null) return
     const itemId = handle.dataset['sortableId']
@@ -631,7 +633,7 @@ const attachDrag = (host: HTMLElement, offer: (message: DragMessage) => void): (
     }
     if (event.key !== ' ' && event.key !== 'Enter') return
     const handle = handleOf(event.target)
-    if (handle === null) return
+    if (handle === null || handle !== event.target) return
     const itemId = handle.dataset['sortableId']
     if (itemId === undefined) return
     const containerId = containerOf(handle)
@@ -4675,6 +4677,7 @@ const backlogCard = (
   item: WorkItem,
   index: number,
   team: Team | undefined,
+  drag: DragModel,
   h: H<Message>,
 ): Content => {
   const t = copy(h)
@@ -4682,7 +4685,7 @@ const backlogCard = (
   const share = clamp(item.spent / item.cost)
   const late = overdueBy(game, item) > 0
   const waiting = waitChip(item, h)
-  return card(
+  const body = card(
     `item-${item.id}`,
     codeOf(item.kind, item.ref),
     workItemName(t, item),
@@ -4729,6 +4732,34 @@ const backlogCard = (
     late,
     h,
   )
+  return team
+    ? body
+    : h.div
+        .key(`sort-${item.id}`)
+        .attr('data-draggable-id', String(item.id))
+        .attr('data-sortable-id', String(item.id))
+        .attr('role', 'option')
+        .attr('aria-roledescription', 'draggable')
+        .attr('tabindex', '0')
+        .attr('aria-label', t.team.moveFrom(workItemName(t, item), t.team.upNext))
+        .style({ touchAction: 'none', userSelect: 'none', webkitUserSelect: 'none' })
+        .class(
+          cx(
+            css({
+              cursor: 'grab',
+              borderRadius: 'lg',
+              _focusVisible: {
+                outlineWidth: '2px',
+                outlineStyle: 'solid',
+                outlineColor: 'primary',
+              },
+              _active: { cursor: 'grabbing' },
+            }),
+            Option.exists(dragItemId(drag), (id) => id === String(item.id)) &&
+              css({ opacity: 0.45 }),
+          ),
+        )
+        .children(body)
 }
 
 const idleCard = (game: Game, team: Team, h: H<Message>): Content => {
@@ -4779,20 +4810,29 @@ const column = (
   top: Child,
   cards: ReadonlyArray<Child>,
   h: H<Message>,
+  droppable?: Readonly<{ id: string; active: boolean }>,
 ): Content =>
   h.div
     .key(key)
+    .attr('data-droppable-id', droppable?.id)
     .class(
-      css({
-        display: 'flex',
-        minHeight: '260px',
-        minWidth: '0',
-        flexDirection: 'column',
-        gap: '1.5',
-        borderRadius: 'xl',
-        backgroundColor: 'color-mix(in oklab, var(--foreground) 2.8000000000000003%, transparent)',
-        padding: '1.5',
-      }),
+      css(
+        {
+          display: 'flex',
+          minHeight: '260px',
+          minWidth: '0',
+          flexDirection: 'column',
+          gap: '1.5',
+          borderRadius: 'xl',
+          backgroundColor:
+            'color-mix(in oklab, var(--foreground) 2.8000000000000003%, transparent)',
+          padding: '1.5',
+          transitionProperty: 'box-shadow',
+          transitionDuration: 'fast',
+          transitionTimingFunction: 'out',
+        },
+        droppable?.active === true && { boxShadow: 'selectedHalo' },
+      ),
     )
     .children(
       h.div
@@ -4973,8 +5013,10 @@ const deployPill = (game: Game, h: H<Message>): Content => {
 
 const LIVE_SHOWN = 4
 
-const board = (game: Game, h: H<Message>): Content => {
+const board = (model: Model, h: H<Message>): Content => {
   const t = copy(h)
+  const game = model.board.game
+  const drag = model.board.team.drag
 
   const assigned = assignments(game)
   const building = new Set([...assigned.values()].map((item) => item.id))
@@ -4992,6 +5034,7 @@ const board = (game: Game, h: H<Message>): Content => {
         },
       }),
     )
+    .onMount(TeamDrag({}))
     .children(
       column(
         'queued',
@@ -4999,8 +5042,16 @@ const board = (game: Game, h: H<Message>): Content => {
         t.team.upNext,
         queue.length,
         undefined,
-        queue.map((item) => backlogCard(game, item, game.backlog.indexOf(item), undefined, h)),
+        queue.map((item) =>
+          backlogCard(game, item, game.backlog.indexOf(item), undefined, drag, h),
+        ),
         h,
+        {
+          id: QUEUE,
+          active:
+            dragIsActive(drag) &&
+            Option.exists(dragDropTarget(drag), (target) => target.containerId === QUEUE),
+        },
       ),
       column(
         'building',
@@ -5011,7 +5062,7 @@ const board = (game: Game, h: H<Message>): Content => {
         builders.map((team) => {
           const item = assigned.get(team.id)
           return item
-            ? backlogCard(game, item, game.backlog.indexOf(item), team, h)
+            ? backlogCard(game, item, game.backlog.indexOf(item), team, drag, h)
             : idleCard(game, team, h)
         }),
         h,
@@ -5089,6 +5140,36 @@ const board = (game: Game, h: H<Message>): Content => {
         ],
         h,
       ),
+      Option.match(dragGhostStyle(drag), {
+        onNone: () => undefined,
+        onSome: (style) =>
+          Option.match(
+            Option.flatMap(dragItemId(drag), (id) =>
+              Option.fromNullishOr(game.backlog.find((item) => String(item.id) === id)),
+            ),
+            {
+              onNone: () => undefined,
+              onSome: (item) =>
+                h.div
+                  .style(style)
+                  .class(
+                    cx(
+                      PANEL,
+                      css({
+                        pointerEvents: 'none',
+                        zIndex: '50',
+                        paddingInline: '4',
+                        paddingBlock: '3',
+                        fontSize: 'type.14',
+                        lineHeight: 'fine',
+                        fontWeight: 'medium',
+                      }),
+                    ),
+                  )
+                  .children(workItemName(t, item)),
+            },
+          ),
+      }),
     )
 }
 
@@ -5826,7 +5907,7 @@ const work = (model: Model, h: H<Message>): Content => {
           ),
         h,
       ),
-      board(game, h),
+      board(model, h),
       heading(
         t.team.features,
         h.span

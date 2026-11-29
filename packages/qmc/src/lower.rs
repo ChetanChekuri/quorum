@@ -150,6 +150,8 @@ pub struct Research {
     pub era: Spanned<Name>,
     pub requires: Vec<Name>,
     pub blurb: Spanned<Value>,
+    /// When to take this research, shown beside its detail.
+    pub advice: Option<Spanned<Value>>,
     /// The Insight pools a study draws on, with the span of the list.
     pub insight: Option<(Span, Vec<Name>)>,
     pub shape: Option<Shape>,
@@ -962,6 +964,7 @@ impl Lower {
             "era",
             "requires",
             "blurb",
+            "advice",
             "insight",
             "shape",
             "breadth",
@@ -989,6 +992,7 @@ impl Lower {
         let blurb = keys
             .required("blurb", what, &mut self.sink)
             .and_then(|v| self.text(v, "a blurb"));
+        let advice = keys.get("advice").and_then(|v| self.text(v, "advice"));
         let requires = keys
             .get("requires")
             .map_or_else(Vec::new, |v| self.names(v, "requires"));
@@ -1021,6 +1025,7 @@ impl Lower {
             era: era?,
             requires,
             blurb: blurb?,
+            advice,
             insight,
             shape,
             breadth,

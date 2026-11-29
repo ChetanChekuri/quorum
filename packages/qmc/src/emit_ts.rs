@@ -867,6 +867,9 @@ pub fn research(catalog: &Catalog) -> String {
     for r in &catalog.research {
         uses(&r.name.value, &mut used);
         uses(&r.blurb.value, &mut used);
+        if let Some(advice) = &r.advice {
+            uses(&advice.value, &mut used);
+        }
         for (_, v) in r.shape.iter().flat_map(|s| &s.fields) {
             uses(&v.value, &mut used);
         }
@@ -899,7 +902,7 @@ pub fn research(catalog: &Catalog) -> String {
 
     let _ = writeln!(
         w,
-        "export type ResearchDef = Readonly<{{\n  id: ResearchId\n  name: string\n  track: ResearchTrack\n  cost: number\n  era: number\n  requires: ReadonlyArray<ResearchId>\n  blurb: string\n}}>\n"
+        "export type ResearchDef = Readonly<{{\n  id: ResearchId\n  name: string\n  track: ResearchTrack\n  cost: number\n  era: number\n  requires: ReadonlyArray<ResearchId>\n  blurb: string\n  advice?: string\n}}>\n"
     );
     let _ = writeln!(
         w,
@@ -923,6 +926,9 @@ pub fn research(catalog: &Catalog) -> String {
         let _ = writeln!(w, "    era: {era},");
         let _ = writeln!(w, "    requires: [{requires}],");
         let _ = writeln!(w, "    blurb: {},", value(&r.blurb.value));
+        if let Some(advice) = &r.advice {
+            let _ = writeln!(w, "    advice: {},", value(&advice.value));
+        }
         let _ = writeln!(w, "  }},");
     }
     let _ = writeln!(w, "]\n");

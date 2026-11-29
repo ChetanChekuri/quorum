@@ -28,6 +28,7 @@ export const reference = {
     startingOut: 'Starting out',
     everyVenture: 'Every Venture',
     whatItUnlocks: 'What it unlocks',
+    whenToTake: 'When to take it',
     prerequisites: 'Prerequisites',
     incidentsItPrevents: 'Incidents it prevents',
     readingACost: 'Reading a cost',

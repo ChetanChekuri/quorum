@@ -584,6 +584,7 @@ fn values(catalog: &Catalog) -> Vec<&Spanned<Value>> {
     }
     for r in &catalog.research {
         out.extend([&r.name, &r.blurb]);
+        out.extend(r.advice.iter());
         out.extend(r.shape.iter().flat_map(|s| s.fields.iter().map(|(_, v)| v)));
     }
     for incident in &catalog.incidents {

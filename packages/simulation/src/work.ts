@@ -1047,6 +1047,20 @@ export const moveItem = (game: Game, id: number, direction: 1 | -1): Action =>
     return ok({ ...game, backlog })
   })
 
+/** Put a queued item at `index` among the other queued items, which skips the ones a Team is building. */
+export const placeItem = (game: Game, id: number, index: number): Action =>
+  withItem(game, id, (at) => {
+    const item = game.backlog[at]
+    const building = new Set([...assignments(game).values()].map((entry) => entry.id))
+    if (!item || building.has(id)) return ok(game)
+    const rest = game.backlog.filter((entry) => entry.id !== id)
+    const queue = rest.filter((entry) => !building.has(entry.id))
+    const before = queue[Math.max(0, Math.min(index, queue.length))]
+    const to = before ? rest.indexOf(before) : rest.length
+    rest.splice(to, 0, item)
+    return ok({ ...game, backlog: rest })
+  })
+
 export const prioritizeItem = (game: Game, id: number): Action =>
   withItem(game, id, (index) => {
     const item = game.backlog[index]

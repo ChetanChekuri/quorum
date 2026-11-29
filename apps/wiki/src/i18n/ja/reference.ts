@@ -30,6 +30,7 @@ export const reference: Messages['reference'] = {
     startingOut: '始めたばかりのとき',
     everyVenture: 'すべての事業',
     whatItUnlocks: '解放するもの',
+    whenToTake: '取るタイミング',
     prerequisites: '前提条件',
     incidentsItPrevents: '防ぐインシデント',
     readingACost: 'コストの読み方',

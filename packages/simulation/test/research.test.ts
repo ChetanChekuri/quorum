@@ -19,6 +19,10 @@ import { newGame } from '../src/company.ts'
 import { demandOf } from '../src/solve-demand.ts'
 import type { Game } from '../src/state.ts'
 
+test('every Research item says when to take it', () => {
+  expect(researchList.filter((entry) => !entry.advice).map((entry) => entry.id)).toEqual([])
+})
+
 const PACK_FLOOR = 0.02
 const SLOWEST = 2
 const LOOSEST = 3

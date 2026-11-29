@@ -72,7 +72,7 @@ export const catalog = {
   pools: copyOf(POOLS, ['label'], []),
   pricings: copyOf(PRICINGS, ['name', 'blurb'], []),
   regionInfo: copyOf(REGION_INFO, ['name', 'short'], []),
-  research: copyOf(RESEARCH, ['blurb', 'name'], []),
+  research: copyOf(RESEARCH, ['blurb', 'name', 'advice'], []),
   researchTracks: copyOfList(RESEARCH_TRACKS, 'key', ['label'], []),
   runtimes: copyOf(RUNTIMES, ['blurb', 'name'], []),
   shardKeys: copyOf(SHARD_KEYS, ['name'], []),

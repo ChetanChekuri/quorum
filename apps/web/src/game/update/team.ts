@@ -53,6 +53,8 @@ export const teamAction = (model: Model, out: TeamOutMessage): UpdateResult => {
     },
     CreateTeam: () => act(model, 'New team', Work.createTeam(game)),
     RemoveTeam: ({ teamId }) => act(model, 'Removed a team', Work.removeTeam(game, teamId)),
+    PlaceWork: ({ id, index }) =>
+      act(model, 'Reordered the backlog', Work.placeItem(game, id, index)),
     Assign: ({ engineerId, teamId }) =>
       act(model, 'Moved an engineer', Work.assign(game, engineerId, teamId)),
     SetPolicy: ({ teamId, policy }) =>

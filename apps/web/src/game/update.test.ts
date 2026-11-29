@@ -277,6 +277,7 @@ test('the menu button opens a menu over the board that holds the clock, and Esca
   const opened = update(inLab(), Message.PanelOpened({ panel: 'menu' }))
   expect(opened.model.route).toEqual(AppRoute.Company())
   expect(opened.model.board.clock.mode._tag).toBe('PausedByOverlay')
+  expect(tick(opened.model, 5).board.game.time).toBe(opened.model.board.game.time)
   expect(opened.commands).toEqual(
     expect.arrayContaining([
       expect.objectContaining({

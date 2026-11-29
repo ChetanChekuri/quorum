@@ -49,6 +49,7 @@ import {
   resumeItem,
   createTeam,
   featureRefusal,
+  placeItem,
   prioritizeItem,
   queueFeature,
   queueSpike,
@@ -201,6 +202,23 @@ describe('Team assignments', () => {
 
     const after = step(game, 5).game
     expect(after.backlog.find((item) => item.id === second?.id)?.spent ?? 1).toBeGreaterThan(0)
+  })
+
+  test('a dragged item lands among the queued items and never displaces the one a Team builds', () => {
+    let game = founded({ 'head-start': 1 })
+    const open = FEATURE_IDS.filter((id) => featureRefusal(game, id) === null)
+    expect(open.length).toBeGreaterThanOrEqual(3)
+    for (const id of open.slice(0, 3)) game = Result.getOrThrow(queueFeature(game, id))
+    const [building, b, c] = game.backlog.map((item) => item.id)
+    if (building === undefined || b === undefined || c === undefined)
+      throw new Error('expected three items')
+    expect([...assignments(game).values()].map((item) => item.id)).toEqual([building])
+    const order = (next: typeof game) => next.backlog.map((item) => item.id)
+
+    expect(order(Result.getOrThrow(placeItem(game, c, 0)))).toEqual([building, c, b])
+    expect(order(Result.getOrThrow(placeItem(game, b, 1)))).toEqual([building, c, b])
+    expect(order(Result.getOrThrow(placeItem(game, b, 0)))).toEqual(order(game))
+    expect(order(Result.getOrThrow(placeItem(game, building, 1)))).toEqual(order(game))
   })
 
   test('a patch ticket skips the waits, even on a team past eight engineers', () => {

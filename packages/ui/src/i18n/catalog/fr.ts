@@ -1658,908 +1658,1299 @@ export const catalog: Catalog = {
     sa: { name: 'Amérique du Sud', short: 'SA' },
   },
   research: {
-    stripe: { blurb: 'Les paiements sont collectés eux-mêmes.', name: 'Stripe Billing' },
+    stripe: {
+      advice:
+        'Prenez-la quand vos Users valent la peine d’être facturés. Les paiements s’encaissent alors tout seuls.',
+      blurb: 'Les paiements sont collectés eux-mêmes.',
+      name: 'Stripe Billing',
+    },
     'dns-rr': {
+      advice:
+        'Prenez-la quand un seul hôte ne peut pas accueillir tous les Users. Elle les répartit sur plusieurs.',
       blurb: "Débloque DNS : répartissez les utilisateurs sur jusqu'à 8 hôtes.",
       name: 'Répartition DNS par tourniquet',
     },
     'load-balancing': {
+      advice: 'Prenez-la quand un App Server atteint sa limite et que les Users font la queue.',
       blurb: "Déverrouille l'répartiteur de charge : divisé par capacité, ignore les hôtes morts.",
       name: 'Équilibrage de charge',
     },
     'custom-instances': {
+      advice:
+        'Prenez-la quand une instance fixe gaspille du CPU, de la mémoire ou du disque que vous n’utilisez pas.',
       blurb:
         "Débloque des pièces CPU, mémoire et disque séparées, avec des prix qui changent chaque semaine. Avant, un nœud achète un type d'instance fixe.",
       name: 'Instances personnalisées',
     },
     'health-checks': {
+      advice:
+        'Prenez-la quand plusieurs hôtes sont derrière le DNS, pour qu’un hôte en panne ne reçoive plus de Users.',
       blurb: "DNS arrête d'envoyer les utilisateurs vers un hôte mort.",
       name: 'Sondes de disponibilité',
     },
     'auth-provider': {
+      advice:
+        'Prenez-la quand les connexions consomment le CPU dont vos App Servers ont besoin pour le vrai travail.',
       blurb:
         "Déverrouille le fournisseur d'authentification. Les connexions ne coûtent plus votre CPU.",
       name: 'Identité gérée',
     },
     caching: {
+      advice:
+        'Prenez-la quand les lectures occupent la base de données. La plupart n’ont pas besoin de l’atteindre.',
       blurb:
         "Débloque Redis. La plupart des requêtes de lecture n'atteignent jamais la base de données.",
       name: 'Mise en cache',
     },
     pooling: {
+      advice: 'Prenez-la quand la base de données manque de connexions.',
       blurb:
         "Débloque PgBouncer. Les connexions d'application partagent quelques connexions de base de données.",
       name: 'Mutualisation des connexions',
     },
-    replication: { blurb: 'Déverrouille la réplique en lecture.', name: 'Répliques en lecture' },
+    replication: {
+      advice: 'Prenez-la quand une seule base de données ne peut pas servir toutes les lectures.',
+      blurb: 'Déverrouille la réplique en lecture.',
+      name: 'Répliques en lecture',
+    },
     'eager-loading': {
+      advice: 'Prenez-la quand un framework ORM envoie trois requêtes là où une seule suffirait.',
       blurb: 'Corrige les requêtes N+1 : les frameworks ORM envoient 1 requête de lecture, pas 3.',
       name: 'Chargement impatient',
     },
     'query-analysis': {
+      advice: 'Prenez-la avant qu’une requête lente n’arrive. EXPLAIN trouve l’index manquant.',
       blurb: "EXPLAIN trouve les requêtes sans index. Ajoutez l'index de la fiche Base de données.",
       name: 'Analyse des requêtes',
     },
     logs: {
+      advice:
+        'Prenez-la en premier. Elle sépare les erreurs par cause, et vous voyez pourquoi les requêtes échouent.',
       blurb:
         'Erreurs divisées par cause : bloquées, abandonnées, refusées, en panne, obsolètes, oom.',
       name: 'Journaux structurés',
     },
-    metrics: { blurb: "Graphiques d'historique pour chaque nœud.", name: 'Métriques' },
+    metrics: {
+      advice: 'Prenez-la quand vous ne savez pas quel Node est le goulot d’étranglement.',
+      blurb: "Graphiques d'historique pour chaque nœud.",
+      name: 'Métriques',
+    },
     percentiles: {
+      advice:
+        'Prenez-la quand la moyenne semble bonne mais que les Users se plaignent encore de pages lentes.',
       blurb: 'p50, p95 et p99 à côté de la moyenne. Voyez à quel point la moyenne se cache.',
       name: 'Centiles',
     },
     alerting: {
+      advice: 'Prenez-la quand vous ne découvrez les incidents qu’après le départ des Users.',
       blurb: 'Un pager lorsque des erreurs, p99 ou une saturation franchissent un seuil.',
       name: 'Alerte',
     },
     funnels: {
+      advice:
+        'Prenez-la quand les inscriptions stagnent et que vous ne savez pas où les Users décrochent.',
       blurb:
         'Découvrez où les inscriptions diminuent et corrigez-le : croissance des utilisateurs + 10 %.',
       name: "Analyse de l'entonnoir",
     },
     'php-fpm': {
+      advice:
+        'Prenez-la quand Apache manque de RAM parce que chaque requête garde un processus entier.',
       blurb:
         'Un pool de processus au lieu des processus Apache. Vous définissez la taille du pool.',
       name: 'PHP-FPM',
     },
     opcache: {
+      advice:
+        'Prenez-la quand le CPU PHP est votre limite et que compiler les mêmes scripts à chaque requête le gaspille.',
       blurb: 'PHP arrête de compiler les scripts à chaque requête : vitesse de 2,5 × CPU.',
       name: 'OPcache',
     },
     'lang-ruby': {
+      advice:
+        'Prenez-la quand vous voulez un Stack Ruby : rapide à construire, gourmand en mémoire.',
       blurb:
         'Un processus par cœur, 5 threads chacun. Les threads se chevauchent en attente ; le GVL conserve CPU sur un seul cœur.',
       name: 'Ruby',
     },
     'lang-node': {
+      advice:
+        'Prenez-la quand vous voulez une seule boucle d’événements qui attend la base de données gratuitement.',
       blurb:
         "Une boucle d'événement. L'attente ne coûte rien, mais elle utilise un cœur et une requête lente bloque les autres.",
       name: 'Node.js',
     },
     'lang-python': {
+      advice:
+        'Prenez-la quand vous voulez un Stack Python, ou l’écosystème que ses frameworks apportent.',
       blurb:
         'Un pool de processus de synchronisation, une requête chacun. Comme PHP-FPM avec plus de mémoire par processus.',
       name: 'Python',
     },
     'node-cluster': {
+      advice:
+        'Prenez-la quand Node.js n’utilise qu’un cœur et que le reste de la machine reste inactif.',
       blurb:
         "Une boucle d'événement par cœur. Utilise chaque noyau ; la mémoire et les connexions augmentent avec les cœurs.",
       name: 'Mode cluster Node.js',
     },
     'libuv-pool': {
+      advice:
+        'Prenez-la quand le hachage des mots de passe bloque la boucle d’événements et que les autres requêtes attendent derrière les connexions.',
       blurb:
         "Le hachage du mot de passe sort de la boucle d'événements, de sorte que les connexions cessent de bloquer les autres requêtes.",
       name: 'pool de threads libuv',
     },
     'fw-laravel': {
+      advice: 'Prenez-la quand vous voulez livrer des Features PHP vite et pouvez payer en CPU.',
       blurb:
         "Livre des fonctionnalités vite, et le travail d'arrière-plan coûte 20 % d'heures de dev en moins. 1,8× le CPU (1,1× en mode worker), et Eloquent fait 3 requêtes de lecture là où 1 suffirait.",
       name: 'Laravel',
     },
     'fw-rails': {
+      advice:
+        'Prenez-la quand vous voulez des Features Ruby vite et des pages vues qui rapportent plus.',
       blurb:
         'Expédie les fonctionnalités rapidement, les pages vues rapportent 20 % de plus. 1,5× CPU et requêtes N+1.',
       name: 'Rails',
     },
     'fw-express': {
+      advice:
+        'Prenez-la quand vous voulez le départ Node.js le plus léger et pouvez surveiller la prolifération de middlewares.',
       blurb:
         'Minimal et partout. 1,1× le CPU, et la prolifération des middlewares fait croître la dette technique 10 % plus vite.',
       name: 'Express',
     },
     'fw-django': {
+      advice:
+        'Prenez-la quand vous voulez des Features Python vite et des outils internes bon marché grâce au site d’administration.',
       blurb:
         "Livre des fonctionnalités vite, et les outils internes coûtent 30 % d'heures de dev en moins grâce au site d'administration. 1,4× le CPU et des requêtes N+1.",
       name: 'Django',
     },
     'fw-symfony': {
+      advice:
+        'Prenez-la quand une base de code PHP a besoin de structure et que vous pouvez payer 1,5× de CPU pour cela.',
       blurb:
         'Structure stricte : 30 % de coordination en moins et une dette technique 30 % plus lente. 1,5× le CPU et aucune requête N+1.',
       name: 'Symfony',
     },
-    'fw-sinatra': { blurb: 'Léger. CPU ×1,1.', name: 'Sinatra' },
-    'fw-flask': { blurb: 'Léger. CPU ×1,1.', name: 'Flask' },
+    'fw-sinatra': {
+      advice: 'Prenez-la quand une application Ruby doit rester petite et légère.',
+      blurb: 'Léger. CPU ×1,1.',
+      name: 'Sinatra',
+    },
+    'fw-flask': {
+      advice: 'Prenez-la quand une application Python doit rester petite et légère.',
+      blurb: 'Léger. CPU ×1,1.',
+      name: 'Flask',
+    },
     keepalive: {
+      advice:
+        'Prenez-la quand de nombreux appels internes paient chacun une nouvelle poignée de main TCP.',
       blurb:
         'Connexions persistantes : les appels internes évitent la négociation TCP et gagnent 1 ms chacun.',
       name: 'Réutilisation des connexions',
     },
     gzip: {
+      advice:
+        'Prenez-la quand les pages et les lectures sont volumineuses et que la bande passante coûte plus cher que le CPU disponible.',
       blurb: 'Gzip : paginer et lire les réponses 70% plus petites, pour 10% de plus CPU.',
       name: 'Compression',
     },
     timeouts: {
+      advice:
+        'Prenez-la quand un appel lent peut bloquer un worker très longtemps, ou qu’un appel échoué fait échouer une requête.',
       blurb:
         "Définissez le délai d'expiration de chaque appel sur 1, 5 ou 30 s et réessayez les appels ayant échoué.",
       name: "Délais d'attente et tentatives",
     },
     'lb-algorithms': {
+      advice:
+        'Prenez-la quand un hôte devient lent et qu’un Load Balancer simple continue de lui envoyer du travail.',
       blurb: 'Moins de connexions et puissance de deux choix.',
       name: "Algorithmes d'équilibrage de charge",
     },
     ci: {
+      advice: 'Prenez-la quand les déploiements cassent des choses ou durent trop longtemps.',
       blurb:
         'Un pipeline se déploie en 5 minutes, et non en 30, et peut annuler un mauvais déploiement. Recreate et Rolling sont inclus.',
       name: 'Livraison continue',
     },
     'blue-green': {
+      advice:
+        'Prenez-la quand un mauvais déploiement touche trop de Users et que vous pouvez payer une seconde copie du parc.',
       blurb:
         "Bleu-vert : la nouvelle version démarre à côté de l'ancienne, si bien qu'un mauvais déploiement casse 10 % des requêtes.",
       name: 'Déploiements bleu-vert',
     },
     canary: {
+      advice:
+        'Prenez-la quand vous voulez le plus petit rayon d’impact et acceptez le déploiement le plus lent.',
       blurb:
         'Canari : 5 % du trafic rencontre la nouvelle version en premier. Le plus petit rayon d’impact, le déploiement le plus lent.',
       name: 'Déploiements canari',
     },
     'code-review': {
+      advice:
+        'Prenez-la quand les mauvais déploiements se répètent et que des Features sortent avec des coûts cachés.',
       blurb:
         'Affiche les coûts cachés d’une fonctionnalité avant sa mise en production. Déploiements défectueux −20%.',
       name: 'Revue de code',
     },
     'testing-culture': {
+      advice:
+        'Prenez-la quand vous avez un pipeline et que de mauvais déploiements atteignent encore les Users.',
       blurb: 'Le pipeline exécute des tests avant chaque déploiement. Mauvais déploiements -30%.',
       name: 'Tests automatisés',
     },
     'full-text-search': {
+      advice: 'Prenez-la quand les requêtes de recherche ralentissent la base de données.',
       blurb: 'Débloque le moteur de recherche. Postgres ne répond plus à la recherche.',
       name: 'Recherche en texte intégral',
     },
     'object-storage': {
+      advice:
+        'Prenez-la quand les envois de fichiers remplissent Postgres et le rendent lent et cher.',
       blurb: "Débloque le stockage d'objets. Les téléchargements cessent d'arriver dans Postgres.",
       name: 'Stockage objet',
     },
     'cache-strategies': {
+      advice:
+        'Prenez-la quand un Cache simple sert des données périmées ou laisse les écritures lentes.',
       blurb:
         'Lecture traversante, écriture traversante et écriture différée : le cache prend en charge la lecture et l’écriture.',
       name: 'Stratégies de cache',
     },
     'lifecycle-rules': {
+      advice: 'Prenez-la quand de vieux objets dorment dans un stockage cher que personne ne lit.',
       blurb: 'Les objets anciens passent seuls dans une classe de stockage moins chère.',
       name: 'Règles de cycle de vie du stockage',
     },
     retention: {
+      advice:
+        'Prenez-la quand une grosse base de données coûte trop cher à stocker et que de vieilles lignes ralentissent les rapports.',
       blurb:
         'La base archive ou supprime les vieilles lignes : stockage moins cher, rapports plus lents.',
       name: 'Politiques de rétention',
     },
     cdn: {
+      advice: 'Prenez-la quand le trafic des pages et le coût de sortie ne cessent de croître.',
       blurb: 'Débloque le CDN : pages répondues en périphérie, sortie moins chère.',
       name: 'Livraison de contenu',
     },
     waf: {
+      advice:
+        'Prenez-la quand des bots inondent la périphérie ou que des attaques atteignent encore vos App Servers.',
       blurb: 'Débloque le WAF : bloque les robots et certains utilisateurs réels avec eux.',
       name: "Pare-feu d'applications Web",
     },
     'api-gateway': {
+      advice:
+        'Prenez-la quand de nombreux types de requêtes demandent un routage et une limite de débit à une seule porte d’entrée.',
       blurb:
         "Débloque la Passerelle API : une porte d'entrée unique qui limite le débit de chaque appel API.",
       name: 'Passerelle API',
     },
     websockets: {
+      advice:
+        'Prenez-la quand une Feature a besoin de connexions ouvertes pour des messages en temps réel.',
       blurb:
         'Débloque le Hub temps réel : il garde les connexions ouvertes dont les messages temps réel ont besoin.',
       name: 'WebSockets',
     },
     'background-jobs': {
+      advice: 'Prenez-la quand le travail lent bloque le chemin de la requête.',
       blurb: 'Déverrouille le Worker : votre code, hors du chemin de la requête.',
       name: 'Travaux en arrière-plan',
     },
     queues: {
+      advice:
+        'Prenez-la quand les App Servers attendent un travail lent qu’un Worker pourrait faire.',
       blurb:
         "Déverrouille la file d'attente. Les serveurs applicatifs confient le travail lent aux processus.",
       name: "Files d'attente de messages",
     },
     'stampede-protection': {
+      advice:
+        'Prenez-la quand le redémarrage d’un Cache envoie tous les échecs vers la base de données en même temps.',
       blurb:
         'Un cache froid regroupe les défauts de cache pour que la base de données puisse suivre pendant son remplissage.',
       name: 'Protection contre la bousculade',
     },
     'cache-warming': {
+      advice:
+        'Prenez-la quand un Cache redémarré reste froid trop longtemps et pénalise la base de données.',
       blurb: "Un Cache revient d'un redémarrage plutôt chaud.",
       name: 'Préchauffage du cache',
     },
     'lang-go': {
+      advice:
+        'Prenez-la quand vous voulez une concurrence bon marché et une faible empreinte, et pouvez payer un recrutement plus lent.',
       blurb:
         "Goroutines sur chaque cœur. L'attente coûte quelques Ko, pas un processus. GC prend CPU lorsque le tas est plein.",
       name: 'Go',
     },
     'lang-java': {
+      advice:
+        'Prenez-la quand vous voulez un Stack JVM mature et pouvez vivre avec un échauffement lent.',
       blurb:
         'Un JVM, 200 threads sur chaque noyau. Démarre à une vitesse de 30 % et chauffe pendant 30 s. Chaque requête en attente contient un thread.',
       name: 'Java',
     },
     'lang-csharp': {
+      advice:
+        'Prenez-la quand vous voulez de l’asynchrone sur chaque cœur et un échauffement plus court que la JVM.',
       blurb:
         '.NET asynchrone sur chaque cœur. L’attente n’immobilise aucun thread. La montée en régime du JIT est plus courte que sur la JVM.',
       name: 'C#',
     },
-    'fw-gin': { blurb: 'Un routeur léger. CPU ×1,05.', name: 'Gin' },
+    'fw-gin': {
+      advice:
+        'Prenez-la quand vous voulez un framework Go rapide et complet, avec presque aucun surcoût de CPU.',
+      blurb: 'Un routeur léger. CPU ×1,05.',
+      name: 'Gin',
+    },
     'fw-spring-boot': {
+      advice:
+        'Prenez-la quand un Stack Java a besoin de structure et que vous pouvez payer 1,5× de CPU et un long démarrage.',
       blurb:
         'Structure pour les grandes équipes : 30 % de coordination en moins. 1,3× le CPU, 200 Mo de plus et 15 s de plus au démarrage.',
       name: 'Spring Boot',
     },
-    'fw-aspnet': { blurb: 'Rapide et complet. CPU ×1,05.', name: 'ASP.NET Core' },
+    'fw-aspnet': {
+      advice: 'Prenez-la quand un Stack C# a besoin à la fois de structure et de bonne vitesse.',
+      blurb: 'Rapide et complet. CPU ×1,05.',
+      name: 'ASP.NET Core',
+    },
     tracing: {
+      advice:
+        'Prenez-la quand vous savez qu’un type de requête est lent mais pas quel Node en est la cause.',
       blurb:
         'L’heure de chaque type de requête, nœud par nœud. Nomme le saut le plus lent de chaque type.',
       name: 'Traçage distribué',
     },
-    'trace-search': { blurb: 'Les études progressent 25% plus vite.', name: 'Recherche de traces' },
-    notebooks: { blurb: 'Les études progressent 25% plus vite.', name: 'Carnets' },
+    'trace-search': {
+      advice:
+        'Prenez-la quand les Studies sont trop longues et que vous voulez les rendre 25 % plus rapides.',
+      blurb: 'Les études progressent 25% plus vite.',
+      name: 'Recherche de traces',
+    },
+    notebooks: {
+      advice:
+        'Prenez-la quand les Studies restent trop longues et que vous voulez les rendre encore 25 % plus rapides.',
+      blurb: 'Les études progressent 25% plus vite.',
+      name: 'Carnets',
+    },
     'cert-automation': {
+      advice:
+        'Prenez-la quand un certificat expiré est un risque que vous ne pouvez pas suivre à la main.',
       blurb: 'Les certificats se renouvellent avant leur expiration.',
       name: 'Automatisation des certificats',
     },
     'lang-elixir': {
+      advice:
+        'Prenez-la quand vous voulez des processus légers qui ne se bloquent jamais entre eux.',
       blurb:
         "Processus préemptifs sur chaque cœur. Aucune requête n'en bloque une autre et chaque processus collecte ses propres déchets. CPU lent.",
       name: 'Elixir',
     },
     'lang-rust': {
+      advice:
+        'Prenez-la quand le CPU et la mémoire vous limitent et que vous pouvez payer en travail de Features plus lent.',
       blurb:
         'Tâches asynchrones sur chaque cœur, pas de GC, peu de mémoire. Une tâche lourde CPU bloque un thread de travail.',
       name: 'Rust',
     },
     'lang-zig': {
+      advice:
+        'Prenez-la quand vous voulez l’exécution la plus rapide et pouvez payer en Dev Hours et en risque.',
       blurb:
         'Du code natif avec des allocateurs explicites, sans GC. Un serveur de 64 threads utilise tous les cœurs, mais chaque requête en attente occupe un thread. L’état persistant peut fuir.',
       name: 'Zig',
     },
     'lang-haskell': {
+      advice:
+        'Prenez-la quand vous voulez un typage fort et pouvez payer en builds et recrutement plus lents.',
       blurb:
         'Warp répartit des threads GHC légers sur les cœurs. Des spécialistes productifs, mais une compilation et un recrutement plus lents. Les attentes d’E/S n’occupent aucun thread système ; le GC du tas partagé ajoute des pauses et un coût CPU.',
       name: 'Haskell',
     },
-    'fw-phoenix': { blurb: 'Les pages LiveView gagnent 30 % de plus. 1,1 × CPU.', name: 'Phoenix' },
+    'fw-phoenix': {
+      advice:
+        'Prenez-la quand vous utilisez Elixir et voulez des pages LiveView qui rapportent plus.',
+      blurb: 'Les pages LiveView gagnent 30 % de plus. 1,1 × CPU.',
+      name: 'Phoenix',
+    },
     checkout: {
+      advice:
+        'Prenez-la quand vous voulez que les Users paient ce qu’ils utilisent, et pouvez ajouter un Payment Provider.',
       blurb: 'Déverrouille le fournisseur de paiement et la fonction de paiement.',
       name: 'Commander',
     },
     'tiered-caching': {
+      advice:
+        'Prenez-la quand les points de présence du CDN renvoient trop d’échecs vers votre origine.',
       blurb:
         "Les bords CDN demandent un niveau régional avant l'origine : 92 % de la vidéo depuis le bord.",
       name: 'Mise en cache à plusieurs niveaux',
     },
     'multi-az': {
+      advice: 'Prenez-la quand la perte d’une zone entraînerait tout votre service avec elle.',
       blurb:
         'Placez les nœuds dans trois zones et donnez à un nœud de données une réserve dans une autre.',
       name: 'Plusieurs zones',
     },
     autoscaling: {
+      advice:
+        'Prenez-la quand le trafic varie au fil de la journée et que la capacité fixe gaspille de l’argent ou manque.',
       blurb:
         "Déverrouille l'Autoscaler : les copies d'un serveur applicatif ou d'un Worker suivent la charge.",
       name: "Mise à l'échelle automatique",
     },
     containers: {
+      advice:
+        'Prenez-la quand vous gérez de nombreux Nodes et devez monter en charge en secondes, pas en minutes.',
       blurb:
         "Débloque le cluster Kubernetes : 15 % de dépenses en moins, mise à l'échelle en 30 s.",
       name: 'Orchestration de conteneurs',
     },
     serverless: {
+      advice:
+        'Prenez-la quand la charge est en dents de scie et que vous ne voulez pas payer des machines inactives.',
       blurb: 'Débloque la fonction sans serveur : votre code à la requête, sans machine à payer.',
       name: 'Sans serveur',
     },
     'reserved-instances': {
+      advice:
+        'Prenez-la quand votre charge stable est connue et que le Burn est votre plus gros coût.',
       blurb: 'Tarif réservé : 0,6× pour un engagement d’une semaine calendaire.',
       name: 'Instances réservées',
     },
     'spot-instances': {
+      advice:
+        'Prenez-la quand le travail peut survivre à un Node repris et que vous voulez le prix le plus bas.',
       blurb: 'Tarif Spot : 0,3×, jusqu’à ce que le fournisseur récupère le nœud.',
       name: 'Instances Spot',
     },
-    'slo-dashboards': { blurb: "Le bilan d'erreur, sur le HUD.", name: 'Tableaux de bord SLO' },
+    'slo-dashboards': {
+      advice: 'Prenez-la quand vous devez voir quelle part du budget d’erreurs reste disponible.',
+      blurb: "Le bilan d'erreur, sur le HUD.",
+      name: 'Tableaux de bord SLO',
+    },
     'error-budgets': {
+      advice:
+        'Prenez-la quand la Team doit ralentir pour la fiabilité et accélérer quand c’est sûr.',
       blurb:
         "Le budget restant accélère l'équipe de 10 %. Un budget dépensé gèle les fonctionnalités à moitié vitesse.",
       name: "Bilans d'erreur",
     },
     'backoff-jitter': {
+      advice:
+        'Prenez-la quand les nouvelles tentatives s’empilent sur un Node en difficulté et aggravent la panne.',
       blurb:
         "Les tentatives attendent et s'étalent, avec un budget de 10 % d'appels supplémentaires.",
       name: 'Recul avec gigue',
     },
     'circuit-breakers': {
+      advice: 'Prenez-la quand une dépendance défaillante entraîne tous ses appelants avec elle.',
       blurb:
         "Un Link arrête d'appeler pendant 5 s lorsque la moitié de ses appels échouent, puis réessaye.",
       name: 'Disjoncteurs',
     },
     'load-shedding': {
+      advice:
+        'Prenez-la quand un App Server saturé échoue toutes les requêtes au lieu des plus légères.',
       blurb:
         "Un serveur d'applications saturé supprime d'abord les types de valeur la plus faible.",
       name: 'Délestage prioritaire',
     },
     'idempotency-keys': {
+      advice: 'Prenez-la quand des nouvelles tentatives pourraient facturer un client deux fois.',
       blurb: 'Une nouvelle tentative de facturation ne facture jamais deux fois.',
       name: "Clés d'idempotence",
     },
     'ryw-routing': {
+      advice:
+        'Prenez-la quand des Users lisent des données périmées juste après avoir écrit, à cause du retard des Replicas.',
       blurb:
         "Un serveur d'applications peut envoyer des lectures qui suivent une écriture au serveur principal.",
       name: 'Routage en lecture-écriture',
     },
     'gogc-tuning': {
+      advice:
+        'Prenez-la quand la mémoire Go ou le CPU du GC est votre limite et que vous voulez un autre compromis.',
       blurb: "GOGC 50, 100 ou 200 : moins de mémoire pour plus de GC CPU, ou l'inverse.",
       name: 'Réglage Go GC',
     },
-    'fw-axum': { blurb: 'Construit sur Tokio et Tower. Pas de CPU supplémentaire.', name: 'Axum' },
-    'fw-actix': { blurb: 'Parmi les plus rapides des benchmarks. 0,95 × CPU.', name: 'Actix Web' },
+    'fw-axum': {
+      advice: 'Prenez-la quand vous utilisez Rust et voulez un framework sans CPU supplémentaire.',
+      blurb: 'Construit sur Tokio et Tower. Pas de CPU supplémentaire.',
+      name: 'Axum',
+    },
+    'fw-actix': {
+      advice: 'Prenez-la quand vous utilisez Rust et voulez l’un des frameworks les plus rapides.',
+      blurb: 'Parmi les plus rapides des benchmarks. 0,95 × CPU.',
+      name: 'Actix Web',
+    },
     zgc: {
+      advice:
+        'Prenez-la quand les pauses du GC Java nuisent à la latence de queue et que vous pouvez sacrifier 10 % du débit.',
       blurb:
         'Java fait une pause de 1 ms au lieu de 30, pour 10 % de débit et 15 % de mémoire en plus.',
       name: 'ZGC',
     },
     'data-warehouse': {
+      advice:
+        'Prenez-la quand les rapports parcourent la base de données primaire et la ralentissent pour tout le monde.',
       blurb:
         "Déverrouille l'entrepôt de données. Les rapports arrêtent d'analyser le fichier principal.",
       name: 'Entreposage de données',
     },
     'event-streaming': {
+      advice:
+        'Prenez-la quand des consommateurs doivent rejouer des messages, ce qu’une Queue ne peut pas faire.',
       blurb:
         'Débloque le flux d’événements : un journal qui garde ses messages, que les consommateurs peuvent rejouer.',
       name: 'Diffusion d’événements',
     },
     embeddings: {
+      advice: 'Prenez-la quand les réponses de l’IA doivent s’appuyer sur vos propres documents.',
       blurb:
         'Débloque l’index vectoriel. Les réponses d’IA s’appuient sur vos propres documents, et Python garde son bonus.',
       name: 'Plongements',
     },
     'hosted-models': {
+      advice: 'Prenez-la quand vous voulez des prompts d’IA sans acheter de GPU.',
       blurb: 'Débloque le LLM API : invites IA sans GPU, payées par jeton.',
       name: 'Modèles hébergés',
     },
     'model-serving': {
+      advice: 'Prenez-la quand le trafic d’IA est assez stable pour garder les GPU occupés.',
       blurb:
         "Déverrouille le nœud GPU : l'IA vous invite à un prix inférieur par jeton, s'il reste occupé.",
       name: 'Service de modèle',
     },
     pitr: {
+      advice: 'Prenez-la quand perdre une journée de données mettrait fin à la Company.',
       blurb:
         'Sauvegardes de la base de données : instantanés nocturnes ou archivage WAL avec minutes de RPO.',
       name: 'Restauration à un instant précis',
     },
     'tls-everywhere': {
+      advice:
+        'Prenez-la quand vous avez besoin de SOC 2 ou craignez que le trafic interne soit lu.',
       blurb: 'Chiffre chaque lien interne. Requis pour SOC 2.',
       name: 'TLS partout',
     },
     http2: {
+      advice: 'Prenez-la quand les pages vues passent trop de temps sur le saut utilisateur.',
       blurb:
         "Une connexion transporte de nombreuses requêtes : 15 % de sauts d'utilisateur en moins sur les pages vues.",
       name: 'HTTP/2',
     },
     'sync-replication': {
+      advice:
+        'Prenez-la quand une écriture doit survivre à la perte du primaire, ou que vous voulez du consensus.',
       blurb: 'Les écritures attendent une réplique. Nécessaire pour obtenir un consensus.',
       name: 'Réplication synchrone',
     },
     'restore-drills': {
+      advice:
+        'Prenez-la quand vous avez des sauvegardes mais n’avez jamais prouvé qu’une restauration fonctionne.',
       blurb: 'Les sauvegardes sont testées, donc une restauration fonctionne quand cela compte.',
       name: 'Restaurer les exercices',
     },
     'dependency-scanning': {
+      advice: 'Prenez-la quand vous avez besoin de SOC 2 ou craignez une bibliothèque vulnérable.',
       blurb:
         'Chaque build vérifie ses bibliothèques pour détecter les trous connus. Requis pour SOC 2.',
       name: 'Analyse des dépendances',
     },
-    sharding: { blurb: 'Divise les données entre les nœuds par clé.', name: 'Partitionnement' },
+    sharding: {
+      advice:
+        'Prenez-la quand une seule base de données ne peut contenir ni les données ni les écritures.',
+      blurb: 'Divise les données entre les nœuds par clé.',
+      name: 'Partitionnement',
+    },
     'encryption-at-rest': {
+      advice:
+        'Prenez-la quand vous avez besoin de SOC 2 ou stockez des données qui doivent rester privées.',
       blurb: 'Les disques et les sauvegardes sont cryptés. Requis pour SOC 2.',
       name: 'Chiffrement au repos',
     },
     'multi-region': {
+      advice:
+        'Prenez-la quand des Users sur un autre continent subissent des sauts lents, ou qu’une région est un point de défaillance unique.',
       blurb: 'Ouvrez une région sur un autre continent. Chaque région est un onglet.',
       name: 'Plusieurs régions',
     },
     'geo-dns': {
+      advice:
+        'Prenez-la quand vous avez plusieurs régions et que les Users doivent arriver dans la leur.',
       blurb: 'Les utilisateurs se rendent dans leur propre région ou dans celle la plus proche.',
       name: 'GeoDNS',
     },
     'infra-as-code': {
+      advice:
+        'Prenez-la quand vous devez copier une région vers une autre et la garder synchronisée.',
       blurb:
         'Choisissez un outil IaC. Mettez une région en miroir dans une autre, et appliquez des plans pour la garder synchronisée.',
       name: 'Infrastructure as code',
     },
     gitops: {
+      advice:
+        'Prenez-la quand les miroirs dérivent et que vous voulez qu’ils se synchronisent seuls.',
       blurb: 'Les Miroirs se synchronisent seuls, en une fois ou par étapes.',
       name: 'GitOps',
     },
-    anycast: { blurb: "20 ms de réduction sur l'utilisateur qui saute partout.", name: 'Anycast' },
+    anycast: {
+      advice:
+        'Prenez-la quand des Users éloignés subissent le saut utilisateur et que vous voulez y gagner 20 ms partout.',
+      blurb: "20 ms de réduction sur l'utilisateur qui saute partout.",
+      name: 'Anycast',
+    },
     'document-db': {
+      advice:
+        'Prenez-la quand les migrations de schéma vous ralentissent et que vous pouvez vous passer de jointures.',
       blurb:
         'Débloque la base documentaire : plus de migrations de schéma, mais pas de jointures non plus.',
       name: 'Bases documentaires',
     },
     'edge-compute': {
+      advice: 'Prenez-la quand de petits gestionnaires doivent s’exécuter près de l’utilisateur.',
       blurb:
         'Débloque la fonction Edge : de petits gestionnaires exécutés au plus près de l’utilisateur.',
       name: 'Calcul en périphérie',
     },
     http3: {
+      advice:
+        'Prenez-la quand des Users éloignés souffrent encore sur le saut utilisateur après HTTP/2.',
       blurb: "20 % de réduction sur le saut d'utilisateur vers les utilisateurs distants.",
       name: 'HTTP/3',
     },
-    notifications: { blurb: 'Déverrouille le fournisseur Push.', name: 'Notifications' },
+    notifications: {
+      advice: 'Prenez-la quand les Users ont besoin de notifications push pour revenir.',
+      blurb: 'Déverrouille le fournisseur Push.',
+      name: 'Notifications',
+    },
     'hybrid-fanout': {
+      advice:
+        'Prenez-la quand les fils sont lents parce que des célébrités ont des millions d’abonnés.',
       blurb:
         'Faites pression pour les comptes normaux, tirez pour les célébrités. Met en cache les touches de raccourci divisées.',
       name: 'Distribution hybride',
     },
     leaderless: {
+      advice:
+        'Prenez-la quand les écritures doivent continuer à passer à plusieurs endroits, avec des quorums réglables.',
       blurb: 'Déverrouille le magasin à colonnes larges avec des quorums réglables.',
       name: 'Réplication sans leader',
     },
-    consensus: { blurb: 'Débloque le SQL distribué.', name: 'Bases de données consensuelles' },
+    consensus: {
+      advice: 'Prenez-la quand vous avez besoin d’une forte cohérence entre régions.',
+      blurb: 'Débloque le SQL distribué.',
+      name: 'Bases de données consensuelles',
+    },
     'dr-drills': {
+      advice:
+        'Prenez-la quand la liste de l’introduction en bourse exige un plan de reprise après sinistre éprouvé.',
       blurb: 'Exécutez l’exercice DR pour la liste de contrôle IPO.',
       name: 'Exercices de reprise après sinistre',
     },
-    soc2: { blurb: 'Élément de la liste de contrôle IPO.', name: 'Programme SOC2' },
+    soc2: {
+      advice:
+        'Prenez-la quand la liste de l’introduction en bourse l’exige, après TLS, l’analyse et le chiffrement.',
+      blurb: 'Élément de la liste de contrôle IPO.',
+      name: 'Programme SOC2',
+    },
     'gdpr-residency': {
+      advice: 'Prenez-la quand les Users de l’UE doivent être servis depuis une région de l’UE.',
       blurb:
         'Élément de la liste de contrôle IPO : utilisateurs de l’UE servis à partir d’une région de l’UE.',
       name: 'Contrôles de résidence des données',
     },
     'security-team': {
+      advice:
+        'Prenez-la quand les constats d’audit s’accumulent plus vite que vous ne les corrigez.',
       blurb:
         'Élément de la liste de contrôle IPO. Les résultats de l’audit sont corrigés avant de réinitialiser quoi que ce soit.',
       name: 'Équipe de sécurité',
     },
     'investor-relations': {
+      advice:
+        'Prenez-la quand vous voulez un multiple de valorisation plus élevé avant le prochain tour.',
       blurb: 'Multiple de valorisation +2.',
       name: 'Relations investisseurs',
     },
     'guidance-modeling': {
+      advice:
+        'Prenez-la quand vous donnez des prévisions et voulez connaître les chances de dépasser chaque niveau.',
       blurb: 'Affiche la chance de battre chaque niveau de guidage.',
       name: 'Modélisation du guidage',
     },
     'php-jit': {
+      advice:
+        'Prenez-la quand les types PHP gourmands en CPU sont votre limite. Elle aide à peine pages et lectures.',
       blurb:
         'Le JIT de PHP 8 : 1,05× CPU sur les types web, 1,6× sur les types gourmands en CPU. Il aide à peine les pages et les lectures.',
       name: 'JIT PHP',
     },
     'worker-threads': {
+      advice:
+        'Prenez-la quand des types gourmands en CPU bloquent la boucle d’événements de Node.js.',
       blurb:
         'Un pool de 4 threads de travail (40 Mo) sort les types gourmands en CPU de la boucle d’événements.',
       name: 'Threads de travail Node.js',
     },
     yjit: {
+      advice:
+        'Prenez-la quand le CPU Ruby est votre limite et que vous pouvez sacrifier 20 % de mémoire en plus.',
       blurb: 'Le JIT de Ruby : 1,3× le travail CPU pour 20 % de mémoire en plus.',
       name: 'YJIT',
     },
     gevent: {
+      advice:
+        'Prenez-la quand des workers Python restent bloqués sur des appels lents à la base de données.',
       blurb:
         "Les threads verts tiennent de nombreuses attentes d'E/S par processus : une base lente ne bloque plus un worker. Le monkey patching peut casser une bibliothèque. 30 Ko par connexion.",
       name: 'gevent',
     },
     asgi: {
+      advice: 'Prenez-la quand Python a besoin d’E/S asynchrones ou de connexions en temps réel.',
       blurb:
         'Asynchrone comme Node.js, avec un CPU plus lent : un appel bloquant bloque la boucle. Tient les connexions temps réel aux 30 Ko du design chacune.',
       name: 'ASGI avec Uvicorn',
     },
     'php-worker-mode': {
+      advice:
+        'Prenez-la quand le démarrage du framework coûte trop cher par requête, et que vous pouvez surveiller les fuites.',
       blurb:
         'FrankenPHP, RoadRunner ou Octane : l’application démarre une fois, donc la surcharge du framework par requête disparaît. Perd le « rien de partagé » : les fuites mémoire et le mélange d’état redeviennent possibles.',
       name: 'PHP en mode worker',
     },
     swoole: {
+      advice:
+        'Prenez-la quand PHP doit tenir des connexions en temps réel ou s’exécuter en asynchrone.',
       blurb:
         "Des coroutines sur une boucle d'événements, des E/S asynchrones comme Node.js et aucun surcoût de framework par requête. Les extensions bloquantes figent la boucle. Tient des connexions temps réel à 20 Ko chacune.",
       name: 'Swoole',
     },
     bun: {
+      advice: 'Prenez-la quand Node.js démarre trop lentement pour l’autoscaling.',
       blurb:
         "Une boucle d'événements plus rapide avec un démarrage instantané : il s'adapte et se déploie mieux que Node.js. 60 Mo et aucun démarrage. Moins mature : un paquet qui fonctionne sur Node.js peut y casser.",
       name: 'Bun',
     },
     deno: {
+      advice:
+        'Prenez-la quand les attaques de la chaîne d’approvisionnement vous inquiètent plus que la vitesse des Features.',
       blurb:
         'Les permissions bloquent la plupart des attaques de chaîne d’approvisionnement, au prix de 10 % de vélocité : moins de paquets sont compatibles. La même boucle d’événements que Node.js.',
       name: 'Deno',
     },
     falcon: {
+      advice: 'Prenez-la quand Ruby doit tenir de nombreuses connexions inactives.',
       blurb:
         'Les fibres tiennent de nombreuses connexions inactives par processus. Une gem bloquante fige la boucle. 100 Ko par connexion.',
       name: 'Falcon',
     },
     pypy: {
+      advice:
+        'Prenez-la quand le CPU du Python pur est votre limite et que vous n’avez pas besoin d’extensions C.',
       blurb:
         "Trois fois le CPU Python pur de Gunicorn, après un échauffement JIT. Un faible support des extensions C signifie aucun bonus d'écosystème ML. 200 Mo par worker.",
       name: 'PyPy',
     },
     'virtual-threads': {
+      advice:
+        'Prenez-la quand des threads Java attendent une base de données lente et bloquent le pool.',
       blurb:
         'L’attente n’immobilise plus un thread de plateforme, donc une base lente n’ajoute que de la latence. Les appels natifs (JNI) épinglent encore un porteur, et la JVM chauffe toujours 30 s. Les connexions temps réel coûtent 10 Ko.',
       name: 'Threads virtuels Java',
     },
     webflux: {
+      advice:
+        'Prenez-la quand Java a besoin d’une très forte concurrence et que vous pouvez payer en temps de build.',
       blurb:
         'Très forte concurrence sur une boucle par processus, et 20 % plus lent à écrire et à déboguer. Un appel bloquant fige la boucle, et la JVM chauffe toujours. 400 Mo.',
       name: 'Spring WebFlux',
     },
     fasthttp: {
+      advice:
+        'Prenez-la quand le CPU de net/http en Go est votre limite et que vous pouvez renoncer à HTTP/2.',
       blurb:
         'Un quart plus rapide que net/http au prix de 10 % de vélocité : l’API n’est pas standard, certains middlewares ne fonctionnent pas, et il n’y a pas de HTTP/2.',
       name: 'fasthttp',
     },
     'spawn-blocking': {
+      advice: 'Prenez-la quand une tâche gourmande en CPU bloque un thread de travail Tokio.',
       blurb:
         'Les types gourmands en CPU passent dans un pool bloquant, donc une tâche Tokio ne bloque plus un thread de travail.',
       name: 'Pool bloquant de Tokio',
     },
     'graal-native': {
+      advice:
+        'Prenez-la quand Java doit démarrer en 100 ms, pour les Serverless Functions et la montée en charge rapide.',
       blurb:
         'Démarre en moins de 100 ms sans échauffement, avec 60 % de la mémoire de la JVM et 0,80× sa vitesse, pour des builds trois fois plus longs. Un thread par connexion, comme Tomcat. Idéal pour les Fonctions serverless.',
       name: 'Image native GraalVM',
     },
     'native-aot': {
+      advice:
+        'Prenez-la quand .NET a besoin d’un démarrage petit et rapide pour la montée en charge ou le Serverless.',
       blurb:
         'Pas de JIT : il démarre à pleine vitesse, et plus petit : 100 Mo. 0,90× la vitesse, et les bibliothèques à réflexion lourde demandent des heures de dev.',
       name: '.NET Native AOT',
     },
     'distributed-erlang': {
+      advice:
+        'Prenez-la quand un Realtime Hub BEAM doit former un cluster sans épine dorsale séparée.',
       blurb:
         'Un hub temps réel BEAM se clusterise avec son propre pub/sub intégré, sans dorsale séparée. Les partitions peuvent couper le cerveau en deux.',
       name: 'Erlang distribué',
     },
     nifs: {
+      advice:
+        'Prenez-la quand les types Elixir gourmands en CPU sont votre limite, et qu’un risque de plantage est acceptable.',
       blurb:
         'Le code natif rend les types gourmands en CPU d’Elixir 3× plus rapides. Un NIF n’est pas préempté, et un plantage dans l’un emporte toute la VM.',
       name: 'NIF',
     },
     jemalloc: {
+      advice: 'Prenez-la quand des services Rust de longue durée fragmentent la mémoire.',
       blurb:
         'Moins de fragmentation dans les services Rust de longue durée : 1,05× CPU, pour 5 % de mémoire en plus au démarrage.',
       name: 'jemalloc',
     },
     'free-threading': {
+      advice:
+        'Prenez-la quand le CPU de Python est limité à un cœur et que vous voulez tous les cœurs.',
       blurb:
         "De vrais threads parallèles sur chaque cœur, 10 % plus lents par thread, et un thread par connexion n'est pas bon marché. Les extensions C pas encore prêtes coûtent des heures de dev. 8 threads et 100 Ko par connexion.",
       name: 'Python à threads libres',
     },
     'fw-fastapi': {
+      advice:
+        'Prenez-la quand un Stack Python a besoin de validation et de requêtes d’IA qui rapportent plus.',
       blurb:
         'Validation avec Pydantic et le meilleur écosystème pour relier les modèles : les requêtes `ai` rapportent 15 % de plus. 1,15× le CPU, uniquement sur un serveur ASGI. 10 Mo.',
       name: 'FastAPI',
     },
     'fw-fastify': {
+      advice: 'Prenez-la quand les lectures coûtent trop de CPU en sérialisation.',
       blurb:
         'Sérialisation basée sur des schémas : les lectures coûtent 20 % de CPU en moins. Aucun surcoût propre. 5 Mo.',
       name: 'Fastify',
     },
     'fw-nextjs': {
+      advice:
+        'Prenez-la quand les pages doivent rapporter plus et qu’un CDN peut en servir beaucoup.',
       blurb:
         'Rendu côté serveur et régénération statique incrémentale : les pages rapportent 50 % de plus, pour 1,6× leur CPU, et un CDN peut en servir 40 %. 30 Mo par processus.',
       name: 'Next.js',
     },
     'fw-nestjs': {
+      advice: 'Prenez-la quand une grande Team Node.js se coordonne mal.',
       blurb:
         'Structure pour les grandes équipes : 30 % de coordination en moins. 1,3× le CPU et 20 Mo par processus.',
       name: 'NestJS',
     },
     'fw-fiber': {
+      advice: 'Prenez-la quand vous utilisez fasthttp et voulez une API de style Express.',
       blurb:
         'Une API de style Express sur fasthttp : aucun surcoût CPU et pas de HTTP/2. 5 Mo par processus.',
       name: 'Fiber',
     },
     'fw-quarkus': {
+      advice: 'Prenez-la quand un Stack Java doit démarrer plus vite en image native.',
       blurb:
         'Conçu pour les images natives : un build GraalVM prend moitié moins de temps. 1,1× le CPU et 100 Mo par processus.',
       name: 'Quarkus',
     },
     'fw-hono': {
+      advice: 'Prenez-la quand vous voulez un routeur minuscule sur les Web Standards.',
       blurb: 'Un petit routeur sur les standards du Web : aucun surcoût CPU. 2 Mo par processus.',
       name: 'Hono',
     },
     'fw-elysia': {
+      advice: 'Prenez-la quand vous utilisez Bun et que la dette technique grandit trop vite.',
       blurb:
         'Conçu pour Bun, avec des types vérifiés du serveur au client : la dette technique croît 15 % moins vite. Aucun surcoût CPU. 5 Mo par processus.',
       name: 'Elysia',
     },
     'fw-koa': {
+      advice:
+        'Prenez-la quand vous voulez un successeur léger d’Express sur des fonctions asynchrones.',
       blurb:
         'Le successeur d’Express, bâti sur les fonctions async : 1,05× le CPU. 5 Mo par processus.',
       name: 'Koa',
     },
     'fw-adonis': {
+      advice: 'Prenez-la quand vous voulez des Features à la Laravel sur Node.js.',
       blurb:
         'Les idées de Laravel sur Node.js : livre vite des fonctionnalités. 1,4× le CPU, 25 Mo par processus, et l’ORM Lucid fait des requêtes N+1.',
       name: 'AdonisJS',
     },
     'fw-codeigniter': {
+      advice: 'Prenez-la quand vous voulez un petit framework PHP qui reste discret.',
       blurb: 'Un petit framework PHP qui ne gêne pas : 1,1× le CPU. 4 Mo par processus.',
       name: 'CodeIgniter',
     },
     'fw-sanic': {
+      advice: 'Prenez-la quand vous voulez du Python asynchrone dès le départ.',
       blurb: 'Asynchrone de bout en bout : 1,05× le CPU. 10 Mo par processus.',
       name: 'Sanic',
     },
     'fw-rocket': {
+      advice: 'Prenez-la quand vous utilisez Rust et voulez écrire des Features rapidement.',
       blurb:
         'Un routage typé avec peu de code répétitif : le plus rapide à écrire en Rust. 1,05× le CPU. 3 Mo par processus.',
       name: 'Rocket',
     },
     'fw-jetzig': {
+      advice:
+        'Prenez-la quand vous utilisez Zig et voulez livrer des Features dans une seule boîte.',
       name: 'Jetzig',
       blurb:
         'Routage par fichiers, templates, requêtes de base de données et tâches de fond dans une seule boîte : les fonctionnalités sortent vite. 1,3× le CPU et 25 Mo par processus, sur une chaîne d’outils jeune.',
     },
     'fw-tokamak': {
+      advice:
+        'Prenez-la quand vous utilisez Zig et voulez un câblage explicite pour réduire la coordination.',
       name: 'Tokamak',
       blurb:
         'Un conteneur d’injection de dépendances au-dessus de http.zig : le câblage explicite réduit la coordination et la dette technique. 1,05× le CPU et 5 Mo par processus, avec un petit écosystème.',
     },
     'fw-servant': {
+      advice:
+        'Prenez-la quand vous utilisez Haskell et voulez que le type de l’API soit le contrat.',
       name: 'Servant',
       blurb:
         'Le type de l’API est le contrat : le routage, les clients et la documentation en découlent, donc les équipes se coordonnent moins et dérivent moins. 1,0× le CPU et 2 Mo par processus, avec une courbe d’apprentissage au niveau des types.',
     },
     'fw-ihp': {
+      advice: 'Prenez-la quand vous utilisez Haskell et voulez tout inclus.',
       name: 'IHP',
       blurb:
         'Tout est inclus : génération de code, constructeur de requêtes typé et file de tâches intégrée. Les fonctionnalités sortent vite à 1,3× le CPU et 40 Mo par processus, sur une chaîne d’outils basée sur Nix.',
     },
     'build-cache': {
+      advice:
+        'Prenez-la quand les builds sont lents et que chaque Stack reconstruit les mêmes choses.',
       name: 'Cache de build',
       blurb:
         'Un cache partagé pour les artefacts et les dépendances : chaque Stack compile 25 % plus vite.',
     },
     'dev-environment': {
+      advice:
+        'Prenez-la quand les nouvelles recrues mettent trop de temps à atteindre leur pleine vitesse.',
       name: 'Environnement de dev reproductible',
       blurb:
         'Un conteneur fige chaque compilateur et chaque outil : une nouvelle recrue atteint sa pleine vitesse en moitié moins de temps de montée en puissance.',
     },
     'static-analysis': {
+      advice: 'Prenez-la quand des bogues évitables atteignent encore un déploiement.',
       name: 'Analyse statique',
       blurb:
         'Un linter et un vérificateur de types passent sur chaque changement avant qu’il ne part : −20 % de mauvais déploiements.',
     },
     'formal-verification': {
+      advice:
+        'Prenez-la quand les mauvais déploiements sont rares mais coûteux, et que vous pouvez payer 15 % de plus par Feature.',
       name: 'Vérification formelle',
       blurb:
         'Les preuves et les tests basés sur les propriétés attrapent les bugs que les tests ratent : −50 % de mauvais déploiements, mais chaque fonctionnalité coûte 15 % d’heures de dev en plus.',
     },
     cdc: {
+      advice:
+        'Prenez-la quand des copies prennent du retard parce qu’elles exigent une seconde écriture.',
       blurb:
         'Débloque le connecteur CDC : les copies suivent le journal d’écriture, sans seconde écriture.',
       name: 'Capture des modifications de données',
     },
     'service-boundaries': {
+      advice:
+        'Prenez-la quand une Team devient trop grande et que la coordination lui mange son temps.',
       name: 'Frontières de service',
       blurb:
         'Donnez à un service sa propre équipe, pour que chaque équipe reste petite et se coordonne moins.',
     },
     'service-carve-out': {
+      advice: 'Prenez-la quand un Monolith a dépassé sa Team et son rayon d’impact.',
       name: 'Détacher un service',
       blurb:
         'Créez de nouveaux services, chacun avec sa propre Stack, ses déploiements et son périmètre d’impact, et déplacez-y des capacités.',
     },
     'service-mesh': {
+      advice:
+        'Prenez-la quand de nombreux Links ont besoin de nouvelles tentatives, de disjoncteurs et de métriques sans code sur mesure.',
       blurb:
         'Débloque le maillage de services : nouvelles tentatives, coupe-circuits et métriques sur chaque lien.',
       name: 'Maillage de services',
     },
     'feature-flags': {
+      advice: 'Prenez-la quand un mauvais déploiement ne doit toucher qu’une part des Users.',
       blurb:
         'Débloque les drapeaux de fonctionnalités : une fonctionnalité atteint une part des utilisateurs, et un mauvais déploiement avec elle.',
       name: 'Drapeaux de fonctionnalités',
     },
     'secrets-management': {
+      advice:
+        'Prenez-la quand des clés traînent dans la configuration et qu’une page d’hameçonnage pourrait les prendre.',
       blurb: 'Les clés vivent dans un coffre, donc une page d’hameçonnage n’a rien à voler.',
       name: 'Gestion des secrets',
     },
     'spam-filter': {
+      advice: 'Prenez-la quand le spam enterre votre Postbox et que de vrais courriers se perdent.',
       blurb:
         'Ajoute un filtre à la boîte qui range le spam dans son dossier, et parfois aussi un vrai courrier.',
       name: 'Filtre antispam',
     },
     'on-call': {
+      advice: 'Prenez-la quand des incidents restent sans accusé de réception trop longtemps.',
       blurb:
         'Une astreinte répond à la page, donc un incident est pris en compte en quelques minutes.',
       name: 'Astreinte',
     },
     runbooks: {
+      advice: 'Prenez-la quand le même type d’incident revient sans cesse.',
       blurb:
         'Rédigez un manuel pour un type d’incident que l’équipe a déjà traité : il se résout alors tout seul.',
       name: 'Manuels d’exploitation',
     },
     'sre-team': {
+      advice: 'Prenez-la quand les incidents durent trop longtemps et que le MTTR est le problème.',
       blurb:
         'Débloque l’équipe SRE : MTTR −40 %, et un élément d’action ouvert pèse deux fois moins.',
       name: 'Équipe SRE',
     },
     'enterprise-sales': {
+      advice: 'Prenez-la quand vous voulez des clients entreprise et pouvez signer un SLA.',
       blurb:
         'Signe le SLA : une semaine de disponibilité manquée rembourse des crédits aux clients.',
       name: 'Vente aux entreprises',
     },
     'online-migrations': {
+      advice:
+        'Prenez-la quand un changement de schéma verrouille une grosse table et bloque les écritures.',
       blurb:
         'Modifie une grande table sans tenir son verrou, donc les écritures continuent pendant une migration.',
       name: 'Migrations de schéma en ligne',
     },
     'leap-smearing': {
+      advice:
+        'Prenez-la quand une seconde intercalaire pourrait faire expirer un bail ou faire sauter une horloge.',
       blurb:
         "Répartit la seconde intercalaire sur toute la journée : aucune horloge ne saute et aucun bail n'expire trop tôt.",
       name: 'Étalement de la seconde intercalaire',
     },
     'ab-testing': {
+      advice:
+        'Prenez-la quand vous livrez des Features sans savoir lesquelles font monter vos chiffres.',
       blurb:
         'Mesure le gain d’une fonctionnalité face aux utilisateurs mis de côté par son drapeau, avec un intervalle de confiance.',
       name: 'Test A/B',
     },
     'hiring-pipeline': {
+      advice: 'Prenez-la quand le recrutement prend trop de temps.',
       blurb:
         'Les recruteurs entretiennent un vivier, donc chaque embauche prend 30 % de temps calendaire en moins.',
       name: 'Pipeline de recrutement',
     },
     'trunk-based': {
+      advice: 'Prenez-la quand la Team livre trop rarement et que les branches s’accumulent.',
       blurb:
         'De petits changements arrivent sur une seule branche plusieurs fois par jour, donc l’équipe livre 50 % plus souvent.',
       name: 'Développement sur tronc commun',
     },
     'platform-team': {
+      advice:
+        'Prenez-la quand vous gérez des Clusters et que le pipeline et les déploiements sont trop longs.',
       blurb:
         'Débloque l’équipe plateforme : elle gère les clusters et le pipeline, et divise par deux le temps de déploiement.',
       name: 'Équipe Plateforme',
     },
     'data-team': {
+      advice: 'Prenez-la quand les rapports et les Features d’IA coûtent trop cher à construire.',
       blurb:
         'Débloque l’équipe données : les fonctionnalités de rapport et d’IA coûtent 30 % de moins, et un pipeline accuse deux fois moins de retard.',
       name: 'Équipe données',
     },
     'l4-lb': {
+      advice: 'Prenez-la quand un Load Balancer qui lit le HTTP plafonne votre débit.',
       blurb:
         'Un répartiteur de charge transmet le TCP au lieu de lire le HTTP : dix fois le débit, un cinquième du saut et un prix moindre, sans routage par type ni nouvelles tentatives.',
       name: 'Répartition de charge L4',
     },
     'rate-limiting': {
+      advice: 'Prenez-la quand une rafale d’appels submerge votre backend.',
       blurb:
         'Un seau à jetons sur la passerelle : une rafale jusqu’à la capacité du seau passe entière, et la moyenne dans la durée reste au plafond.',
       name: 'Limitation de débit',
     },
     esi: {
+      advice:
+        'Prenez-la quand les pages connectées manquent le CDN à cause de leurs parties personnelles.',
       blurb:
         'Le CDN met en cache la coquille commune d’une page connectée et remplit les parties personnelles en périphérie, donc 20 % de vues de page de plus touchent le cache.',
       name: 'Inclusions côté edge',
     },
     'bot-management': {
+      advice: 'Prenez-la quand votre WAF bloque de vrais utilisateurs avec les bots.',
       blurb:
         'Un WAF qui met au défi les clients suspects au lieu de les bloquer : il bloque les mêmes robots et prend moins d’utilisateurs réels pour des robots.',
       name: 'Gestion des robots',
     },
     'scheduled-scaling': {
+      advice: 'Prenez-la quand un pic quotidien connu arrive avant que l’Autoscaler réagisse.',
       blurb:
         'Un autoscaler ajoute des copies avant le pic quotidien connu, pour qu’elles soient chaudes à son arrivée.',
       name: 'Mise à l’échelle planifiée',
     },
     'arm-instances': {
+      advice:
+        'Prenez-la quand le Burn de calcul est élevé et que vous voulez les mêmes vCPU et RAM pour moins cher.',
       blurb:
         'Débloque la famille d’instances ARM : les mêmes vCPU et RAM que General pour 0,8× le prix.',
       name: 'Instances ARM',
     },
     quantization: {
+      advice:
+        'Prenez-la quand un Node GPU est trop lent ou trop gros et que vous pouvez sacrifier un peu de qualité de réponse.',
       blurb:
         'Un nœud GPU exécute des poids INT8 ou INT4 : plus rapide et plus petit, et ses réponses valent 5 % ou 15 % de moins.',
       name: 'Quantification',
     },
     'continuous-batching': {
+      advice: 'Prenez-la quand un Node GPU est occupé mais que le débit reste faible.',
       blurb:
         'Un nœud GPU regroupe les invites à mesure qu’elles arrivent : un lot plus grand augmente le débit sans augmenter le délai avant le premier jeton.',
       name: 'Traitement par lots continu',
     },
     bulkheads: {
+      advice:
+        'Prenez-la quand une seule dépendance lente peut avaler tous les emplacements d’un appelant.',
       blurb:
         'Un lien plafonne le nombre de créneaux de son appelant qu’une dépendance peut tenir : une dépendance lente abandonne ses propres appels et laisse le reste servir.',
       name: 'Cloisons',
     },
     'graceful-degradation': {
+      advice:
+        'Prenez-la quand un App Server saturé doit garder les types légers rapides et abandonner les coûteux.',
       blurb:
         'Un serveur applicatif saturé coupe d’abord ses types les plus coûteux : les types bon marché gardent leur latence et les coûteux échouent vite.',
       name: 'Dégradation gracieuse',
     },
     'hedged-requests': {
+      advice:
+        'Prenez-la quand la queue de latence d’un Link fait mal et qu’une seconde copie coûte peu.',
       blurb:
         'Un lien envoie une seconde copie d’un appel lent après le p95 et garde la réponse la plus rapide : la queue baisse et le destinataire voit 10 % d’appels en plus.',
       name: 'Requêtes redondantes',
     },
     'chaos-engineering': {
+      advice:
+        'Prenez-la quand vous voulez trouver votre Node le plus faible avant qu’un incident ne le fasse.',
       blurb:
         'Une expérience planifiée fait échouer votre nœud le plus faible quelques secondes et le nomme : elle rapporte de l’intuition d’échec et prouve que la conception survit.',
       name: 'Ingénierie du chaos',
     },
     denormalization: {
+      advice:
+        'Prenez-la quand des lectures riches en jointures coûtent trop de CPU à la base de données et que vous pouvez payer des écritures plus lentes.',
       blurb:
         'Une base garde une copie pré-jointée : les lectures coûtent 30 % de CPU en moins, et chaque écriture 20 % de plus.',
       name: 'Dénormalisation',
     },
     precompute: {
+      advice:
+        'Prenez-la quand les rapports parcourent trop de données et peuvent se contenter de données un peu anciennes.',
       blurb:
         'Une base répond à un rapport depuis une vue stockée : moitié moins de CPU de balayage, et des chiffres aussi anciens que le rafraîchissement.',
       name: 'Vues matérialisées',
     },
     'binary-rpc': {
+      advice: 'Prenez-la quand la sérialisation représente une grande part du CPU du backend.',
       blurb:
         'Les services sérialisent les appels en binaire plutôt qu’en texte : moitié moins de CPU de sérialisation sur chaque appel interne.',
       name: 'RPC binaire entre services',
     },
     outbox: {
+      advice: 'Prenez-la quand une écriture et son événement peuvent diverger après un plantage.',
       blurb:
         'Une écriture et son événement arrivent dans une seule transaction, et un relais la publie : les copies cessent de diverger quand une publication échoue.',
       name: 'Boîte d’envoi transactionnelle',
     },
     'expand-contract': {
+      advice: 'Prenez-la quand une migration ne doit jamais verrouiller une table.',
       blurb:
         'Un changement de schéma ajoute la nouvelle forme, la remplit, puis supprime l’ancienne : aucun verrou de table, donc une migration ne peut jamais bloquer les écritures.',
       name: 'Élargir puis contracter',
     },
     profiling: {
+      advice: 'Prenez-la quand vous ne savez pas ce qui limite chaque Node.',
       blurb:
         'Nomme la ressource qui limite chaque nœud : CPU, workers, mémoire, connexions ou disque.',
       name: 'Profilage continu',
     },
     'tail-sampling': {
+      advice: 'Prenez-la quand les traces lentes et échouées se noient parmi les normales.',
       blurb: 'Conserve les traces lentes et échouées : deux fois plus d’intuition d’échec.',
       name: 'Échantillonnage par la queue',
     },
     rum: {
+      advice:
+        'Prenez-la quand le serveur semble rapide mais que les Users mobiles voient encore des pages lentes.',
       blurb:
         'Latence du côté de l’utilisateur, répartie par appareil : ordinateur, mobile et tablette.',
       name: 'Suivi des utilisateurs réels',
     },
     'anomaly-detection': {
+      advice:
+        'Prenez-la quand les incidents culminent avant qu’une alerte de seuil ne se déclenche.',
       blurb:
         'Prévoit le pic de trafic de demain et alerte avant qu’un incident n’atteigne son pic.',
       name: 'Détection d’anomalies',
     },
     'credential-protection': {
+      advice: 'Prenez-la quand des rafales de bourrage d’identifiants frappent votre connexion.',
       blurb:
         'Bloque la majorité d’une rafale de robots de credential stuffing avant qu’elle n’atteigne la connexion.',
       name: 'Protection contre le credential stuffing',
     },
     'pen-testing': {
+      advice:
+        'Prenez-la quand vous voulez connaître votre type d’incident le plus faible avant qu’un attaquant ne le fasse.',
       blurb:
         'Révèle le type d’incident le plus faible de la conception une fois par semaine calendaire.',
       name: 'Test d’intrusion',
     },
     rightsizing: {
+      advice:
+        'Prenez-la quand des Nodes restent surtout inactifs et que vous ne savez pas lesquels.',
       blurb:
         'Marque les nœuds sous 30 % d’utilisation au pic, pour repérer facilement les machines surdimensionnées.',
       name: 'Rapport de dimensionnement',
     },
     'egress-optimization': {
+      advice: 'Prenez-la quand la sortie de données pèse lourd dans votre facture.',
       blurb: 'Une variante du stockage objet au tarif R2 : aucune sortie vers Internet.',
       name: 'Optimisation de la sortie',
     },
     'unit-economics': {
+      advice: 'Prenez-la quand vous ne savez pas quels types de requêtes perdent de l’argent.',
       blurb: 'Coût par requête servie, pour chaque type de requête.',
       name: 'Économie unitaire',
     },
     'cost-allocation': {
+      advice: 'Prenez-la quand vous devez voir quel Service ou quelle Team fait grimper les coûts.',
       blurb: 'Coût par service et par équipe, à partir des nœuds que possède chaque service.',
       name: 'Répartition des coûts',
     },
     'savings-plans': {
+      advice:
+        'Prenez-la quand vos dépenses de calcul sont stables et que vous voulez une remise sans engagement par Node.',
       blurb:
         '20 % de réduction sur le Burn de chaque nœud de calcul, à la demande ou non, sans engagement par nœud.',
       name: 'Plans d’économies',

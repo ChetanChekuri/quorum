@@ -2911,953 +2911,1244 @@ export const catalog: Catalog = {
   },
   research: {
     stripe: {
+      advice: 'Tómala cuando tengas Users que valga la pena cobrar. Los pagos se cobran solos.',
       name: 'Stripe Billing',
       blurb: 'Los pagos se cobran solos.',
     },
     'dns-rr': {
+      advice: 'Tómala cuando un host no puede con todos los Users. Los reparte entre varios.',
       name: 'Round robin de DNS',
       blurb: 'Desbloquea DNS: reparte los usuarios entre hasta 8 hosts.',
     },
     'load-balancing': {
       name: 'Balanceo de carga',
+      advice: 'Tómala cuando un App Server llega a su límite y los Users empiezan a hacer cola.',
       blurb:
         'Desbloquea el balanceador de carga: reparte por capacidad y se salta los hosts caídos.',
     },
     'custom-instances': {
+      advice: 'Tómala cuando una instancia fija desperdicia CPU, memoria o disco que no usas.',
       name: 'Instancias personalizadas',
       blurb:
         'Desbloquea piezas de CPU, memoria y disco por separado, con precios que cambian cada semana. Antes, un Nodo compra un tipo de instancia fijo.',
     },
     'health-checks': {
+      advice:
+        'Tómala cuando tengas varios hosts detrás de DNS, para que uno caído deje de recibir Users.',
       name: 'Comprobaciones de estado',
       blurb: 'DNS deja de enviar usuarios a un host caído.',
     },
     'auth-provider': {
+      advice:
+        'Tómala cuando los inicios de sesión se comen la CPU que tus App Servers necesitan para el trabajo real.',
       name: 'Identidad gestionada',
       blurb:
         'Desbloquea el proveedor de autenticación. Los inicios de sesión dejan de costarte CPU.',
     },
     caching: {
       name: 'Caché',
+      advice:
+        'Tómala cuando las lecturas mantienen ocupada la base de datos. La mayoría no necesita llegar a ella.',
       blurb:
         'Desbloquea Redis. La mayoría de las consultas de lectura no llegan ni a la base de datos.',
     },
     pooling: {
       name: 'Pooling de conexiones',
+      advice: 'Tómala cuando la base de datos se queda sin conexiones.',
       blurb:
         'Desbloquea PgBouncer. Las conexiones de la aplicación comparten unas pocas conexiones de base de datos.',
     },
     replication: {
       name: 'Réplicas de lectura',
+      advice: 'Tómala cuando una sola base de datos no puede con todas las lecturas.',
       blurb: 'Desbloquea la réplica de lectura.',
     },
     'eager-loading': {
+      advice: 'Tómala cuando un framework ORM envía tres consultas donde bastaría una.',
       name: 'Carga anticipada',
       blurb: 'Corrige las consultas N+1: los frameworks ORM envían 1 consulta de lectura, no 3.',
     },
     'query-analysis': {
       name: 'Análisis de consultas',
+      advice:
+        'Tómala antes de que llegue una consulta lenta. EXPLAIN encuentra el índice que falta.',
       blurb:
         'EXPLAIN encuentra consultas sin índice. Añade el índice desde la tarjeta de la base de datos.',
     },
     logs: {
       name: 'Logs estructurados',
+      advice: 'Tómala primero. Separa los errores por causa y ves por qué fallan las peticiones.',
       blurb:
         'Los errores se separan por causa: varados, descartados, rechazados, caídos, obsoletos, oom.',
     },
     metrics: {
       name: 'Métricas',
+      advice: 'Tómala cuando no sepas qué Node es el cuello de botella.',
       blurb: 'Gráficos de historial para cada nodo.',
     },
     percentiles: {
+      advice:
+        'Tómala cuando la media se ve bien pero los Users siguen quejándose de páginas lentas.',
       name: 'Percentiles',
       blurb: 'p50, p95 y p99 junto a la media. Mira cuánto esconde la media.',
     },
     alerting: {
       name: 'Alertas',
+      advice: 'Tómala cuando te enteras de los incidentes solo después de que se van los Users.',
       blurb: 'Un aviso cuando los errores, el p99 o la saturación cruzan un umbral.',
     },
     funnels: {
+      advice: 'Tómala cuando los registros se estancan y no sabes dónde se van los Users.',
       name: 'Analítica de embudos',
       blurb: 'Mira dónde caen los registros y arréglalo: crecimiento de usuarios +10%.',
     },
     'php-fpm': {
+      advice:
+        'Tómala cuando Apache se queda sin RAM porque cada petición retiene un proceso entero.',
       name: 'PHP-FPM',
       blurb: 'Un pool de workers en lugar de procesos Apache. Tú fijas el tamaño del pool.',
     },
     opcache: {
+      advice:
+        'Tómala cuando la CPU de PHP es tu límite y compilar los mismos scripts en cada petición la desperdicia.',
       name: 'OPcache',
       blurb: 'PHP deja de compilar scripts en cada petición: 2.5× de velocidad de CPU.',
     },
     'lang-ruby': {
+      advice: 'Tómala cuando quieras un Stack de Ruby: rápido de construir, pesado en memoria.',
       name: 'Ruby',
       blurb:
         'Un proceso por núcleo, 5 hilos cada uno. Los hilos solapan las esperas; el GVL mantiene la CPU en un solo núcleo.',
     },
     'lang-node': {
+      advice: 'Tómala cuando quieras un solo event loop que espera a la base de datos gratis.',
       name: 'Node.js',
       blurb:
         'Un único bucle de eventos. Esperar no cuesta nada, pero usa un núcleo, y una petición lenta bloquea todas las demás.',
     },
     'lang-python': {
+      advice: 'Tómala cuando quieras un Stack de Python, o el ecosistema que traen sus frameworks.',
       name: 'Python',
       blurb:
         'Un pool de workers síncronos, una petición cada uno. Como PHP-FPM con más memoria por worker.',
     },
     'node-cluster': {
+      advice: 'Tómala cuando Node.js usa un solo núcleo y el resto de la máquina está parado.',
       name: 'Modo clúster de Node.js',
       blurb:
         'Un bucle de eventos por núcleo. Usa todos los núcleos; la memoria y las conexiones crecen con los núcleos.',
     },
     'libuv-pool': {
+      advice:
+        'Tómala cuando el hash de contraseñas bloquea el event loop y otras peticiones esperan detrás de los inicios de sesión.',
       name: 'Pool de hilos de libuv',
       blurb:
         'El hash de contraseñas sale del bucle de eventos, así que los inicios de sesión dejan de bloquear otras peticiones.',
     },
     'fw-laravel': {
+      advice: 'Tómala cuando quieras lanzar funcionalidades PHP rápido y puedas pagar en CPU.',
       name: 'Laravel',
       blurb:
         'Entrega funcionalidades rápido, y el trabajo en segundo plano cuesta un 20% menos de horas de desarrollo. 1.8× de CPU (1.1× en modo worker), y Eloquent hace 3 consultas de lectura donde bastaría con 1.',
     },
     'fw-rails': {
+      advice: 'Tómala cuando quieras funcionalidades Ruby rápido y páginas vistas que rindan más.',
       name: 'Rails',
       blurb:
         'Entrega funcionalidades rápido, las vistas de página ganan un 20% más. 1.5× de CPU y consultas N+1.',
     },
     'fw-express': {
+      advice:
+        'Tómala cuando quieras el arranque más ligero de Node.js y puedas vigilar que el middleware no se desborde.',
       name: 'Express',
       blurb:
         'Mínimo y en todas partes. 1.1× de CPU, y la maraña de middleware hace que la deuda técnica crezca un 10% más rápido.',
     },
     'fw-django': {
+      advice:
+        'Tómala cuando quieras funcionalidades Python rápido y herramientas internas baratas gracias al sitio de administración.',
       name: 'Django',
       blurb:
         'Entrega funcionalidades rápido, y las herramientas internas cuestan un 30% menos de horas de desarrollo con el panel de administración. 1.4× de CPU y consultas N+1.',
     },
     'fw-symfony': {
+      advice:
+        'Tómala cuando un código PHP necesite estructura y puedas pagar 1.5× de CPU por ella.',
       name: 'Symfony',
       blurb:
         'Estructura estricta: un 30% menos de coordinación y una deuda técnica que crece un 30% más despacio. 1.5× de CPU y sin consultas N+1.',
     },
     'fw-sinatra': {
+      advice: 'Tómala cuando una app Ruby deba seguir pequeña y ligera.',
       name: 'Sinatra',
       blurb: 'Ligero. 1.1× de CPU.',
     },
     'fw-flask': {
+      advice: 'Tómala cuando una app Python deba seguir pequeña y ligera.',
       name: 'Flask',
       blurb: 'Ligero. 1.1× de CPU.',
     },
     keepalive: {
+      advice: 'Tómala cuando muchas llamadas internas pagan cada una un nuevo handshake TCP.',
       name: 'Reutilización de conexiones',
       blurb: 'Keep-alive: las llamadas internas se saltan el handshake TCP, 1 ms cada una.',
     },
     gzip: {
+      advice:
+        'Tómala cuando las páginas y lecturas son grandes y el ancho de banda cuesta más que la CPU libre.',
       name: 'Compresión',
       blurb:
         'Gzip: las respuestas de página y de lectura son un 70% más pequeñas, a cambio de un 10% más de CPU.',
     },
     timeouts: {
+      advice:
+        'Tómala cuando una llamada lenta puede retener a un worker una eternidad, o una llamada fallida hace fallar una petición.',
       name: 'Tiempos de espera y reintentos',
       blurb:
         'Fija el tiempo de espera de cada llamada en 1, 5 o 30 s, y reintenta las llamadas fallidas.',
     },
     'lb-algorithms': {
+      advice:
+        'Tómala cuando un host se vuelve lento y un balanceador de carga simple sigue enviándole trabajo.',
       name: 'Algoritmos de balanceo de carga',
       blurb: 'Menos conexiones y power of two choices.',
     },
     ci: {
       name: 'Entrega continua',
+      advice: 'Tómala cuando los despliegues rompen cosas o tardan demasiado.',
       blurb:
         'Un pipeline despliega en 5 minutos, no en 30, y puede revertir un despliegue defectuoso. Recreate y Rolling vienen incluidos.',
     },
     'blue-green': {
+      advice:
+        'Tómala cuando un mal despliegue afecta a demasiados Users y puedes pagar una segunda copia de la flota.',
       name: 'Despliegues blue-green',
       blurb:
         'Blue-green: la nueva versión arranca junto a la anterior, así que un despliegue defectuoso rompe el 10% de las peticiones.',
     },
     canary: {
+      advice:
+        'Tómala cuando necesites el menor radio de impacto y puedas aceptar el despliegue más lento.',
       name: 'Despliegues canario',
       blurb:
         'Canario: el 5% del tráfico conoce primero la nueva versión. El menor radio de impacto, el despliegue más lento.',
     },
     'code-review': {
+      advice:
+        'Tómala cuando los malos despliegues no paran y las Funcionalidades salen con costes ocultos.',
       name: 'Revisión de código',
       blurb:
         'Muestra los costes ocultos de una funcionalidad antes de que se despliegue. Despliegues defectuosos −20%.',
     },
     'testing-culture': {
+      advice: 'Tómala cuando ya tengas un pipeline y los malos despliegues aún llegan a los Users.',
       name: 'Pruebas automatizadas',
       blurb: 'El pipeline ejecuta pruebas antes de cada despliegue. Despliegues defectuosos -30%.',
     },
     'full-text-search': {
+      advice: 'Tómala cuando las búsquedas ralentizan la base de datos.',
       name: 'Búsqueda de texto completo',
       blurb: 'Desbloquea el motor de búsqueda. Postgres deja de atender la búsqueda.',
     },
     'object-storage': {
+      advice: 'Tómala cuando las subidas llenan Postgres y lo vuelven lento y caro.',
       name: 'Almacenamiento de objetos',
       blurb: 'Desbloquea el almacenamiento de objetos. Las subidas dejan de acabar en Postgres.',
     },
     'cache-strategies': {
+      advice: 'Tómala cuando una Caché simple sirve datos obsoletos o deja las escrituras lentas.',
       name: 'Estrategias de caché',
       blurb:
         'Read-through, write-through y write-behind: la caché se hace cargo de la lectura y de la escritura.',
     },
     'lifecycle-rules': {
+      advice: 'Tómala cuando objetos viejos que nadie lee ocupan almacenamiento caro.',
       name: 'Reglas de ciclo de vida del almacenamiento',
       blurb: 'Los objetos antiguos pasan solos a una clase de almacenamiento más barata.',
     },
     retention: {
+      advice:
+        'Tómala cuando una base de datos grande cuesta demasiado de almacenar y las filas viejas ralentizan los informes.',
       name: 'Políticas de retención',
       blurb:
         'Una base de datos archiva o borra filas antiguas: almacenamiento más barato, informes más lentos.',
     },
     cdn: {
       name: 'Entrega de contenido',
+      advice: 'Tómala cuando el tráfico de páginas y el coste de salida no dejan de crecer.',
       blurb: 'Desbloquea la CDN: páginas respondidas en el edge, egress más barato.',
     },
     waf: {
+      advice:
+        'Tómala cuando los bots inundan el borde o los ataques siguen llegando a tus App Servers.',
       name: 'Firewall de aplicaciones web',
       blurb: 'Desbloquea el WAF: bloquea bots y, con ellos, a algunos usuarios reales.',
     },
     'api-gateway': {
+      advice:
+        'Tómala cuando muchos tipos de petición necesitan enrutamiento y un límite de tasa en una sola puerta de entrada.',
       name: 'API Gateway',
       blurb:
         'Desbloquea el API Gateway: la puerta de entrada que enruta cada tipo de petición y limita la tasa de cada llamada.',
     },
     websockets: {
+      advice:
+        'Tómala cuando una Funcionalidad necesita conexiones abiertas para mensajes en tiempo real.',
       name: 'WebSockets',
       blurb:
         'Desbloquea el hub en tiempo real: mantiene las conexiones abiertas que necesitan los mensajes en tiempo real.',
     },
     'background-jobs': {
       name: 'Trabajos en segundo plano',
+      advice: 'Tómala cuando el trabajo lento bloquea el camino de la petición.',
       blurb: 'Desbloquea el Worker: tu código, fuera del camino de la petición.',
     },
     queues: {
+      advice: 'Tómala cuando los App Servers esperan trabajo lento que un Worker podría hacer.',
       name: 'Colas de mensajes',
       blurb:
         'Desbloquea la cola. Los servidores de aplicaciones pasan el trabajo lento a los Workers.',
     },
     'stampede-protection': {
+      advice:
+        'Tómala cuando el reinicio de una Caché envía todos los fallos a la base de datos a la vez.',
       name: 'Protección contra estampidas',
       blurb: 'Una caché fría agrupa los fallos, así la base de datos aguanta mientras se llena.',
     },
     'cache-warming': {
+      advice:
+        'Tómala cuando una Caché reiniciada está fría demasiado tiempo y perjudica a la base de datos.',
       name: 'Precalentamiento de caché',
       blurb: 'Una caché vuelve de un reinicio en su mayoría caliente.',
     },
     'lang-go': {
+      advice:
+        'Tómala cuando quieras concurrencia barata y poca huella, y puedas pagar una contratación más lenta.',
       name: 'Go',
       blurb:
         'Goroutines en todos los núcleos. Esperar cuesta unos pocos KB, no un worker. El GC consume CPU cuando el heap está lleno.',
     },
     'lang-java': {
+      advice:
+        'Tómala cuando quieras un Stack JVM maduro y puedas vivir con un calentamiento lento.',
       name: 'Java',
       blurb:
         'Una JVM, 200 hilos en todos los núcleos. Arranca al 30% de velocidad y calienta durante 30 s. Cada petición en espera ocupa un hilo.',
     },
     'lang-csharp': {
+      advice:
+        'Tómala cuando quieras async en cada núcleo y un calentamiento más corto que el de la JVM.',
       name: 'C#',
       blurb:
         '.NET async en todos los núcleos. Esperar no ocupa ningún hilo. Un calentamiento JIT más corto que el de la JVM.',
     },
     'fw-gin': {
+      advice:
+        'Tómala cuando quieras un framework Go rápido y completo con casi nada de sobrecarga de CPU.',
       name: 'Gin',
       blurb: 'Un router ligero. 1.05× de CPU.',
     },
     'fw-spring-boot': {
+      advice:
+        'Tómala cuando un Stack Java necesite estructura y puedas pagar 1.5× de CPU y un arranque largo.',
       name: 'Spring Boot',
       blurb:
         'Estructura para equipos grandes: un 30% menos de coordinación. 1.3× de CPU, 200 MB más y 15 s más de arranque.',
     },
     'fw-aspnet': {
+      advice: 'Tómala cuando un Stack C# necesite estructura y buena velocidad a la vez.',
       name: 'ASP.NET Core',
       blurb: 'Rápido y completo. 1.05× de CPU.',
     },
     tracing: {
+      advice: 'Tómala cuando sabes que un tipo de petición es lento pero no qué Node lo causa.',
       name: 'Trazado distribuido',
       blurb:
         'El tiempo de cada tipo de petición, nodo a nodo. Nombra el salto más lento de cada tipo.',
     },
     'trace-search': {
+      advice:
+        'Tómala cuando los Estudios tardan demasiado y quieres que se ejecuten un 25% más rápido.',
       name: 'Búsqueda de trazas',
       blurb: 'Los estudios se ejecutan un 25% más rápido.',
     },
     notebooks: {
+      advice:
+        'Tómala cuando los Estudios aún tardan demasiado y quieres que se ejecuten otro 25% más rápido.',
       name: 'Notebooks',
       blurb: 'Los estudios se ejecutan un 25% más rápido.',
     },
     'cert-automation': {
+      advice:
+        'Tómala cuando un certificado caducado es un riesgo que no puedes permitirte vigilar a mano.',
       name: 'Automatización de certificados',
       blurb: 'Los certificados se renuevan solos antes de caducar.',
     },
     'lang-elixir': {
+      advice: 'Tómala cuando quieras procesos ligeros que nunca se bloquean entre sí.',
       name: 'Elixir',
       blurb:
         'Procesos con planificación apropiativa en todos los núcleos. Ninguna petición bloquea a otra, y cada proceso recoge su propia basura. CPU lenta.',
     },
     'lang-rust': {
+      advice:
+        'Tómala cuando la CPU y la memoria te limiten y puedas pagar con un trabajo de funcionalidades más lento.',
       name: 'Rust',
       blurb:
         'Tareas async en todos los núcleos, sin GC, poca memoria. Una tarea intensiva en CPU bloquea un hilo worker.',
     },
     'lang-zig': {
+      advice:
+        'Tómala cuando quieras el runtime más rápido y puedas pagar en Horas de desarrollo y riesgo.',
       name: 'Zig',
       blurb:
         'Código nativo con asignadores explícitos y sin GC. Un servidor de 64 hilos usa todos los núcleos, pero cada petición en espera ocupa un hilo. El estado persistente puede sufrir fugas.',
     },
     'lang-haskell': {
+      advice:
+        'Tómala cuando quieras tipado fuerte y puedas pagar con compilaciones y contratación más lentas.',
       name: 'Haskell',
       blurb:
         'Warp ejecuta hilos GHC ligeros repartidos entre los núcleos. Especialistas productivos, pero con compilaciones y contrataciones más lentas. Las esperas de E/S no ocupan ningún hilo del sistema operativo; el GC de heap compartido añade pausas y coste de CPU.',
     },
     'fw-phoenix': {
+      advice: 'Tómala cuando uses Elixir y quieras páginas LiveView que rindan más.',
       name: 'Phoenix',
       blurb: 'Las páginas LiveView ganan un 30% más. 1.1× de CPU.',
     },
     checkout: {
+      advice:
+        'Tómala cuando quieras que los Users paguen por lo que usan y puedas añadir un proveedor de pagos.',
       name: 'Checkout',
       blurb: 'Desbloquea el proveedor de pagos y la funcionalidad Checkout.',
     },
     'tiered-caching': {
+      advice: 'Tómala cuando los bordes de la CDN devuelven demasiados fallos a tu origen.',
       name: 'Caché por niveles',
       blurb:
         'Los edges de la CDN consultan un nivel regional antes del origen: el 92% del vídeo sale del edge.',
     },
     'multi-az': {
+      advice: 'Tómala cuando la caída de una zona se llevaría todo tu servicio.',
       name: 'Múltiples zonas',
       blurb: 'Coloca nodos en tres zonas y dale a un nodo de datos un standby en otra zona.',
     },
     autoscaling: {
       name: 'Autoescalado',
+      advice:
+        'Tómala cuando el tráfico oscila durante el día y la capacidad fija desperdicia dinero o se queda corta.',
       blurb:
         'Desbloquea el autoescalador: las copias de un servidor de aplicaciones o de un Worker siguen la carga.',
     },
     containers: {
+      advice: 'Tómala cuando tengas muchos Nodes y necesites escalar en segundos, no en minutos.',
       name: 'Orquestación de contenedores',
       blurb: 'Desbloquea el clúster de Kubernetes: un 15% menos de gasto, escalado en 30 s.',
     },
     serverless: {
+      advice: 'Tómala cuando la carga tiene picos y no quieres pagar máquinas inactivas.',
       name: 'Serverless',
       blurb:
         'Desbloquea la función serverless: tu código por petición, y ninguna máquina que pagar.',
     },
     'reserved-instances': {
+      advice: 'Tómala cuando tu carga estable es conocida y el Gasto es tu mayor coste.',
       name: 'Instancias reservadas',
       blurb: 'Precio reservado: 0.6× por un compromiso de una semana de calendario.',
     },
     'spot-instances': {
+      advice:
+        'Tómala cuando el trabajo puede sobrevivir a un Node reclamado y quieres el precio más bajo.',
       name: 'Instancias spot',
       blurb: 'Precio spot: 0.3×, hasta que el proveedor recupera el nodo.',
     },
     'slo-dashboards': {
+      advice: 'Tómala cuando necesites ver cuánto queda del presupuesto de errores.',
       name: 'Cuadros de mando de SLO',
       blurb: 'El presupuesto de error, en el HUD.',
     },
     'error-budgets': {
+      advice: 'Tómala cuando el Equipo deba frenar por fiabilidad y acelerar cuando sea seguro.',
       name: 'Presupuestos de error',
       blurb:
         'El presupuesto restante acelera al equipo un 10%. Un presupuesto agotado congela las funcionalidades a media velocidad.',
     },
     'backoff-jitter': {
+      advice:
+        'Tómala cuando los reintentos se amontonan sobre un Node en apuros y empeoran la caída.',
       name: 'Backoff con jitter',
       blurb:
         'Los reintentos esperan y se reparten, dentro de un presupuesto de un 10% más de llamadas.',
     },
     'circuit-breakers': {
+      advice: 'Tómala cuando una dependencia que falla arrastra consigo a todos los que la llaman.',
       name: 'Circuit breakers',
       blurb:
         'Un enlace deja de llamar durante 5 s cuando falla la mitad de sus llamadas, y luego lo intenta de nuevo.',
     },
     'load-shedding': {
+      advice:
+        'Tómala cuando un App Server saturado falla todas las peticiones en lugar de las baratas.',
       name: 'Descarte de carga por prioridad',
       blurb: 'Un servidor de aplicaciones saturado descarta primero los tipos de menor valor.',
     },
     'idempotency-keys': {
+      advice: 'Tómala cuando los reintentos podrían cobrar dos veces a un cliente.',
       name: 'Claves de idempotencia',
       blurb: 'Un cobro reintentado nunca cobra dos veces.',
     },
     'ryw-routing': {
+      advice:
+        'Tómala cuando los Users leen datos obsoletos justo después de escribir, por el retraso de la réplica.',
       name: 'Enrutado read-your-writes',
       blurb:
         'Un servidor de aplicaciones puede enviar al primario las lecturas que siguen a una escritura.',
     },
     'gogc-tuning': {
+      advice:
+        'Tómala cuando la memoria de Go o la CPU del GC es tu límite y necesitas otro equilibrio.',
       name: 'Ajuste del GC de Go',
       blurb: 'GOGC 50, 100 o 200: menos memoria a cambio de más CPU de GC, o al revés.',
     },
     'fw-axum': {
+      advice: 'Tómala cuando uses Rust y quieras un framework sin CPU extra.',
       name: 'Axum',
       blurb: 'Construido sobre Tokio y Tower. Sin CPU extra.',
     },
     'fw-actix': {
+      advice: 'Tómala cuando uses Rust y quieras uno de los frameworks más rápidos.',
       name: 'Actix Web',
       blurb: 'Entre los más rápidos en los benchmarks. 0.95× de CPU.',
     },
     zgc: {
+      advice:
+        'Tómala cuando las pausas del GC de Java dañan la latencia de cola y puedes ceder un 10% de rendimiento.',
       name: 'ZGC',
       blurb:
         'Java se detiene 1 ms en lugar de 30 ms, a cambio de un 10% del rendimiento y un 15% más de memoria.',
     },
     'data-warehouse': {
+      advice:
+        'Tómala cuando los informes escanean la base de datos primaria y la ralentizan para todos.',
       name: 'Almacenamiento de datos',
       blurb: 'Desbloquea el almacén de datos. Los informes dejan de escanear el primario.',
     },
     'event-streaming': {
+      advice:
+        'Tómala cuando los consumidores necesitan reproducir mensajes, algo que una Cola no puede hacer.',
       name: 'Streaming de eventos',
       blurb:
         'Desbloquea el flujo de eventos: un log que conserva sus mensajes, para que los consumidores los reproduzcan.',
     },
     embeddings: {
+      advice: 'Tómala cuando las respuestas de IA deban usar tus propios documentos.',
       name: 'Embeddings',
       blurb:
         'Desbloquea el índice vectorial. Las respuestas de IA usan tus propios documentos, y Python conserva su ventaja.',
     },
     'hosted-models': {
+      advice: 'Tómala cuando quieras prompts de IA sin comprar GPUs.',
       name: 'Modelos alojados',
       blurb: 'Desbloquea la API de LLM: prompts de IA sin GPUs, pagando por token.',
     },
     'model-serving': {
+      advice:
+        'Tómala cuando el tráfico de IA sea lo bastante estable para mantener ocupadas las GPUs.',
       name: 'Servicio de modelos',
       blurb:
         'Desbloquea el Nodo GPU: prompts de IA a un precio por token más bajo, si se mantiene ocupado.',
     },
     pitr: {
+      advice: 'Tómala cuando perder un día de datos acabaría con la Empresa.',
       name: 'Recuperación a un punto en el tiempo',
       blurb:
         'Copias de seguridad para la base de datos: snapshots nocturnos, o archivado de WAL con minutos de RPO.',
     },
     'tls-everywhere': {
+      advice: 'Tómala cuando necesites SOC 2 o te importe que se lea el tráfico interno.',
       name: 'TLS en todas partes',
       blurb: 'Cifra cada enlace interno. Obligatorio para SOC 2.',
     },
     http2: {
+      advice: 'Tómala cuando las páginas vistas pasan demasiado tiempo en el salto del usuario.',
       name: 'HTTP/2',
       blurb:
         'Una conexión lleva muchas peticiones: un 15% menos de salto de usuario en las vistas de página.',
     },
     'sync-replication': {
+      advice:
+        'Tómala cuando necesites que una escritura sobreviva a perder el primario, o quieras consenso.',
       name: 'Replicación síncrona',
       blurb: 'Las escrituras esperan a una réplica. Obligatorio para el consenso.',
     },
     'restore-drills': {
+      advice:
+        'Tómala cuando tengas copias de seguridad pero nunca hayas probado que una restauración funciona.',
       name: 'Simulacros de restauración',
       blurb:
         'Se prueban las copias de seguridad, así una restauración funciona cuando de verdad importa.',
     },
     'dependency-scanning': {
+      advice: 'Tómala cuando necesites SOC 2 o temas una biblioteca vulnerable.',
       name: 'Escaneo de dependencias',
       blurb:
         'Cada build revisa sus librerías en busca de vulnerabilidades conocidas. Obligatorio para SOC 2.',
     },
     sharding: {
+      advice: 'Tómala cuando una sola base de datos no puede con los datos o las escrituras.',
       name: 'Sharding',
       blurb: 'Divide los datos entre nodos por clave.',
     },
     'encryption-at-rest': {
+      advice: 'Tómala cuando necesites SOC 2 o guardes datos que deben seguir siendo privados.',
       name: 'Cifrado en reposo',
       blurb: 'Los discos y las copias de seguridad están cifrados. Obligatorio para SOC 2.',
     },
     'multi-region': {
+      advice:
+        'Tómala cuando los Users de otro continente sufren saltos lentos, o una región es un punto único de fallo.',
       name: 'Múltiples regiones',
       blurb: 'Abre una región en otro continente. Cada región es una pestaña.',
     },
     'geo-dns': {
+      advice: 'Tómala cuando tengas varias regiones y los Users deban llegar a la suya.',
       name: 'GeoDNS',
       blurb: 'Los usuarios van a su propia región, o a la más cercana que siga viva.',
     },
     'infra-as-code': {
+      advice: 'Tómala cuando necesites copiar una región a otra y mantenerlas sincronizadas.',
       name: 'Infraestructura como código',
       blurb:
         'Elige una herramienta de IaC. Crea un espejo de una región en otra y aplica planes para mantenerlo sincronizado.',
     },
     gitops: {
+      advice: 'Tómala cuando los espejos se desvían y quieras que se sincronicen solos.',
       name: 'GitOps',
       blurb: 'Los espejos se sincronizan solos, todos a la vez o por etapas.',
     },
     anycast: {
+      advice:
+        'Tómala cuando los Users lejanos sufren el salto del usuario y quieras quitarle 20 ms en todas partes.',
       name: 'Anycast',
       blurb: '20 ms menos de hop de usuario en todas partes.',
     },
     'document-db': {
+      advice: 'Tómala cuando las migraciones de esquema te frenan y puedas vivir sin joins.',
       name: 'Bases de datos documentales',
       blurb: 'Desbloquea el Almacén de documentos: sin migraciones de esquema y sin joins tampoco.',
     },
     'edge-compute': {
+      advice: 'Tómala cuando los handlers pequeños deban ejecutarse junto al usuario.',
       name: 'Computación en el edge',
       blurb: 'Desbloquea la Función edge: pequeños handlers que se ejecutan junto al usuario.',
     },
     http3: {
+      advice:
+        'Tómala cuando los Users lejanos aún sufren en el salto del usuario después de HTTP/2.',
       name: 'HTTP/3',
       blurb: '20% menos de hop de usuario para los usuarios lejanos.',
     },
     notifications: {
+      advice: 'Tómala cuando los Users necesiten notificaciones push para volver.',
       name: 'Notificaciones',
       blurb: 'Desbloquea el Proveedor de notificaciones push.',
     },
     'hybrid-fanout': {
+      advice:
+        'Tómala cuando los feeds van lentos porque los famosos tienen millones de seguidores.',
       name: 'Fan-out híbrido',
       blurb:
         'Push para cuentas normales, pull para celebridades. Las cachés dividen las claves calientes.',
     },
     leaderless: {
+      advice:
+        'Tómala cuando necesites que las escrituras sigan fluyendo en más de un lugar, con quórums ajustables.',
       name: 'Replicación sin líder',
       blurb: 'Desbloquea el Almacén de columnas anchas con quórums ajustables.',
     },
     consensus: {
+      advice: 'Tómala cuando necesites consistencia fuerte entre regiones.',
       name: 'Bases de datos de consenso',
       blurb: 'Desbloquea el SQL distribuido.',
     },
     'dr-drills': {
+      advice:
+        'Tómala cuando la lista de la salida a bolsa exige un plan de recuperación ante desastres probado.',
       name: 'Simulacros de recuperación ante desastres',
       blurb: 'Ejecuta el simulacro de DR para la lista de verificación de la IPO.',
     },
     soc2: {
+      advice:
+        'Tómala cuando la lista de la salida a bolsa la exija, después de TLS, el escaneo y el cifrado.',
       name: 'Programa SOC 2',
       blurb: 'Elemento de la lista de verificación de la IPO.',
     },
     'gdpr-residency': {
+      advice: 'Tómala cuando los usuarios de la UE deban ser atendidos desde una región de la UE.',
       name: 'Controles de residencia de datos',
       blurb:
         'Elemento de la lista de verificación de la IPO: los usuarios de la UE se sirven desde una región de la UE.',
     },
     'security-team': {
+      advice:
+        'Tómala cuando los hallazgos de auditoría se acumulan más rápido de lo que los arreglas.',
       name: 'Equipo de seguridad',
       blurb:
         'Elemento de la lista de verificación de la IPO. Los hallazgos de auditoría se corrigen antes de que reinicien nada.',
     },
     'investor-relations': {
+      advice: 'Tómala cuando quieras un múltiplo de valoración más alto antes de la próxima ronda.',
       name: 'Relaciones con inversores',
       blurb: 'Múltiplo de valoración +2.',
     },
     'guidance-modeling': {
+      advice:
+        'Tómala cuando des previsiones y quieras saber la probabilidad de superar cada nivel.',
       name: 'Modelado de previsión',
       blurb: 'Muestra la probabilidad de superar cada nivel de previsión.',
     },
     'php-jit': {
+      advice:
+        'Tómala cuando los tipos de petición PHP con mucha CPU son tu límite. Apenas ayuda a página y lectura.',
       name: 'PHP JIT',
       blurb:
         'El JIT de PHP 8: 1.05× CPU en los tipos web y 1.6× en los de mucho CPU. A page y read apenas les ayuda.',
     },
     'worker-threads': {
+      advice:
+        'Tómala cuando los tipos de petición con mucha CPU bloquean el event loop de Node.js.',
       name: 'Worker threads de Node.js',
       blurb:
         'Un pool de 4 worker threads (40 MB) saca los tipos de mucho CPU del bucle de eventos.',
     },
     yjit: {
+      advice: 'Tómala cuando la CPU de Ruby es tu límite y puedes ceder un 20% más de memoria.',
       name: 'YJIT',
       blurb: 'El JIT de Ruby: 1.3× de trabajo de CPU a cambio de un 20% más de memoria.',
     },
     gevent: {
+      advice:
+        'Tómala cuando los workers de Python se quedan bloqueados en llamadas lentas a la base de datos.',
       name: 'gevent',
       blurb:
         'Los hilos verdes mantienen muchas esperas de E/S por proceso, así que una base de datos lenta deja de retener un worker. El monkey patching puede romper una librería. 30 KB por conexión.',
     },
     asgi: {
+      advice: 'Tómala cuando Python necesite E/S asíncrona o conexiones en tiempo real.',
       name: 'ASGI con Uvicorn',
       blurb:
         'Asíncrono como Node.js, con CPU más lenta: una llamada bloqueante atasca el loop. Mantiene conexiones en tiempo real a 30 KB cada una, como en el diseño.',
     },
     'php-worker-mode': {
+      advice:
+        'Tómala cuando el arranque del framework cuesta demasiado por petición y puedes vigilar las fugas.',
       name: 'Modo worker de PHP',
       blurb:
         'FrankenPHP, RoadRunner u Octane: la app arranca una vez, así que desaparece la sobrecarga del framework por petición. Pierdes shared nothing, así que las fugas de memoria y la contaminación de estado pasan a ser posibles.',
     },
     swoole: {
+      advice:
+        'Tómala cuando PHP deba mantener conexiones en tiempo real o ejecutarse de forma asíncrona.',
       name: 'Swoole',
       blurb:
         'Corrutinas sobre un bucle de eventos, E/S asíncrona como Node.js y sin sobrecarga del framework por petición. Las extensiones bloqueantes atascan el bucle. Mantiene conexiones en tiempo real a 20 KB cada una.',
     },
     bun: {
+      advice: 'Tómala cuando Node.js arranca demasiado lento para el autoescalado.',
       name: 'Bun',
       blurb:
         'Un bucle de eventos más rápido y un arranque instantáneo, así que autoescala y despliega mejor que Node.js. 60 MB y sin coste de arranque. Menos maduro: un paquete que funciona en Node.js puede romperse con él.',
     },
     deno: {
+      advice:
+        'Tómala cuando los ataques a la cadena de suministro te preocupan más que la velocidad de las funcionalidades.',
       name: 'Deno',
       blurb:
         'Los permisos bloquean la mayoría de los ataques de cadena de suministro, a cambio de que el trabajo en funcionalidades sea un 10% más lento: menos paquetes son compatibles. El mismo bucle de eventos que Node.js.',
     },
     falcon: {
+      advice: 'Tómala cuando Ruby deba mantener muchas conexiones inactivas.',
       name: 'Falcon',
       blurb:
         'Los fibers mantienen muchas conexiones ociosas por proceso. Una gema que bloquea atasca el loop. 100 KB por conexión.',
     },
     pypy: {
+      advice: 'Tómala cuando la CPU de Python puro es tu límite y no necesitas extensiones en C.',
       name: 'PyPy',
       blurb:
         'El triple de CPU de Python puro que Gunicorn, tras un calentamiento del JIT. El escaso soporte de extensiones C implica que no hay bonus del ecosistema de ML. 200 MB por worker.',
     },
     'virtual-threads': {
+      advice:
+        'Tómala cuando los hilos de Java esperan a una base de datos lenta y bloquean el pool.',
       name: 'Hilos virtuales de Java',
       blurb:
         'Esperar ya no retiene un hilo de plataforma, así que una base de datos lenta solo añade latencia. Las llamadas nativas (JNI) siguen fijando un hilo portador, y la JVM sigue calentando durante 30 s. Las conexiones en tiempo real cuestan 10 KB.',
     },
     webflux: {
+      advice:
+        'Tómala cuando Java necesite una concurrencia muy alta y puedas pagar en tiempo de compilación.',
       name: 'Spring WebFlux',
       blurb:
         'Concurrencia muy alta con un loop por proceso, y un 20% más lento de construir y depurar. Una llamada bloqueante atasca el loop, y la JVM sigue calentando. 400 MB.',
     },
     fasthttp: {
+      advice: 'Tómala cuando la CPU de net/http de Go es tu límite y puedes prescindir de HTTP/2.',
       name: 'fasthttp',
       blurb:
         'Una cuarta parte más rápido que net/http, a cambio de que el trabajo en funcionalidades sea un 10% más lento: la API no es estándar, parte del middleware no funciona y no hay HTTP/2.',
     },
     'spawn-blocking': {
+      advice: 'Tómala cuando una tarea con mucha CPU bloquea un hilo worker de Tokio.',
       name: 'Pool bloqueante de Tokio',
       blurb:
         'Los tipos de mucho CPU pasan a un pool bloqueante, así que una tarea de Tokio deja de atascar un hilo worker.',
     },
     'graal-native': {
+      advice:
+        'Tómala cuando Java deba arrancar en 100 ms, para Serverless Functions y escalado rápido.',
       name: 'Imagen nativa de GraalVM',
       blurb:
         'Arranca en menos de 100 ms y sin calentamiento, con el 60% de la memoria de la JVM y 0.80× su velocidad, aunque los builds tardan tres veces más. Un hilo por conexión, como Tomcat. Ideal para Funciones serverless.',
     },
     'native-aot': {
+      advice:
+        'Tómala cuando .NET necesite un arranque pequeño y rápido para escalar o para Serverless.',
       name: '.NET Native AOT',
       blurb:
         'Sin JIT, así que arranca a plena velocidad, y más pequeño: 100 MB. 0.90× la velocidad, y las librerías con mucha reflexión necesitan Horas de desarrollo.',
     },
     'distributed-erlang': {
+      advice:
+        'Tómala cuando un Realtime Hub BEAM necesite formar un clúster sin una red troncal aparte.',
       name: 'Erlang distribuido',
       blurb:
         'Un Hub en tiempo real de BEAM se agrupa con su propio pub/sub integrado, sin backbone separado. Las particiones pueden partir el cerebro.',
     },
     nifs: {
+      advice:
+        'Tómala cuando los tipos de petición de Elixir con mucha CPU son tu límite y el riesgo de caída es aceptable.',
       name: 'NIFs',
       blurb:
         'El código nativo hace que los tipos de mucho CPU de Elixir sean 3× más rápidos. Un NIF no se puede expropiar, y un fallo en uno se lleva toda la VM.',
     },
     jemalloc: {
+      advice: 'Tómala cuando los servicios Rust de larga duración fragmentan la memoria.',
       name: 'jemalloc',
       blurb:
         'Menos fragmentación en servicios Rust de larga duración: 1.05× CPU, a cambio de un 5% más de memoria al arrancar.',
     },
     'free-threading': {
+      advice: 'Tómala cuando la CPU de Python se limita a un núcleo y quieres usar todos.',
       name: 'Python free-threaded',
       blurb:
         'Hilos realmente paralelos en todos los núcleos, un 10% más lentos por hilo, y un hilo por conexión no sale barato. Las extensiones C que no están listas cuestan Horas de desarrollo. 8 hilos y 100 KB por conexión.',
     },
     'fw-fastapi': {
+      advice:
+        'Tómala cuando un Stack Python necesite validación y peticiones de IA que rindan más.',
       name: 'FastAPI',
       blurb:
         'Validación con Pydantic y el mejor ecosistema para integrar modelos: las peticiones ai ganan un 15% más. 1.15× CPU, y solo sobre un servidor ASGI. 10 MB.',
     },
     'fw-fastify': {
+      advice: 'Tómala cuando las lecturas cuestan demasiada CPU en serialización.',
       name: 'Fastify',
       blurb:
         'Serialización basada en esquemas: las lecturas cuestan un 20% menos de CPU. Sin sobrecarga propia. 5 MB.',
     },
     'fw-nextjs': {
+      advice: 'Tómala cuando las páginas deban rendir más y una CDN pueda responder muchas.',
       name: 'Next.js',
       blurb:
         'Renderizado en servidor y regeneración estática incremental: las páginas ganan un 50% más, a 1.6× su CPU, y un CDN puede responder al 40% de ellas. 30 MB por proceso.',
     },
     'fw-nestjs': {
+      advice: 'Tómala cuando un Equipo grande de Node.js se coordina mal.',
       name: 'NestJS',
       blurb:
         'Estructura para equipos grandes: un 30% menos de coordinación. 1.3× CPU y 20 MB por proceso.',
     },
     'fw-fiber': {
+      advice: 'Tómala cuando uses fasthttp y quieras una API al estilo Express.',
       name: 'Fiber',
       blurb:
         'Una API al estilo Express sobre fasthttp: sin sobrecarga de CPU y sin HTTP/2. 5 MB por proceso.',
     },
     'fw-quarkus': {
+      advice: 'Tómala cuando un Stack Java deba compilar más rápido como imagen nativa.',
       name: 'Quarkus',
       blurb:
         'Pensado para imágenes nativas: un build con GraalVM tarda la mitad. 1.1× CPU y 100 MB por proceso.',
     },
     'fw-hono': {
+      advice: 'Tómala cuando quieras un router diminuto sobre Web Standards.',
       name: 'Hono',
       blurb: 'Un router pequeño sobre Web Standards: sin sobrecarga de CPU. 2 MB por proceso.',
     },
     'fw-elysia': {
+      advice: 'Tómala cuando uses Bun y la deuda técnica crece demasiado rápido.',
       name: 'Elysia',
       blurb:
         'Pensado para Bun, con tipos comprobados del servidor al cliente: la deuda técnica crece un 15% más despacio. Sin sobrecarga de CPU. 5 MB por proceso.',
     },
     'fw-koa': {
+      advice: 'Tómala cuando quieras un sucesor ligero de Express sobre funciones async.',
       name: 'Koa',
       blurb:
         'El sucesor de Express, construido sobre funciones async: 1.05× CPU. 5 MB por proceso.',
     },
     'fw-adonis': {
+      advice: 'Tómala cuando quieras funcionalidades al estilo Laravel en Node.js.',
       name: 'AdonisJS',
       blurb:
         'Las ideas de Laravel sobre Node.js: entrega funcionalidades rápido. 1.4× CPU, 25 MB por proceso, y el ORM Lucid genera consultas N+1.',
     },
     'fw-codeigniter': {
+      advice: 'Tómala cuando quieras un framework PHP pequeño que no estorbe.',
       name: 'CodeIgniter',
       blurb: 'Un framework PHP pequeño que no estorba: 1.1× CPU. 4 MB por proceso.',
     },
     'fw-sanic': {
+      advice: 'Tómala cuando quieras Python async desde cero.',
       name: 'Sanic',
       blurb: 'Asíncrono desde la base: 1.05× CPU. 10 MB por proceso.',
     },
     'fw-rocket': {
+      advice: 'Tómala cuando uses Rust y quieras escribir funcionalidades rápido.',
       name: 'Rocket',
       blurb:
         'Enrutado con seguridad de tipos y poco boilerplate: lo más rápido de escribir en Rust. 1.05× CPU. 3 MB por proceso.',
     },
     cdc: {
+      advice: 'Tómala cuando las copias se quedan atrás porque necesitan una segunda escritura.',
       name: 'Captura de cambios de datos',
       blurb:
         'Desbloquea el Conector CDC: las copias siguen el log de escrituras, sin una segunda escritura.',
     },
     'service-boundaries': {
+      advice: 'Tómala cuando un Equipo crece demasiado y la coordinación le come el tiempo.',
       name: 'Fronteras de servicio',
       blurb:
         'Da a un Servicio su propio equipo, para que cada equipo siga siendo pequeño y coordine menos.',
     },
     'service-carve-out': {
+      advice: 'Tómala cuando un Monolith ha superado a su equipo y su radio de impacto.',
       name: 'Separar un Servicio',
       blurb:
         'Configura Servicios nuevos, cada uno con su propio Stack, despliegues y radio de impacto, y mueve capacidades a ellos.',
     },
     'service-mesh': {
+      advice:
+        'Tómala cuando muchos enlaces necesitan reintentos, breakers y métricas sin código propio.',
       name: 'Service mesh',
       blurb: 'Desbloquea el Service mesh: reintentos, circuit breakers y métricas en cada enlace.',
     },
     'feature-flags': {
+      advice: 'Tómala cuando un mal despliegue deba afectar solo a una parte de los Users.',
       name: 'Feature flags',
       blurb:
         'Desbloquea las Feature flags: una funcionalidad llega a una parte de los usuarios, y con ella un despliegue malo.',
     },
     'secrets-management': {
+      advice:
+        'Tómala cuando las claves están en la configuración y una página de phishing podría llevárselas.',
       name: 'Gestión de secretos',
       blurb:
         'Las claves viven en un vault, así que una página de phishing no tiene nada que robar.',
     },
     'spam-filter': {
+      advice: 'Tómala cuando el spam entierra tu buzón y se pierden cartas reales.',
       name: 'Filtro de spam',
       blurb:
         'Añade un filtro de Postbox que clasifica el spam en su propia carpeta y, de vez en cuando, también una carta real.',
     },
     'on-call': {
+      advice: 'Tómala cuando los incidentes pasan demasiado tiempo sin atender.',
       name: 'Rotación de guardia',
       blurb:
         'Una rotación de guardia responde al aviso, así que un incidente se atiende en minutos.',
     },
     runbooks: {
+      advice: 'Tómala cuando el mismo tipo de incidente sigue volviendo.',
       name: 'Runbooks',
       blurb:
         'Escribe un runbook para un tipo de incidente que el equipo ya haya gestionado: después se resuelve solo.',
     },
     'sre-team': {
+      advice: 'Tómala cuando los incidentes duran demasiado y el problema es el MTTR.',
       name: 'Equipo SRE',
       blurb: 'Desbloquea el equipo SRE: MTTR −40%, y una acción pendiente abierta pesa la mitad.',
     },
     'enterprise-sales': {
+      advice: 'Tómala cuando quieras clientes empresariales y puedas firmar un SLA.',
       name: 'Ventas enterprise',
       blurb:
         'Firma el SLA: una semana de disponibilidad incumplida devuelve créditos a los clientes.',
     },
     'online-migrations': {
+      advice:
+        'Tómala cuando un cambio de esquema bloquea una tabla grande y detiene las escrituras.',
       name: 'Migraciones de esquema en línea',
       blurb:
         'Cambia una tabla grande sin retener su bloqueo, así que las escrituras siguen fluyendo durante una migración.',
     },
     'leap-smearing': {
+      advice:
+        'Tómala cuando un segundo intercalar podría caducar un lease o hacer saltar un reloj.',
       name: 'Leap smearing',
       blurb:
         'Reparte un segundo intercalar por todo el día, así que ningún reloj salta ni ningún lease caduca antes de tiempo.',
     },
     'ab-testing': {
+      advice: 'Tómala cuando lances Funcionalidades y no sepas cuáles mejoran tus números.',
       name: 'Pruebas A/B',
       blurb:
         'Mide el lift de una funcionalidad frente a los usuarios que su flag deja fuera, con un intervalo de confianza.',
     },
     'hiring-pipeline': {
+      advice: 'Tómala cuando contratar tarda demasiado.',
       name: 'Pipeline de contratación',
       blurb:
         'Los reclutadores mantienen un pipeline caliente, así que cada contratación tarda un 30% menos de tiempo de calendario.',
     },
     'trunk-based': {
+      advice: 'Tómala cuando el Equipo despliega muy poco y las ramas se acumulan.',
       name: 'Desarrollo trunk-based',
       blurb:
         'Los cambios pequeños llegan a una sola rama muchas veces al día, así que el Equipo despliega un 50% más a menudo.',
     },
     'platform-team': {
+      advice: 'Tómala cuando uses Clústers y el pipeline y los despliegues tardan demasiado.',
       name: 'Equipo de plataforma',
       blurb:
         'Desbloquea el equipo de plataforma: gestiona los Clústeres y el pipeline, y reduce a la mitad el tiempo de despliegue.',
     },
     'data-team': {
+      advice:
+        'Tómala cuando los informes y las Funcionalidades de IA cuestan demasiado de construir.',
       name: 'Equipo de datos',
       blurb:
         'Desbloquea el equipo de datos: los informes y las funcionalidades de IA cuestan un 30% menos, y un pipeline se retrasa la mitad.',
     },
     'l4-lb': {
+      advice: 'Tómala cuando un balanceador de carga que lee HTTP limita tu rendimiento.',
       name: 'Balanceo de carga L4',
       blurb:
         'Un Balanceador de carga reenvía TCP en lugar de leer HTTP: diez veces más rendimiento, un quinto del hop y más barato, sin reintentos.',
     },
     'rate-limiting': {
+      advice: 'Tómala cuando una ráfaga de llamadas desborda tu backend.',
       name: 'Limitación de tasa',
       blurb:
         'Un token bucket en el API Gateway: un pico hasta el tamaño del bucket pasa entero, y la media a largo plazo se mantiene en el límite.',
     },
     esi: {
+      advice:
+        'Tómala cuando las páginas con sesión iniciada fallan la CDN por sus partes personales.',
       name: 'Edge-side includes',
       blurb:
         'El CDN cachea el shell compartido de una página con sesión iniciada y rellena las partes personales en el edge, así que se sirve desde caché un 20% más de páginas vistas.',
     },
     'bot-management': {
+      advice: 'Tómala cuando tu WAF bloquea a usuarios reales junto con los bots.',
       name: 'Gestión de bots',
       blurb:
         'Un WAF que desafía a los clientes sospechosos en lugar de bloquearlos sin más: bloquea los mismos bots y confunde con un bot a menos usuarios reales.',
     },
     'scheduled-scaling': {
+      advice: 'Tómala cuando un pico diario conocido llega antes de que reaccione el Autoscaler.',
       name: 'Escalado programado',
       blurb:
         'Un Autoescalador añade copias antes del pico diario conocido, así que las copias están calientes cuando llega.',
     },
     'arm-instances': {
+      advice:
+        'Tómala cuando el Gasto de cómputo es alto y quieres los mismos vCPU y RAM por menos.',
       name: 'Instancias ARM',
       blurb:
         'Desbloquea la familia de instancias ARM: el mismo vCPU y RAM que General por 0.8× el precio.',
     },
     quantization: {
+      advice:
+        'Tómala cuando un Node con GPU es demasiado lento o grande y puedes sacrificar algo de calidad en las respuestas.',
       name: 'Cuantización',
       blurb:
         'Un Nodo GPU ejecuta pesos INT8 o INT4: más rápido y más pequeño, y sus respuestas valen un 5% o un 15% menos.',
     },
     'continuous-batching': {
+      advice: 'Tómala cuando un Node con GPU está ocupado pero el rendimiento es bajo.',
       name: 'Batching continuo',
       blurb:
         'Un Nodo GPU agrupa los prompts según llegan, así que un lote mayor sube el rendimiento sin subir el tiempo hasta el primer token.',
     },
     bulkheads: {
+      advice:
+        'Tómala cuando una dependencia lenta puede consumir todos los huecos de quien la llama.',
       name: 'Bulkheads',
       blurb:
         'Un enlace limita cuántos slots de su llamador puede retener una dependencia: una dependencia lenta descarta sus propias llamadas y deja al resto sirviendo.',
     },
     'graceful-degradation': {
+      advice:
+        'Tómala cuando un App Server saturado deba mantener rápidos los tipos baratos y descartar los costosos.',
       name: 'Degradación elegante',
       blurb:
         'Un Servidor de aplicaciones saturado apaga primero sus tipos más caros, así que los tipos baratos mantienen su latencia y los caros fallan rápido.',
     },
     'hedged-requests': {
+      advice: 'Tómala cuando la cola de latencia de un enlace duele y una segunda copia es barata.',
       name: 'Peticiones especulativas',
       blurb:
         'Un enlace envía una segunda copia de una llamada lenta tras el p95 y se queda con la respuesta más rápida: la cola baja y el destino ve un 10% más de llamadas.',
     },
     'chaos-engineering': {
+      advice:
+        'Tómala cuando quieras encontrar tu Node más débil antes de que lo haga un incidente.',
       name: 'Ingeniería del caos',
       blurb:
         'Un experimento programado falla tu Nodo más débil durante unos segundos y lo nombra: gana Conocimiento de fallos y demuestra que el Diseño sobrevive.',
     },
     denormalization: {
+      advice:
+        'Tómala cuando las lecturas con muchos joins cuestan demasiada CPU de la base de datos y puedes pagar con escrituras más lentas.',
       name: 'Desnormalización',
       blurb:
         'Una Base de datos guarda una copia pre-unida: las lecturas cuestan un 30% menos de CPU, y cada escritura cuesta un 20% más.',
     },
     precompute: {
+      advice: 'Tómala cuando los informes escanean demasiado y pueden usar datos algo antiguos.',
       name: 'Vistas materializadas',
       blurb:
         'Una Base de datos responde un informe desde una vista almacenada: la mitad de la CPU de escaneo, y las cifras son tan antiguas como el refresco.',
     },
     'binary-rpc': {
+      advice: 'Tómala cuando la serialización es una parte grande de la CPU del backend.',
       name: 'RPC binario entre servicios',
       blurb:
         'Los servicios serializan las llamadas en binario en lugar de texto: la mitad de la CPU de serialización en cada llamada de backend.',
     },
     outbox: {
+      advice: 'Tómala cuando una escritura y su evento pueden desincronizarse tras una caída.',
       name: 'Outbox transaccional',
       blurb:
         'Una escritura y su evento caen en la misma transacción, y un relay lo publica: las copias dejan de divergir cuando falla una publicación.',
     },
     'expand-contract': {
+      advice: 'Tómala cuando una migración nunca pueda bloquear una tabla.',
       name: 'Expandir y contraer',
       blurb:
         'Un cambio de esquema añade la nueva forma, rellena los datos y luego elimina la vieja: sin bloqueo de tabla, así que una migración nunca puede atascar las escrituras.',
     },
     profiling: {
+      advice: 'Tómala cuando no sepas qué limita a cada Node.',
       name: 'Profiling continuo',
       blurb: 'Nombra el recurso que limita cada Nodo: CPU, workers, memoria, conexiones o disco.',
     },
     'tail-sampling': {
+      advice: 'Tómala cuando las trazas lentas y fallidas se ahogan entre las normales.',
       name: 'Muestreo de cola',
       blurb: 'Conserva las trazas lentas y fallidas: el doble de Conocimiento de fallos.',
     },
     rum: {
+      advice:
+        'Tómala cuando el servidor se ve rápido pero los Users móviles aún ven páginas lentas.',
       name: 'Monitorización de usuarios reales',
       blurb:
         'Latencia desde el lado del usuario, dividida por dispositivo: escritorio, móvil y tableta.',
     },
     'anomaly-detection': {
+      advice:
+        'Tómala cuando los incidentes alcanzan su pico antes de que salte una alerta por umbral.',
       name: 'Detección de anomalías',
       blurb:
         'Pronostica el pico de tráfico de mañana y avisa antes de que el incidente llegue a su pico.',
     },
     'credential-protection': {
+      advice: 'Tómala cuando ráfagas de credential stuffing golpean tu inicio de sesión.',
       name: 'Protección contra credential stuffing',
       blurb:
         'Bloquea la mayor parte de una ráfaga de bots de credential stuffing antes de que llegue al login.',
     },
     'pen-testing': {
+      advice:
+        'Tómala cuando quieras conocer tu tipo de incidente más débil antes de que lo haga un atacante.',
       name: 'Pruebas de penetración',
       blurb: 'Revela el tipo de incidente más débil del Diseño una vez por semana de calendario.',
     },
     rightsizing: {
+      advice: 'Tómala cuando los Nodes están casi siempre inactivos y no sabes cuáles.',
       name: 'Informe de rightsizing',
       blurb:
         'Marca los Nodos por debajo del 30% de utilización en el pico, así que las cajas sobredimensionadas son fáciles de encontrar.',
     },
     'egress-optimization': {
+      advice: 'Tómala cuando la salida de datos es una gran parte de tu factura.',
       name: 'Optimización de egress',
       blurb: 'Una variante de Almacenamiento de objetos con precio de R2: sin egress a internet.',
     },
     'unit-economics': {
+      advice: 'Tómala cuando no sepas qué tipos de petición pierden dinero.',
       name: 'Economía unitaria',
       blurb: 'Coste por petición servida, para cada tipo de petición.',
     },
     'cost-allocation': {
+      advice: 'Tómala cuando necesites ver qué Servicio o Equipo impulsa el coste.',
       name: 'Asignación de costes',
       blurb: 'Coste por Servicio y por Equipo, a partir de los Nodos que posee cada Servicio.',
     },
     'savings-plans': {
+      advice:
+        'Tómala cuando tu gasto de cómputo es estable y quieres un descuento sin compromisos por Node.',
       name: 'Planes de ahorro',
       blurb:
         '20% menos en el Gasto de cada Nodo de cómputo, sea bajo demanda o no, sin compromiso por Nodo.',
     },
     'fw-jetzig': {
+      advice: 'Tómala cuando uses Zig y quieras lanzar funcionalidades en una sola caja.',
       name: 'Jetzig',
       blurb:
         'Rutas basadas en archivos, plantillas, consultas a la base de datos y jobs en segundo plano en una sola caja: las funcionalidades se entregan rápido. 1.3× CPU y 25 MB por proceso, sobre un toolchain joven.',
     },
     'fw-tokamak': {
+      advice: 'Tómala cuando uses Zig y quieras un cableado explícito que reduzca la coordinación.',
       name: 'Tokamak',
       blurb:
         'Un contenedor de inyección de dependencias sobre http.zig: el cableado explícito reduce la coordinación y la deuda técnica. 1.05× CPU y 5 MB por proceso, con un ecosistema pequeño.',
     },
     'fw-servant': {
+      advice: 'Tómala cuando uses Haskell y quieras que el tipo de la API sea el contrato.',
       name: 'Servant',
       blurb:
         'El tipo de la API es el contrato: el enrutado, los clientes y la documentación se derivan de él, así que los equipos coordinan menos y la deriva es menor. 1.0× CPU y 2 MB por proceso, con una curva de aprendizaje a nivel de tipos.',
     },
     'fw-ihp': {
+      advice: 'Tómala cuando uses Haskell y quieras todo incluido.',
       name: 'IHP',
       blurb:
         'Con todo incluido: generación de código, un query builder con seguridad de tipos y una cola de jobs integrada. Las funcionalidades se entregan rápido a 1.3× CPU y 40 MB por proceso, sobre un toolchain basado en Nix.',
     },
     'build-cache': {
+      advice: 'Tómala cuando las compilaciones son lentas y cada Stack recompila lo mismo.',
       name: 'Caché de compilación',
       blurb:
         'Una caché compartida para artefactos de compilación y dependencias: cada Stack compila un 25% más rápido.',
     },
     'dev-environment': {
+      advice: 'Tómala cuando los nuevos fichajes tardan demasiado en alcanzar su ritmo.',
       name: 'Entorno de desarrollo reproducible',
       blurb:
         'Un contenedor fija cada compilador y herramienta: una nueva contratación alcanza la velocidad plena en la mitad del tiempo de rampa.',
     },
     'static-analysis': {
+      advice: 'Tómala cuando errores evitables siguen llegando a un despliegue.',
       name: 'Análisis estático',
       blurb:
         'Un linter y un comprobador de tipos se ejecutan en cada cambio antes de entregarlo: despliegues malos −20%.',
     },
     'formal-verification': {
+      advice:
+        'Tómala cuando los malos despliegues son raros pero costosos, y puedes pagar un 15% más por Funcionalidad.',
       name: 'Verificación formal',
       blurb:
         'Las demostraciones y los property-based tests atrapan los bugs que los tests no ven: despliegues malos −50%, pero cada funcionalidad cuesta un 15% más de Horas de desarrollo.',

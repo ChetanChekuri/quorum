@@ -392,8 +392,9 @@ const tick = (model: Model, elapsedMs: number): UpdateResult => {
   const owed =
     model.board.clock.carry + (elapsedMs * model.board.clock.speed) / (1_000 * STEP_SECONDS)
   const most = maxStepsPerTick(model.board.clock.speed)
-  const steps = roomLive(model) ? 0 : Math.min(Math.floor(owed), most)
-  const carry = roomLive(model) || steps === most ? 0 : owed - steps
+  const frozen = roomLive(model) || clockPaused(model)
+  const steps = frozen ? 0 : Math.min(Math.floor(owed), most)
+  const carry = frozen || steps === most ? 0 : owed - steps
   let game = model.board.game
   const events: Array<StepEvent> = []
   for (let index = 0; index < steps; index += 1) {

@@ -1375,605 +1375,1059 @@ export const catalog: Catalog = {
     sa: { name: '南美', short: '南美' },
   },
   research: {
-    stripe: { blurb: '支付节点自动收款。', name: 'Stripe Billing' },
-    'dns-rr': { blurb: '解锁 DNS，将用户分配到最多 8 台主机。', name: 'DNS 轮询' },
-    'load-balancing': { blurb: '解锁负载均衡器，按容量分流并跳过故障主机。', name: '负载均衡' },
+    stripe: {
+      advice: '当你有值得收费的 Users 时研究它。之后支付会自行完成收款。',
+      blurb: '支付节点自动收款。',
+      name: 'Stripe Billing',
+    },
+    'dns-rr': {
+      advice: '当一台主机扛不住全部 Users 时研究它。它把 Users 分散到多台主机上。',
+      blurb: '解锁 DNS，将用户分配到最多 8 台主机。',
+      name: 'DNS 轮询',
+    },
+    'load-balancing': {
+      advice: '当一台 App Server 到顶、Users 开始排队时研究它。',
+      blurb: '解锁负载均衡器，按容量分流并跳过故障主机。',
+      name: '负载均衡',
+    },
     'custom-instances': {
+      advice: '当固定规格的实例浪费了你用不到的 CPU、内存或磁盘时研究它。',
       blurb: '解锁独立的 CPU、内存和磁盘部件，价格每周浮动。在此之前，节点购买固定的实例类型。',
       name: '自定义实例',
     },
-    'health-checks': { blurb: 'DNS 不再将用户发送到故障主机。', name: '健康检查' },
-    'auth-provider': { blurb: '解锁身份认证服务，登录不再占用你的 CPU。', name: '托管身份认证' },
-    caching: { blurb: '解锁 Redis，大多数读取查询不再抵达数据库。', name: '缓存技术' },
-    pooling: { blurb: '解锁 PgBouncer，应用连接共用少量数据库连接。', name: '连接池技术' },
-    replication: { blurb: '解锁只读副本。', name: '只读副本' },
+    'health-checks': {
+      advice: '当你在 DNS 后面运行多台主机时研究它，这样宕掉的主机就不会再收到 Users。',
+      blurb: 'DNS 不再将用户发送到故障主机。',
+      name: '健康检查',
+    },
+    'auth-provider': {
+      advice: '当登录占用了 App Server 干正事所需的 CPU 时研究它。',
+      blurb: '解锁身份认证服务，登录不再占用你的 CPU。',
+      name: '托管身份认证',
+    },
+    caching: {
+      advice: '当读取让数据库一直忙碌时研究它。大多数读取不必再到达数据库。',
+      blurb: '解锁 Redis，大多数读取查询不再抵达数据库。',
+      name: '缓存技术',
+    },
+    pooling: {
+      advice: '当数据库的连接不够用时研究它。',
+      blurb: '解锁 PgBouncer，应用连接共用少量数据库连接。',
+      name: '连接池技术',
+    },
+    replication: {
+      advice: '当一个数据库扛不住全部读取时研究它。',
+      blurb: '解锁只读副本。',
+      name: '只读副本',
+    },
     'eager-loading': {
+      advice: '当 ORM 框架本可一次查询却发出三次时研究它。',
       blurb: '修复 N+1 查询：ORM 框架每次只发 1 条读取查询，而非 3 条。',
       name: '预先加载',
     },
     'query-analysis': {
+      advice: '在慢查询出现之前研究它。EXPLAIN 能找出缺失的索引。',
       blurb: 'EXPLAIN 定位缺少索引的查询。可在数据库卡片上添加索引。',
       name: '查询分析',
     },
     logs: {
+      advice: '最先研究它。它按原因拆分错误，你能看到请求为什么失败。',
       blurb: '按原因分类错误：滞留、丢弃、拒绝、宕机、旧数据与内存耗尽。',
       name: '结构化日志',
     },
-    metrics: { blurb: '显示每个节点的历史图表。', name: '指标' },
-    percentiles: { blurb: '在均值旁显示 p50、p95 和 p99，看清均值掩盖的问题。', name: '百分位数' },
-    alerting: { blurb: '错误率、p99 或饱和度超过阈值时，显示告警条。', name: '告警' },
-    funnels: { blurb: '定位并修复注册流失环节：用户增长 +10%。', name: '漏斗分析' },
-    'php-fpm': { blurb: '使用工作进程池替代 Apache 进程，池大小由你设置。', name: 'PHP-FPM' },
-    opcache: { blurb: 'PHP 不再为每次请求编译脚本：CPU 处理速度提升至 2.5 倍。', name: 'OPcache' },
+    metrics: {
+      advice: '当你分不清哪个 Node 是瓶颈时研究它。',
+      blurb: '显示每个节点的历史图表。',
+      name: '指标',
+    },
+    percentiles: {
+      advice: '当平均值看起来正常、Users 却仍抱怨页面慢时研究它。',
+      blurb: '在均值旁显示 p50、p95 和 p99，看清均值掩盖的问题。',
+      name: '百分位数',
+    },
+    alerting: {
+      advice: '当你总是在 Users 流失之后才得知事故时研究它。',
+      blurb: '错误率、p99 或饱和度超过阈值时，显示告警条。',
+      name: '告警',
+    },
+    funnels: {
+      advice: '当注册停滞、你不知道 Users 在哪一步流失时研究它。',
+      blurb: '定位并修复注册流失环节：用户增长 +10%。',
+      name: '漏斗分析',
+    },
+    'php-fpm': {
+      advice: '当 Apache 因每个请求占用一整个进程而耗尽内存时研究它。',
+      blurb: '使用工作进程池替代 Apache 进程，池大小由你设置。',
+      name: 'PHP-FPM',
+    },
+    opcache: {
+      advice: '当 PHP 的 CPU 是瓶颈、每次请求都重复编译同一批脚本造成浪费时研究它。',
+      blurb: 'PHP 不再为每次请求编译脚本：CPU 处理速度提升至 2.5 倍。',
+      name: 'OPcache',
+    },
     'lang-ruby': {
+      advice: '当你想要 Ruby Stack 时研究它：开发快，但很吃内存。',
       blurb:
         '每个核心一个进程，每个进程 5 个线程。线程可交叠等待；GVL 将 CPU 执行限制在单个核心上。',
       name: 'Ruby',
     },
     'lang-node': {
+      advice: '当你想要一个事件循环，免费等待数据库返回时研究它。',
       blurb: '单个事件循环。等待没有额外开销，但只使用一个核心，一个慢请求就会拖住所有其他请求。',
       name: 'Node.js',
     },
     'lang-python': {
+      advice: '当你想要 Python Stack，或需要它的框架带来的生态时研究它。',
       blurb: '一组同步工作进程，每个处理一个请求。类似 PHP-FPM，但每个工作进程消耗更多内存。',
       name: 'Python',
     },
     'node-cluster': {
+      advice: '当 Node.js 只用一个核心、机器上其余核心闲置时研究它。',
       blurb: '每个核心一个事件循环。用上所有核心，内存和连接数也随核心数增加。',
       name: 'Node.js 集群模式',
     },
-    'libuv-pool': { blurb: '将密码哈希移出事件循环，登录不再阻塞其他请求。', name: 'libuv 线程池' },
+    'libuv-pool': {
+      advice: '当密码哈希卡住事件循环、其他请求在登录后面排队时研究它。',
+      blurb: '将密码哈希移出事件循环，登录不再阻塞其他请求。',
+      name: 'libuv 线程池',
+    },
     'fw-laravel': {
+      advice: '当你想快速交付 PHP Features 并且付得起 CPU 时研究它。',
       blurb:
         '功能交付快，后台工作少花 20% 的开发工时。CPU 1.8×（worker 模式下 1.1×），Eloquent 一次读取会发出 3 条查询。',
       name: 'Laravel',
     },
     'fw-rails': {
+      advice: '当你想快速交付 Ruby Features，并让页面浏览赚得更多时研究它。',
       blurb: '功能上线快，页面访问收入增加 20%。CPU 消耗为 1.5 倍，并有 N+1 查询。',
       name: 'Rails',
     },
     'fw-express': {
+      advice: '当你想要最轻量的 Node.js 起步，并且能留意中间件泛滥时研究它。',
       blurb: '精简且无处不在。CPU 1.1×，中间件泛滥让技术债增长快 10%。',
       name: 'Express',
     },
     'fw-django': {
+      advice: '当你想快速交付 Python Features，并通过管理后台低成本做内部工具时研究它。',
       blurb: '功能交付快，借助管理站点，内部工具少花 30% 的开发工时。CPU 1.4×，并有 N+1 查询。',
       name: 'Django',
     },
     'fw-symfony': {
+      advice: '当 PHP 代码库需要结构，并且你付得起 1.5× CPU 时研究它。',
       blurb: '结构严谨：协调成本少 30%，技术债增长慢 30%。CPU 1.5×，没有 N+1 查询。',
       name: 'Symfony',
     },
-    'fw-sinatra': { blurb: '轻量。CPU 消耗为 1.1 倍。', name: 'Sinatra' },
-    'fw-flask': { blurb: '轻量。CPU 消耗为 1.1 倍。', name: 'Flask' },
-    keepalive: { blurb: 'Keep-alive：内部调用跳过 TCP 握手，每次仅需 1 毫秒。', name: '连接复用' },
-    gzip: { blurb: 'Gzip：页面和读取响应缩小 70%，CPU 消耗增加 10%。', name: '压缩' },
-    timeouts: { blurb: '将调用超时设为 1、5 或 30 秒，并重试失败的调用。', name: '超时与重试' },
-    'lb-algorithms': { blurb: '最少连接与随机二选一算法。', name: '负载均衡算法' },
+    'fw-sinatra': {
+      advice: '当 Ruby 应用需要保持小巧轻量时研究它。',
+      blurb: '轻量。CPU 消耗为 1.1 倍。',
+      name: 'Sinatra',
+    },
+    'fw-flask': {
+      advice: '当 Python 应用需要保持小巧轻量时研究它。',
+      blurb: '轻量。CPU 消耗为 1.1 倍。',
+      name: 'Flask',
+    },
+    keepalive: {
+      advice: '当许多内部调用每次都要付出新建 TCP 握手的代价时研究它。',
+      blurb: 'Keep-alive：内部调用跳过 TCP 握手，每次仅需 1 毫秒。',
+      name: '连接复用',
+    },
+    gzip: {
+      advice: '当页面和读取很大、带宽比闲置 CPU 更贵时研究它。',
+      blurb: 'Gzip：页面和读取响应缩小 70%，CPU 消耗增加 10%。',
+      name: '压缩',
+    },
+    timeouts: {
+      advice: '当一次慢调用能长时间占住一个 worker，或一次失败的调用就让整个请求失败时研究它。',
+      blurb: '将调用超时设为 1、5 或 30 秒，并重试失败的调用。',
+      name: '超时与重试',
+    },
+    'lb-algorithms': {
+      advice: '当一台主机变慢、普通 Load Balancer 仍不断给它派活时研究它。',
+      blurb: '最少连接与随机二选一算法。',
+      name: '负载均衡算法',
+    },
     ci: {
+      advice: '当部署经常出问题或耗时太长时研究它。',
       blurb: '流水线将部署从 30 分钟缩短到 5 分钟，并能回滚错误部署。包含 Recreate 与 Rolling。',
       name: '持续交付',
     },
     'blue-green': {
+      advice: '当一次糟糕的部署伤害了太多 Users，并且你付得起第二套机群的成本时研究它。',
       blurb: '蓝绿部署：新版本在旧版本旁启动，错误部署最多影响 10% 的请求。',
       name: '蓝绿部署',
     },
     canary: {
+      advice: '当你需要最小的爆炸半径，并且能接受最慢的部署时研究它。',
       blurb: '金丝雀部署：5% 的流量先接触新版本。影响面最小，部署最慢。',
       name: '金丝雀部署',
     },
-    'code-review': { blurb: '发布前显示功能的隐藏成本，错误部署概率降低 20%。', name: '代码审查' },
+    'code-review': {
+      advice: '当糟糕的部署接连出现、Features 带着隐藏成本上线时研究它。',
+      blurb: '发布前显示功能的隐藏成本，错误部署概率降低 20%。',
+      name: '代码审查',
+    },
     'testing-culture': {
+      advice: '当你已经有了流水线、糟糕的部署仍然到达 Users 时研究它。',
       blurb: '流水线在每次部署前运行测试，错误部署概率降低 30%。',
       name: '自动化测试',
     },
-    'full-text-search': { blurb: '解锁搜索引擎，Postgres 不再处理搜索。', name: '全文搜索' },
-    'object-storage': { blurb: '解锁对象存储，上传文件不再写入 Postgres。', name: '对象存储' },
+    'full-text-search': {
+      advice: '当搜索查询拖慢数据库时研究它。',
+      blurb: '解锁搜索引擎，Postgres 不再处理搜索。',
+      name: '全文搜索',
+    },
+    'object-storage': {
+      advice: '当上传的文件塞满 Postgres、让它又慢又贵时研究它。',
+      blurb: '解锁对象存储，上传文件不再写入 Postgres。',
+      name: '对象存储',
+    },
     'cache-strategies': {
+      advice: '当普通 Cache 返回过期数据，或写入仍然很慢时研究它。',
       blurb: '穿透读、穿透写和异步写：由缓存负责加载和写入。',
       name: '缓存策略',
     },
-    'lifecycle-rules': { blurb: '旧对象会自动迁移到更便宜的存储类别。', name: '存储生命周期规则' },
-    retention: { blurb: '数据库归档或删除旧行：存储更便宜，报表更慢。', name: '保留策略' },
-    cdn: { blurb: '解锁 CDN：边缘响应页面，出站流量更便宜。', name: '内容分发' },
-    waf: { blurb: '解锁 WAF：拦截机器人，但也会误拦部分真实用户。', name: 'Web 应用防火墙' },
-    'api-gateway': { blurb: '解锁 API 网关：一个为所有 API 调用限流的总入口。', name: 'API 网关' },
-    websockets: { blurb: '解锁实时中枢：维持实时消息所需的打开连接。', name: 'WebSockets' },
-    'background-jobs': { blurb: '解锁工作进程，让代码在请求路径之外运行。', name: '后台任务' },
-    queues: { blurb: '解锁队列，应用服务器将慢任务交给工作进程。', name: '消息队列' },
+    'lifecycle-rules': {
+      advice: '当没人读取的旧对象躺在昂贵的存储里时研究它。',
+      blurb: '旧对象会自动迁移到更便宜的存储类别。',
+      name: '存储生命周期规则',
+    },
+    retention: {
+      advice: '当庞大的数据库存储成本太高、旧数据行拖慢报表时研究它。',
+      blurb: '数据库归档或删除旧行：存储更便宜，报表更慢。',
+      name: '保留策略',
+    },
+    cdn: {
+      advice: '当页面流量和出口成本不断增长时研究它。',
+      blurb: '解锁 CDN：边缘响应页面，出站流量更便宜。',
+      name: '内容分发',
+    },
+    waf: {
+      advice: '当机器人淹没边缘，或攻击不断到达你的 App Server 时研究它。',
+      blurb: '解锁 WAF：拦截机器人，但也会误拦部分真实用户。',
+      name: 'Web 应用防火墙',
+    },
+    'api-gateway': {
+      advice: '当许多种请求需要路由，并在同一个入口做限流时研究它。',
+      blurb: '解锁 API 网关：一个为所有 API 调用限流的总入口。',
+      name: 'API 网关',
+    },
+    websockets: {
+      advice: '当某个 Feature 需要保持连接来发送实时消息时研究它。',
+      blurb: '解锁实时中枢：维持实时消息所需的打开连接。',
+      name: 'WebSockets',
+    },
+    'background-jobs': {
+      advice: '当慢任务堵住请求路径时研究它。',
+      blurb: '解锁工作进程，让代码在请求路径之外运行。',
+      name: '后台任务',
+    },
+    queues: {
+      advice: '当 App Server 在等待本可由 Worker 完成的慢任务时研究它。',
+      blurb: '解锁队列，应用服务器将慢任务交给工作进程。',
+      name: '消息队列',
+    },
     'stampede-protection': {
+      advice: '当 Cache 重启后所有未命中同时涌向数据库时研究它。',
       blurb: '冷缓存合并未命中请求，防止填充缓存时压垮数据库。',
       name: '缓存击穿防护',
     },
-    'cache-warming': { blurb: '缓存重启后保留大部分热数据。', name: '缓存预热' },
+    'cache-warming': {
+      advice: '当重启后的 Cache 冷了太久、伤害数据库时研究它。',
+      blurb: '缓存重启后保留大部分热数据。',
+      name: '缓存预热',
+    },
     'lang-go': {
+      advice: '当你想要廉价的并发和小巧的占用，并且能接受招聘更慢时研究它。',
       blurb:
         'Goroutine 分布于所有核心。等待只需几 KB 内存，不占用工作进程。堆满时，GC 会消耗 CPU。',
       name: 'Go',
     },
     'lang-java': {
+      advice: '当你想要成熟的 JVM Stack，并且能忍受缓慢的预热时研究它。',
       blurb:
         '一个 JVM，200 个线程在所有核心上运行。启动时只有 30% 的速度，需预热 30 秒。每个等待中的请求占用一个线程。',
       name: 'Java',
     },
     'lang-csharp': {
+      advice: '当你想让每个核心都跑异步，并且预热比 JVM 更短时研究它。',
       blurb: '.NET 在所有核心上异步运行。等待不占用线程，JIT 预热比 JVM 更短。',
       name: 'C#',
     },
-    'fw-gin': { blurb: '轻量路由器。CPU 消耗为 1.05 倍。', name: 'Gin' },
+    'fw-gin': {
+      advice: '当你想要快速而完整的 Go 框架，几乎没有 CPU 开销时研究它。',
+      blurb: '轻量路由器。CPU 消耗为 1.05 倍。',
+      name: 'Gin',
+    },
     'fw-spring-boot': {
+      advice: '当 Java Stack 需要结构，并且你付得起 1.5× CPU 和较长的启动时间时研究它。',
       blurb: '为大团队提供结构：协调成本少 30%。CPU 1.3×，多 200 MB，启动多 15 秒。',
       name: 'Spring Boot',
     },
-    'fw-aspnet': { blurb: '快速且功能齐全。CPU 消耗为 1.05 倍。', name: 'ASP.NET Core' },
-    tracing: { blurb: '逐节点显示每种请求的耗时，并标出各类请求最慢的一跳。', name: '分布式追踪' },
-    'trace-search': { blurb: '研究速度提升 25%。', name: '调用链搜索' },
-    notebooks: { blurb: '研究速度提升 25%。', name: '笔记本' },
-    'cert-automation': { blurb: '证书在过期前自动续期。', name: '证书自动化' },
+    'fw-aspnet': {
+      advice: '当 C# Stack 需要结构，同时又要好的速度时研究它。',
+      blurb: '快速且功能齐全。CPU 消耗为 1.05 倍。',
+      name: 'ASP.NET Core',
+    },
+    tracing: {
+      advice: '当你知道某种请求很慢、却不知道是哪个 Node 造成的时研究它。',
+      blurb: '逐节点显示每种请求的耗时，并标出各类请求最慢的一跳。',
+      name: '分布式追踪',
+    },
+    'trace-search': {
+      advice: '当 Studies 耗时太长、你想让它们快 25% 时研究它。',
+      blurb: '研究速度提升 25%。',
+      name: '调用链搜索',
+    },
+    notebooks: {
+      advice: '当 Studies 仍然耗时太长、你想让它们再快 25% 时研究它。',
+      blurb: '研究速度提升 25%。',
+      name: '笔记本',
+    },
+    'cert-automation': {
+      advice: '当证书过期是你无法靠手工跟踪承担的风险时研究它。',
+      blurb: '证书在过期前自动续期。',
+      name: '证书自动化',
+    },
     'lang-elixir': {
+      advice: '当你想要互不拖累的轻量进程时研究它。',
       blurb: '抢占式进程分布于所有核心。请求之间互不阻塞，每个进程单独回收垃圾。CPU 运算较慢。',
       name: 'Elixir',
     },
     'lang-rust': {
+      advice: '当 CPU 和内存是瓶颈，并且你能接受功能开发变慢时研究它。',
       blurb: '异步任务分布于所有核心，无 GC，内存开销小。CPU 密集任务会阻塞一个工作线程。',
       name: 'Rust',
     },
     'lang-zig': {
+      advice: '当你想要最快的运行时，并且能付出 Dev Hours 和风险时研究它。',
       blurb:
         '使用显式分配器的原生代码，无 GC。64 线程服务器使用所有核心，但每个等待中的请求占用一个线程。持久状态仍可能泄漏内存。',
       name: 'Zig',
     },
     'lang-haskell': {
+      advice: '当你想要强类型，并且能接受构建和招聘变慢时研究它。',
       blurb:
         'Warp 在多个核心上运行轻量 GHC 线程。专家开发效率高，但编译和招聘较慢。I/O 等待不占用系统线程；共享堆 GC 会带来暂停和 CPU 开销。',
       name: 'Haskell',
     },
-    'fw-phoenix': { blurb: 'LiveView 页面收入增加 30%。CPU 消耗为 1.1 倍。', name: 'Phoenix' },
-    checkout: { blurb: '解锁支付服务与结账功能。', name: '结账' },
+    'fw-phoenix': {
+      advice: '当你在用 Elixir，并想让 LiveView 页面赚得更多时研究它。',
+      blurb: 'LiveView 页面收入增加 30%。CPU 消耗为 1.1 倍。',
+      name: 'Phoenix',
+    },
+    checkout: {
+      advice: '当你想让 Users 按用量付费，并且可以接入 Payment Provider 时研究它。',
+      blurb: '解锁支付服务与结账功能。',
+      name: '结账',
+    },
     'tiered-caching': {
+      advice: '当 CDN 边缘把太多未命中送回源站时研究它。',
       blurb: 'CDN 边缘节点先访问区域缓存，再回源：92% 的视频由边缘提供。',
       name: '分层缓存',
     },
     'multi-az': {
+      advice: '当一个可用区宕机就会拖垮整个服务时研究它。',
       blurb: '在三个可用区中放置节点，并为数据节点设置跨区备用节点。',
       name: '多可用区',
     },
     autoscaling: {
+      advice: '当流量在一天中起伏、固定容量要么浪费要么不够时研究它。',
       blurb: '解锁自动扩缩容器，根据负载调整应用服务器或工作进程副本数。',
       name: '自动扩缩容',
     },
-    containers: { blurb: '解锁 Kubernetes 集群：支出减少 15%，扩容耗时 30 秒。', name: '容器编排' },
+    containers: {
+      advice: '当你运行许多 Node，需要在几秒而不是几分钟内扩容时研究它。',
+      blurb: '解锁 Kubernetes 集群：支出减少 15%，扩容耗时 30 秒。',
+      name: '容器编排',
+    },
     serverless: {
+      advice: '当负载忽高忽低、你不想为闲置机器付费时研究它。',
       blurb: '解锁无服务器函数：按请求运行你的代码，无需为机器付费。',
       name: '无服务器',
     },
-    'reserved-instances': { blurb: '预留定价：承诺一个日历周，0.6×。', name: '预留实例' },
-    'spot-instances': { blurb: '竞价定价：0.3×，直到云厂商收回该节点。', name: '竞价实例' },
-    'slo-dashboards': { blurb: '在顶部仪表盘显示错误预算。', name: 'SLO 仪表盘' },
+    'reserved-instances': {
+      advice: '当你的稳定负载已知、Burn 是最大成本时研究它。',
+      blurb: '预留定价：承诺一个日历周，0.6×。',
+      name: '预留实例',
+    },
+    'spot-instances': {
+      advice: '当任务能承受 Node 被回收、你想要最低价格时研究它。',
+      blurb: '竞价定价：0.3×，直到云厂商收回该节点。',
+      name: '竞价实例',
+    },
+    'slo-dashboards': {
+      advice: '当你需要看到错误预算还剩多少时研究它。',
+      blurb: '在顶部仪表盘显示错误预算。',
+      name: 'SLO 仪表盘',
+    },
     'error-budgets': {
+      advice: '当 Team 需要为可靠性放慢脚步、安全时再加快时研究它。',
       blurb: '预算充足时团队提速 10%；预算耗尽时暂停新功能，开发速度减半。',
       name: '错误预算',
     },
     'backoff-jitter': {
+      advice: '当重试堆到苦苦支撑的 Node 上、让故障更严重时研究它。',
       blurb: '重试等待并分散执行，额外调用不超过 10% 的预算。',
       name: '带抖动的退避',
     },
     'circuit-breakers': {
+      advice: '当一个失败的依赖拖着所有调用方一起垮掉时研究它。',
       blurb: '连线一半的调用失败时，暂停调用 5 秒，然后重试。',
       name: '熔断器',
     },
     'load-shedding': {
+      advice: '当过载的 App Server 让所有请求都失败，而不是只丢弃廉价请求时研究它。',
       blurb: '应用服务器饱和时，优先丢弃价值最低的请求类型。',
       name: '按优先级卸载负载',
     },
-    'idempotency-keys': { blurb: '重试扣款不会重复收费。', name: '幂等键' },
-    'ryw-routing': { blurb: '应用服务器可将写入之后的读取发送到主节点。', name: '读己之写路由' },
+    'idempotency-keys': {
+      advice: '当重试可能让客户被重复扣款时研究它。',
+      blurb: '重试扣款不会重复收费。',
+      name: '幂等键',
+    },
+    'ryw-routing': {
+      advice: '当 Users 因只读副本延迟，刚写入就读到旧数据时研究它。',
+      blurb: '应用服务器可将写入之后的读取发送到主节点。',
+      name: '读己之写路由',
+    },
     'gogc-tuning': {
+      advice: '当 Go 的内存或 GC 的 CPU 是瓶颈、你需要另一种取舍时研究它。',
       blurb: 'GOGC 可设为 50、100 或 200：在内存占用与垃圾回收 CPU 消耗之间取舍。',
       name: 'Go 垃圾回收调优',
     },
-    'fw-axum': { blurb: '基于 Tokio 和 Tower。不增加 CPU 消耗。', name: 'Axum' },
-    'fw-actix': { blurb: '基准测试中速度名列前茅。CPU 消耗为 0.95 倍。', name: 'Actix Web' },
+    'fw-axum': {
+      advice: '当你在用 Rust，并想要不额外占用 CPU 的框架时研究它。',
+      blurb: '基于 Tokio 和 Tower。不增加 CPU 消耗。',
+      name: 'Axum',
+    },
+    'fw-actix': {
+      advice: '当你在用 Rust，并想要最快的框架之一时研究它。',
+      blurb: '基准测试中速度名列前茅。CPU 消耗为 0.95 倍。',
+      name: 'Actix Web',
+    },
     zgc: {
+      advice: '当 Java 的 GC 停顿拖累尾延迟，并且你能让出 10% 的吞吐量时研究它。',
       blurb: 'Java 停顿从 30 毫秒降至 1 毫秒，代价是吞吐量降低 10%、内存增加 15%。',
       name: 'ZGC',
     },
-    'data-warehouse': { blurb: '解锁数据仓库，报表不再扫描主数据库。', name: '数据仓库技术' },
-    'event-streaming': { blurb: '解锁事件流：保留消息的日志，消费者可以重放。', name: '事件流' },
+    'data-warehouse': {
+      advice: '当报表扫描主数据库、拖慢所有人时研究它。',
+      blurb: '解锁数据仓库，报表不再扫描主数据库。',
+      name: '数据仓库技术',
+    },
+    'event-streaming': {
+      advice: '当消费者需要重放消息，而 Queue 做不到时研究它。',
+      blurb: '解锁事件流：保留消息的日志，消费者可以重放。',
+      name: '事件流',
+    },
     embeddings: {
+      advice: '当 AI 的回答必须使用你自己的文档时研究它。',
       blurb: '解锁向量索引。AI 回答会用到你自己的文档，Python 也能保住加成。',
       name: '向量嵌入',
     },
-    'hosted-models': { blurb: '解锁大模型 API：无需 GPU，按 token 付费。', name: '托管模型' },
+    'hosted-models': {
+      advice: '当你想用 AI 提示词而不想购买 GPU 时研究它。',
+      blurb: '解锁大模型 API：无需 GPU，按 token 付费。',
+      name: '托管模型',
+    },
     'model-serving': {
+      advice: '当 AI 流量稳定到足以让 GPU 一直忙碌时研究它。',
       blurb: '解锁 GPU 节点：持续忙碌时，AI 推理每 token 成本更低。',
       name: '模型推理服务',
     },
     pitr: {
+      advice: '当丢失一天的数据就会让公司倒闭时研究它。',
       blurb: '数据库备份：每夜快照，或通过 WAL 归档将恢复点目标缩短至几分钟。',
       name: '时间点恢复',
     },
-    'tls-everywhere': { blurb: '加密所有内部连线。SOC 2 必需。', name: '全链路 TLS' },
-    http2: { blurb: '一条连接承载多个请求：页面访问的用户侧延迟减少 15%。', name: 'HTTP/2' },
-    'sync-replication': { blurb: '写入等待副本确认。共识机制必需。', name: '同步复制' },
-    'restore-drills': { blurb: '测试备份，确保关键时刻能够恢复。', name: '恢复演练' },
+    'tls-everywhere': {
+      advice: '当你需要 SOC 2，或在意内部流量被人读取时研究它。',
+      blurb: '加密所有内部连线。SOC 2 必需。',
+      name: '全链路 TLS',
+    },
+    http2: {
+      advice: '当页面浏览在用户这一跳上花的时间太长时研究它。',
+      blurb: '一条连接承载多个请求：页面访问的用户侧延迟减少 15%。',
+      name: 'HTTP/2',
+    },
+    'sync-replication': {
+      advice: '当你需要写入在主库丢失后依然保留，或想要共识时研究它。',
+      blurb: '写入等待副本确认。共识机制必需。',
+      name: '同步复制',
+    },
+    'restore-drills': {
+      advice: '当你有备份、却从未证明恢复可行时研究它。',
+      blurb: '测试备份，确保关键时刻能够恢复。',
+      name: '恢复演练',
+    },
     'dependency-scanning': {
+      advice: '当你需要 SOC 2，或担心有漏洞的库时研究它。',
       blurb: '每次构建检查依赖库的已知漏洞。SOC 2 必需。',
       name: '依赖扫描',
     },
-    sharding: { blurb: '按键将数据分布到多个节点。', name: '分片' },
-    'encryption-at-rest': { blurb: '加密磁盘和备份。SOC 2 必需。', name: '静态数据加密' },
-    'multi-region': { blurb: '在另一个大洲开设区域，每个区域对应一个标签页。', name: '多区域' },
-    'geo-dns': { blurb: '用户访问本地区域，或最近的正常区域。', name: 'GeoDNS' },
+    sharding: {
+      advice: '当一个数据库放不下数据或扛不住写入时研究它。',
+      blurb: '按键将数据分布到多个节点。',
+      name: '分片',
+    },
+    'encryption-at-rest': {
+      advice: '当你需要 SOC 2，或存储的数据必须保密时研究它。',
+      blurb: '加密磁盘和备份。SOC 2 必需。',
+      name: '静态数据加密',
+    },
+    'multi-region': {
+      advice: '当另一个大洲的 Users 因跳数慢而受苦，或单个区域是单点故障时研究它。',
+      blurb: '在另一个大洲开设区域，每个区域对应一个标签页。',
+      name: '多区域',
+    },
+    'geo-dns': {
+      advice: '当你运行多个区域、Users 应落到自己所在的区域时研究它。',
+      blurb: '用户访问本地区域，或最近的正常区域。',
+      name: 'GeoDNS',
+    },
     'infra-as-code': {
+      advice: '当你需要把一个区域复制到另一个并保持同步时研究它。',
       blurb: '选择一个 IaC 工具。把一个区域镜像到另一个区域，并应用计划保持同步。',
       name: '基础设施即代码',
     },
-    gitops: { blurb: '镜像自动同步，一次性或分阶段。', name: 'GitOps' },
-    anycast: { blurb: '所有地区的用户侧延迟减少 20 毫秒。', name: '任播' },
+    gitops: {
+      advice: '当镜像出现漂移、你希望它们自动同步时研究它。',
+      blurb: '镜像自动同步，一次性或分阶段。',
+      name: 'GitOps',
+    },
+    anycast: {
+      advice: '当远方的 Users 受用户这一跳之苦，你想在各处都减少 20 ms 时研究它。',
+      blurb: '所有地区的用户侧延迟减少 20 毫秒。',
+      name: '任播',
+    },
     'document-db': {
+      advice: '当表结构迁移拖慢你、并且你能接受没有 join 时研究它。',
       blurb: '解锁文档数据库：不用改表结构，但也没有连接查询。',
       name: '文档数据库',
     },
-    'edge-compute': { blurb: '解锁边缘函数：在用户身边运行的小型处理程序。', name: '边缘计算' },
-    http3: { blurb: '远端用户的用户侧延迟减少 20%。', name: 'HTTP/3' },
-    notifications: { blurb: '解锁推送服务。', name: '通知' },
-    'hybrid-fanout': { blurb: '普通账号用推送，大账号用拉取。缓存拆分热点键。', name: '混合扇出' },
-    leaderless: { blurb: '解锁宽列存储，可调整读写法定人数。', name: '无主复制' },
-    consensus: { blurb: '解锁分布式 SQL。', name: '共识数据库' },
-    'dr-drills': { blurb: '执行上市清单要求的灾难恢复演练。', name: '灾难恢复演练' },
-    soc2: { blurb: '上市清单项目。', name: 'SOC 2 合规计划' },
-    'gdpr-residency': { blurb: '上市清单项目：欧盟用户由欧盟区域提供服务。', name: '数据驻留控制' },
+    'edge-compute': {
+      advice: '当小型处理程序应该运行在用户身边时研究它。',
+      blurb: '解锁边缘函数：在用户身边运行的小型处理程序。',
+      name: '边缘计算',
+    },
+    http3: {
+      advice: '当用了 HTTP/2 后，远方的 Users 在用户这一跳上仍然受苦时研究它。',
+      blurb: '远端用户的用户侧延迟减少 20%。',
+      name: 'HTTP/3',
+    },
+    notifications: {
+      advice: '当 Users 需要推送才会回来时研究它。',
+      blurb: '解锁推送服务。',
+      name: '通知',
+    },
+    'hybrid-fanout': {
+      advice: '当名人有数百万粉丝、让动态流变慢时研究它。',
+      blurb: '普通账号用推送，大账号用拉取。缓存拆分热点键。',
+      name: '混合扇出',
+    },
+    leaderless: {
+      advice: '当你需要写入在多个地方持续进行，并带有可调的法定人数时研究它。',
+      blurb: '解锁宽列存储，可调整读写法定人数。',
+      name: '无主复制',
+    },
+    consensus: {
+      advice: '当你需要跨区域的强一致性时研究它。',
+      blurb: '解锁分布式 SQL。',
+      name: '共识数据库',
+    },
+    'dr-drills': {
+      advice: '当 IPO 清单需要经过验证的灾难恢复计划时研究它。',
+      blurb: '执行上市清单要求的灾难恢复演练。',
+      name: '灾难恢复演练',
+    },
+    soc2: {
+      advice: '当 IPO 清单需要它时研究它，在 TLS、扫描和加密之后。',
+      blurb: '上市清单项目。',
+      name: 'SOC 2 合规计划',
+    },
+    'gdpr-residency': {
+      advice: '当欧盟 Users 需要由欧盟区域提供服务时研究它。',
+      blurb: '上市清单项目：欧盟用户由欧盟区域提供服务。',
+      name: '数据驻留控制',
+    },
     'security-team': {
+      advice: '当审计发现的问题堆积得比你修复得还快时研究它。',
       blurb: '上市清单项目。审计问题会在造成进度重置前得到修复。',
       name: '安全团队',
     },
-    'investor-relations': { blurb: '估值倍数 +2。', name: '投资者关系' },
-    'guidance-modeling': { blurb: '显示超过各档业绩指引的概率。', name: '业绩指引建模' },
+    'investor-relations': {
+      advice: '当你想在下一轮融资前获得更高的估值倍数时研究它。',
+      blurb: '估值倍数 +2。',
+      name: '投资者关系',
+    },
+    'guidance-modeling': {
+      advice: '当你发布业绩指引、想知道超出各档位的概率时研究它。',
+      blurb: '显示超过各档业绩指引的概率。',
+      name: '业绩指引建模',
+    },
     'php-jit': {
+      advice: '当 CPU 密集的 PHP 请求是瓶颈时研究它。它对页面和读取几乎没有帮助。',
       blurb: 'PHP 8 JIT：Web 类请求 1.05× CPU，CPU 密集型请求 1.6×。对页面和读取几乎没有帮助。',
       name: 'PHP JIT',
     },
     'worker-threads': {
+      advice: '当 CPU 密集的请求阻塞 Node.js 事件循环时研究它。',
       blurb: '一个包含 4 个工作线程（40 MB）的线程池，把 CPU 密集的请求类型移出事件循环。',
       name: 'Node.js 工作线程',
     },
-    yjit: { blurb: 'Ruby 的 JIT：CPU 工作 1.3×，内存多 20%。', name: 'YJIT' },
+    yjit: {
+      advice: '当 Ruby 的 CPU 是瓶颈，并且你能多让出 20% 内存时研究它。',
+      blurb: 'Ruby 的 JIT：CPU 工作 1.3×，内存多 20%。',
+      name: 'YJIT',
+    },
     gevent: {
+      advice: '当 Python worker 被缓慢的数据库调用阻塞时研究它。',
       blurb:
         '绿色线程让每个进程可同时等待大量 I/O，因此慢数据库不再占住 worker。猴子补丁可能让某个库出错。每个连接 30 KB。',
       name: 'gevent',
     },
     asgi: {
+      advice: '当 Python 需要异步 I/O 或实时连接时研究它。',
       blurb:
         '像 Node.js 一样异步，但 CPU 更慢：阻塞调用会卡住循环。按设计的每个连接 30 KB 保持实时连接。',
       name: 'ASGI 配 Uvicorn',
     },
     'php-worker-mode': {
+      advice: '当框架启动在每次请求上的成本太高，并且你能留意内存泄漏时研究它。',
       blurb:
         'FrankenPHP、RoadRunner 或 Octane：应用只启动一次，框架的每请求开销随之消失。失去“无共享”，内存泄漏与状态串扰重新可能出现。',
       name: 'PHP worker 模式',
     },
     swoole: {
+      advice: '当 PHP 必须保持实时连接或运行异步时研究它。',
       blurb:
         '事件循环上的协程，像 Node.js 一样异步 I/O，每个请求没有框架开销。阻塞扩展会卡住循环。可承载实时连接，每个 20 KB。',
       name: 'Swoole',
     },
     bun: {
+      advice: '当 Node.js 启动太慢、跟不上自动扩缩容时研究它。',
       blurb:
         '更快的事件循环，启动即时，因此比 Node.js 更适合自动扩缩和部署。60 MB，无启动时间。不够成熟：在 Node.js 上能用的包可能在它上面出错。',
       name: 'Bun',
     },
     deno: {
+      advice: '当你对供应链攻击的担心超过对功能速度的在意时研究它。',
       blurb:
         '权限机制挡住大多数供应链攻击，代价是功能开发慢 10%：兼容的软件包更少。事件循环与 Node.js 相同。',
       name: 'Deno',
     },
     falcon: {
+      advice: '当 Ruby 必须保持大量空闲连接时研究它。',
       blurb: '纤程让每个进程可持有大量空闲连接。阻塞的 gem 会卡住循环。每个连接 100 KB。',
       name: 'Falcon',
     },
     pypy: {
+      advice: '当纯 Python 的 CPU 是瓶颈，并且你不需要 C 扩展时研究它。',
       blurb:
         '纯 Python 的 CPU 性能是 Gunicorn 的三倍，需要 JIT 预热。对 C 扩展支持差，因此没有 ML 生态加成。每个 worker 200 MB。',
       name: 'PyPy',
     },
     'virtual-threads': {
+      advice: '当 Java 线程在等待缓慢的数据库、占住线程池时研究它。',
       blurb:
         '等待不再占住平台线程，慢数据库只增加延迟。原生 (JNI) 调用仍会钉住载体线程，JVM 仍要预热 30 秒。实时连接每个 10 KB。',
       name: 'Java 虚拟线程',
     },
     webflux: {
+      advice: '当 Java 需要极高的并发，并且你能付出构建时间时研究它。',
       blurb:
         '每个进程一个循环即可实现极高并发，但构建和调试慢 20%。阻塞调用会卡住循环，JVM 仍需预热。400 MB。',
       name: 'Spring WebFlux',
     },
     fasthttp: {
+      advice: '当 Go net/http 的 CPU 是瓶颈，并且你可以放弃 HTTP/2 时研究它。',
       blurb:
         '比 net/http 快四分之一，代价是功能开发慢 10%：API 非标准，部分中间件不可用，也没有 HTTP/2。',
       name: 'fasthttp',
     },
     'spawn-blocking': {
+      advice: '当 CPU 密集的任务卡住 Tokio 的 worker 线程时研究它。',
       blurb: 'CPU 密集型请求移到阻塞线程池，因此 Tokio 任务不再卡住工作线程。',
       name: 'Tokio 阻塞池',
     },
     'graal-native': {
+      advice: '当 Java 必须在 100 ms 内启动，用于 Serverless Functions 和快速扩容时研究它。',
       blurb:
         '启动时间不到 100 毫秒，无需预热，内存为 JVM 的 60%，速度为其 0.80×，构建时间为三倍。每个连接一个线程，与 Tomcat 相同。非常适合无服务器函数。',
       name: 'GraalVM 原生镜像',
     },
     'native-aot': {
+      advice: '当 .NET 需要小巧而快速的启动，用于扩容或 Serverless 时研究它。',
       blurb:
         '没有 JIT，因此一启动就是全速，而且更小：100 MB。速度为 0.90×，大量使用反射的库需要开发工时。',
       name: '.NET Native AOT',
     },
     'distributed-erlang': {
+      advice: '当 BEAM Realtime Hub 需要在没有独立骨干的情况下组成集群时研究它。',
       blurb: 'BEAM 实时枢纽依靠自带的内置发布/订阅组成集群，不需要单独的骨干。分区可能导致脑裂。',
       name: '分布式 Erlang',
     },
     nifs: {
+      advice: '当 Elixir 的 CPU 密集请求是瓶颈，并且崩溃风险可以接受时研究它。',
       blurb:
         '原生代码让 Elixir 的 CPU 密集型请求快 3×。NIF 不会被抢占，其中一次崩溃会拖垮整个虚拟机。',
       name: 'NIF',
     },
     jemalloc: {
+      advice: '当长期运行的 Rust 服务出现内存碎片时研究它。',
       blurb: '长期运行的 Rust 服务内存碎片更少：1.05× CPU，启动时内存多 5%。',
       name: 'jemalloc',
     },
     'free-threading': {
+      advice: '当 Python 的 CPU 被限制在一个核心、你想用上所有核心时研究它。',
       blurb:
         '每个核心上都是真正的并行线程，每线程慢 10%，每个连接一个线程并不便宜。尚未就绪的 C 扩展会花费开发工时。8 个线程，每个连接 100 KB。',
       name: '自由线程 Python',
     },
     'fw-fastapi': {
+      advice: '当 Python Stack 需要校验，并想让 AI 请求赚得更多时研究它。',
       blurb:
         '使用 Pydantic 校验，并拥有最好的模型胶水生态：`ai` 请求多赚 15%。CPU 1.15×，且仅限 ASGI 服务器。10 MB。',
       name: 'FastAPI',
     },
     'fw-fastify': {
+      advice: '当读取在序列化上花了太多 CPU 时研究它。',
       blurb: '基于模式的序列化：读取少用 20% 的 CPU。自身没有开销。5 MB。',
       name: 'Fastify',
     },
     'fw-nextjs': {
+      advice: '当页面需要赚得更多，并且 CDN 能应答其中许多请求时研究它。',
       blurb:
         '服务端渲染和增量静态再生：页面多赚 50%，CPU 为 1.6×，CDN 可应答其中 40%。每个进程 30 MB。',
       name: 'Next.js',
     },
     'fw-nestjs': {
+      advice: '当大型 Node.js Team 协作不畅时研究它。',
       blurb: '为大团队提供结构：协调成本少 30%。CPU 1.3×，每个进程 20 MB。',
       name: 'NestJS',
     },
     'fw-fiber': {
+      advice: '当你在用 fasthttp，并想要 Express 风格的 API 时研究它。',
       blurb: '基于 fasthttp 的 Express 风格 API：没有 CPU 开销，不支持 HTTP/2。每个进程 5 MB。',
       name: 'Fiber',
     },
     'fw-quarkus': {
+      advice: '当 Java Stack 需要借助原生镜像更快构建时研究它。',
       blurb: '为原生镜像而生：GraalVM 构建时间减半。CPU 1.1×，每个进程 100 MB。',
       name: 'Quarkus',
     },
     'fw-hono': {
+      advice: '当你想要基于 Web 标准的小巧路由时研究它。',
       blurb: '基于 Web 标准的小型路由：没有 CPU 开销。每个进程 2 MB。',
       name: 'Hono',
     },
     'fw-elysia': {
+      advice: '当你在用 Bun，并且技术债增长得太快时研究它。',
       blurb:
         '为 Bun 而生，类型从服务端检查到客户端：技术债增长慢 15%。没有 CPU 开销。每个进程 5 MB。',
       name: 'Elysia',
     },
     'fw-koa': {
+      advice: '当你想要基于异步函数的轻量 Express 继任者时研究它。',
       blurb: 'Express 的继任者，基于 async 函数：CPU 1.05×。每个进程 5 MB。',
       name: 'Koa',
     },
     'fw-adonis': {
+      advice: '当你想在 Node.js 上获得 Laravel 风格的 Features 时研究它。',
       blurb:
         'Laravel 的理念搬到 Node.js：功能交付快。CPU 1.4×，每个进程 25 MB，Lucid ORM 会产生 N+1 查询。',
       name: 'AdonisJS',
     },
     'fw-codeigniter': {
+      advice: '当你想要一个不碍事的小型 PHP 框架时研究它。',
       blurb: '不碍事的小型 PHP 框架：CPU 1.1×。每个进程 4 MB。',
       name: 'CodeIgniter',
     },
     'fw-sanic': {
+      advice: '当你想要从底层开始就是异步的 Python 时研究它。',
       blurb: '从底层起就是异步：CPU 1.05×。每个进程 10 MB。',
       name: 'Sanic',
     },
     'fw-rocket': {
+      advice: '当你在用 Rust，并想快速编写 Features 时研究它。',
       blurb: '类型安全的路由，样板代码少：Rust 中写起来最快。CPU 1.05×。每个进程 3 MB。',
       name: 'Rocket',
     },
     'fw-jetzig': {
+      advice: '当你在用 Zig，并想用一个盒子交付所有 Features 时研究它。',
       blurb:
         '文件路由、模板、数据库查询和后台任务一应俱全：功能交付快。CPU 1.3×，每个进程 25 MB，工具链较年轻。',
       name: 'Jetzig',
     },
     'fw-tokamak': {
+      advice: '当你在用 Zig，并想用显式的接线来减少协调时研究它。',
       blurb:
         '基于 http.zig 的依赖注入容器：显式接线减少协调和技术债。CPU 1.05×，每个进程 5 MB，生态较小。',
       name: 'Tokamak',
     },
     'fw-servant': {
+      advice: '当你在用 Haskell，并想让 API 类型成为契约时研究它。',
       blurb:
         'API 类型就是契约：路由、客户端和文档都由它推导，团队协调更少、偏移更少。CPU 1.0×，每个进程 2 MB，但有类型层面的学习曲线。',
       name: 'Servant',
     },
     'fw-ihp': {
+      advice: '当你在用 Haskell，并想要开箱即用的全套功能时研究它。',
       blurb:
         '开箱即用：代码生成、类型安全查询构建器和内置任务队列。CPU 1.3×，每个进程 40 MB，功能交付快，但基于 Nix 工具链。',
       name: 'IHP',
     },
     'build-cache': {
+      advice: '当构建很慢、每个 Stack 都在重复构建同样的东西时研究它。',
       blurb: '共享构建产物和依赖缓存：每个 Stack 的构建快 25%。',
       name: '构建缓存',
     },
     'dev-environment': {
+      advice: '当新员工要花太久才能达到全速时研究它。',
       blurb: '一个容器固定所有编译器和工具：新员工用一半的上手时间达到全速。',
       name: '可复现开发环境',
     },
     'static-analysis': {
+      advice: '当本可避免的 bug 不断进入部署时研究它。',
       blurb: '每次变更在发布前都经过 linter 和类型检查：坏部署减少 20%。',
       name: '静态分析',
     },
     'formal-verification': {
+      advice: '当糟糕的部署很少见但代价高昂，并且你每个 Feature 能多付 15% 时研究它。',
       blurb:
         '证明和基于属性的测试能抓住测试遗漏的 bug：坏部署减少 50%，但每个功能的开发工时增加 15%。',
       name: '形式化验证',
     },
-    cdc: { blurb: '解锁 CDC 连接器：副本跟随写入日志，无需第二次写入。', name: '变更数据捕获' },
+    cdc: {
+      advice: '当副本因为需要第二次写入而落后时研究它。',
+      blurb: '解锁 CDC 连接器：副本跟随写入日志，无需第二次写入。',
+      name: '变更数据捕获',
+    },
     'service-boundaries': {
+      advice: '当一个 Team 长得太大、协调占去它的时间时研究它。',
       name: '服务边界',
       blurb: '让一个服务拥有自己的团队，使每个团队保持小规模、协调更少。',
     },
     'service-carve-out': {
+      advice: '当一个 Monolith 已经容不下它的团队和爆炸半径时研究它。',
       name: '拆出服务',
       blurb: '创建新服务，每个都有自己的技术栈、部署和爆炸半径，并把能力移入其中。',
     },
-    'service-mesh': { blurb: '解锁服务网格：每条链路上的重试、熔断与指标。', name: '服务网格' },
+    'service-mesh': {
+      advice: '当许多 Link 需要重试、熔断和指标，又不想写自定义代码时研究它。',
+      blurb: '解锁服务网格：每条链路上的重试、熔断与指标。',
+      name: '服务网格',
+    },
     'feature-flags': {
+      advice: '当一次糟糕的部署应该只影响一部分 Users 时研究它。',
       blurb: '解锁功能开关：功能只触达一部分用户，糟糕的部署也如此。',
       name: '功能开关',
     },
-    'secrets-management': { blurb: '密钥存放在保险库中，钓鱼页面无物可偷。', name: '密钥管理' },
+    'secrets-management': {
+      advice: '当密钥放在配置里、一个钓鱼页面就可能拿走它们时研究它。',
+      blurb: '密钥存放在保险库中，钓鱼页面无物可偷。',
+      name: '密钥管理',
+    },
     'spam-filter': {
+      advice: '当垃圾邮件淹没你的 Postbox、真正的信件丢失时研究它。',
       blurb: '为收件箱添加过滤器，把垃圾邮件归入专属文件夹，偶尔也会误放真邮件。',
       name: '垃圾邮件过滤',
     },
-    'on-call': { blurb: '值班人员接听呼叫，所以事故在几分钟内得到确认。', name: '值班轮换' },
-    runbooks: { blurb: '为团队处理过的事故类型编写手册：此后它会自行解决。', name: '操作手册' },
+    'on-call': {
+      advice: '当事故长时间无人确认时研究它。',
+      blurb: '值班人员接听呼叫，所以事故在几分钟内得到确认。',
+      name: '值班轮换',
+    },
+    runbooks: {
+      advice: '当同一种事故不断重现时研究它。',
+      blurb: '为团队处理过的事故类型编写手册：此后它会自行解决。',
+      name: '操作手册',
+    },
     'sre-team': {
+      advice: '当事故持续太久、MTTR 是问题所在时研究它。',
       blurb: '解锁 SRE 团队：MTTR 降低 40%，未关闭的行动项权重减半。',
       name: 'SRE 团队',
     },
     'enterprise-sales': {
+      advice: '当你想要企业客户，并且能签下 SLA 时研究它。',
       blurb: '签订 SLA：某一周的可用性未达标，就要向客户返还赔偿金。',
       name: '企业销售',
     },
     'online-migrations': {
+      advice: '当表结构变更锁住大表、卡住写入时研究它。',
       blurb: '在不持有锁的情况下修改大表，因此迁移期间写入仍然畅通。',
       name: '在线表结构迁移',
     },
     'leap-smearing': {
+      advice: '当闰秒可能让租约过期或让时钟跳变时研究它。',
       blurb: '把一个闰秒分摊到全天，因此没有时钟跳变，也没有租约提前过期。',
       name: '闰秒平滑',
     },
     'ab-testing': {
+      advice: '当你交付 Features、却分不清哪些提升了你的数字时研究它。',
       blurb: '用功能开关留下的对照用户衡量功能增益，并给出置信区间。',
       name: 'A/B 测试',
     },
     'hiring-pipeline': {
+      advice: '当招聘耗时太长时研究它。',
       blurb: '招聘人员维护人才管道，因此每次招聘少花 30% 的日历时间。',
       name: '招聘管道',
     },
     'trunk-based': {
+      advice: '当 Team 发布太少、分支堆积时研究它。',
       blurb: '小改动每天多次合入同一分支，因此团队交付频率提高 50%。',
       name: '主干开发',
     },
     'platform-team': {
+      advice: '当你运行 Clusters，并且流水线和部署耗时太长时研究它。',
       blurb: '解锁平台团队：它负责集群与流水线，并将部署时间减半。',
       name: '平台团队',
     },
     'data-team': {
+      advice: '当报表和 AI Features 构建成本太高时研究它。',
       blurb: '解锁数据团队：报表与 AI 功能成本降低 30%，管道的延迟减半。',
       name: '数据团队',
     },
     'l4-lb': {
+      advice: '当读取 HTTP 的 Load Balancer 限制了你的吞吐量时研究它。',
       blurb:
         '负载均衡器直接转发 TCP 而不解析 HTTP：吞吐量提升十倍，跳转耗时只有五分之一，价格更低，但无法按请求类型路由，也无法重试。',
       name: 'L4 负载均衡',
     },
     'rate-limiting': {
+      advice: '当一阵突发调用压垮你的后端时研究它。',
       blurb: '网关上的令牌桶：不超过桶容量的突发流量整体放行，长期平均值保持在限额。',
       name: '限流',
     },
     esi: {
+      advice: '当登录后的页面因含有个人化部分而无法命中 CDN 时研究它。',
       blurb: 'CDN 缓存登录页面的公共外壳，在边缘填充个人部分，因此页面浏览量命中率提高 20%。',
       name: '边缘端包含',
     },
     'bot-management': {
+      advice: '当你的 WAF 在拦截机器人的同时也拦下了真实用户时研究它。',
       blurb: 'WAF 对可疑客户端发起挑战而不是直接拦截：拦截的机器人一样多，被误伤的真人更少。',
       name: '机器人管理',
     },
     'scheduled-scaling': {
+      advice: '当已知的每日高峰在 Autoscaler 反应之前就到来时研究它。',
       blurb: '自动扩缩器在已知的每日高峰之前增加副本，高峰到来时副本已经预热。',
       name: '定时扩缩容',
     },
     'arm-instances': {
+      advice: '当计算 Burn 很高，你想用更少的钱获得相同的 vCPU 和内存时研究它。',
       blurb: '解锁 ARM 实例族：vCPU 和内存与通用型相同，价格为 0.8 倍。',
       name: 'ARM 实例',
     },
     quantization: {
+      advice: '当 GPU Node 太慢或太大，并且你能拿一些回答质量来换时研究它。',
       blurb: 'GPU 节点运行 INT8 或 INT4 权重：更快、更省内存，每个回答的价值降低 5% 或 15%。',
       name: '量化',
     },
     'continuous-batching': {
+      advice: '当 GPU Node 很忙、吞吐量却很低时研究它。',
       blurb: 'GPU 节点随到随批处理提示，因此更大的批次提高吞吐量，却不增加首字延迟。',
       name: '连续批处理',
     },
     bulkheads: {
+      advice: '当一个缓慢的依赖可能吃光调用方的所有名额时研究它。',
       blurb: '链路限制单个依赖最多占用调用者的多少槽位：慢依赖丢弃自己的调用，其余请求照常处理。',
       name: '隔舱',
     },
     'graceful-degradation': {
+      advice: '当过载的 App Server 应让廉价请求保持快速、舍弃昂贵请求时研究它。',
       blurb: '饱和的应用服务器先关闭最耗资源的功能类型：便宜的类型保持时延，昂贵的类型快速失败。',
       name: '优雅降级',
     },
     'hedged-requests': {
+      advice: '当 Link 的尾延迟造成伤害、发出第二份请求又很便宜时研究它。',
       blurb:
         '链路在 p95 之后为慢调用再发一份副本，取更快的回答：长尾下降，被调用方多收到 10% 的请求。',
       name: '对冲请求',
     },
     'chaos-engineering': {
+      advice: '当你想在事故之前先找出最薄弱的 Node 时研究它。',
       blurb: '定时实验让你的最弱节点失败几秒并点名它：实验带来故障洞察，也证明设计能够存活。',
       name: '混沌工程',
     },
     denormalization: {
+      advice: '当 join 密集的读取占用太多数据库 CPU，并且你能接受写入变慢时研究它。',
       blurb: '数据库保留一份预连接副本：读取的 CPU 成本降低 30%，每次写入增加 20%。',
       name: '反规范化',
     },
     precompute: {
+      advice: '当报表扫描量太大，并且可以使用稍旧的数据时研究它。',
       blurb: '数据库用存储的视图回答报表：扫描 CPU 减半，数字的陈旧程度与刷新周期相同。',
       name: '物化视图',
     },
     'binary-rpc': {
+      advice: '当序列化占了后端 CPU 的很大一部分时研究它。',
       blurb: '服务用二进制而不是文本序列化调用：每次内部调用的序列化 CPU 减半。',
       name: '服务间二进制 RPC',
     },
     outbox: {
+      advice: '当一次写入与它的事件在崩溃后可能不一致时研究它。',
       blurb: '写入与其事件在同一事务中提交，再由中继发布：发布失败时副本不再分叉。',
       name: '事务发件箱',
     },
     'expand-contract': {
+      advice: '当迁移绝不能锁住任何一张表时研究它。',
       blurb: '模式变更先加入新结构、回填数据，再删除旧结构：不加表锁，迁移永远不会阻塞写入。',
       name: '扩展与收缩',
     },
     profiling: {
+      advice: '当你分不清是什么限制了每个 Node 时研究它。',
       blurb: '指出限制每个节点的资源：CPU、工作进程、内存、连接数或磁盘。',
       name: '持续性能分析',
     },
-    'tail-sampling': { blurb: '保留慢请求和失败的链路：故障洞察翻倍。', name: '尾部采样' },
-    rum: { blurb: '来自用户一侧的延迟，按设备拆分：桌面、手机和平板。', name: '真实用户监控' },
+    'tail-sampling': {
+      advice: '当慢的和失败的链路淹没在正常链路里时研究它。',
+      blurb: '保留慢请求和失败的链路：故障洞察翻倍。',
+      name: '尾部采样',
+    },
+    rum: {
+      advice: '当服务器看起来很快、移动端 Users 却仍看到慢页面时研究它。',
+      blurb: '来自用户一侧的延迟，按设备拆分：桌面、手机和平板。',
+      name: '真实用户监控',
+    },
     'anomaly-detection': {
+      advice: '当事故在阈值告警触发之前就已达到峰值时研究它。',
       blurb: '预测明天的流量高峰，并在事故达到峰值前发出预警。',
       name: '异常检测',
     },
     'credential-protection': {
+      advice: '当撞库的突发流量冲击你的登录时研究它。',
       blurb: '在撞库机器人流量到达登录接口之前拦截大部分。',
       name: '撞库防护',
     },
-    'pen-testing': { blurb: '每个日历周揭示一次设计中最薄弱的事故类型。', name: '渗透测试' },
+    'pen-testing': {
+      advice: '当你想在攻击者之前，先了解最薄弱的事故类型时研究它。',
+      blurb: '每个日历周揭示一次设计中最薄弱的事故类型。',
+      name: '渗透测试',
+    },
     rightsizing: {
+      advice: '当 Node 大多闲置、你分不清是哪些时研究它。',
       blurb: '标记高峰利用率低于 30% 的节点，方便找出配置过大的实例。',
       name: '容量优化报告',
     },
     'egress-optimization': {
+      advice: '当出口流量占了账单的很大一部分时研究它。',
       blurb: '按 R2 定价的对象存储变体：访问互联网不收出口流量费。',
       name: '出口流量优化',
     },
-    'unit-economics': { blurb: '每种请求类型中，每次成功服务请求的成本。', name: '单位经济模型' },
+    'unit-economics': {
+      advice: '当你不知道哪些请求在亏钱时研究它。',
+      blurb: '每种请求类型中，每次成功服务请求的成本。',
+      name: '单位经济模型',
+    },
     'cost-allocation': {
+      advice: '当你需要看出哪个 Service 或 Team 推高了成本时研究它。',
       blurb: '根据每个服务拥有的节点，按服务和团队计算成本。',
       name: '成本分摊',
     },
     'savings-plans': {
+      advice: '当你的计算支出稳定、想要折扣又不想按 Node 承诺时研究它。',
       blurb: '每个计算节点的消耗费用减免 20%，无论是否按需计费，且不需要逐节点承诺。',
       name: '节省计划',
     },

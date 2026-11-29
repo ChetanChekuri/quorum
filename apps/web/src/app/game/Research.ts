@@ -2914,7 +2914,11 @@ const detail = (model: Model, entry: ResearchDef, h: H<Message>): Content => {
                     color: 'color-mix(in oklab, var(--foreground) 85%, transparent)',
                   }),
                 )
-                .children(t.catalog.research[entry.id].blurb),
+                .children(
+                  state === 'owned'
+                    ? t.catalog.research[entry.id].blurb
+                    : `${t.catalog.research[entry.id].blurb} ${t.catalog.research[entry.id].advice}`,
+                ),
               h.div
                 .class(
                   css({

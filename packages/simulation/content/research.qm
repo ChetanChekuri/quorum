@@ -31,7 +31,7 @@
   (replica))
 
 ; A framework's research shares the framework's name and blurb, and unlocks it.
-(defmacro framework (id name &key cost era (requires ()))
+(defmacro framework (id name &key cost era advice (requires ()))
   `(research ,(sym "fw-" id)
      :name     ,name
      :track    frameworks
@@ -39,35 +39,40 @@
      :era      ,era
      :requires ,requires
      :blurb    (ref frameworks ,id blurb)
+     :advice   ,advice
      :unlocks  (framework ,id)))
 
 (research stripe
-  :name  "Stripe Billing"
-  :track product
-  :cost  30
-  :era   garage
-  :blurb "Payments collect themselves.")
+  :name   "Stripe Billing"
+  :track  product
+  :cost   30
+  :era    garage
+  :blurb  "Payments collect themselves."
+  :advice "Take it when you have Users worth charging. Payments then collect themselves.")
 
 (research dns-rr
-  :name  "DNS round robin"
-  :track infrastructure
-  :cost  15
-  :era   garage
-  :blurb "Unlocks DNS: spread Users over up to 8 hosts.")
+  :name   "DNS round robin"
+  :track  infrastructure
+  :cost   15
+  :era    garage
+  :blurb  "Unlocks DNS: spread Users over up to 8 hosts."
+  :advice "Take it when one host cannot take all the Users. It spreads them over several.")
 
 (research load-balancing
-  :name  "Load balancing"
-  :track infrastructure
-  :cost  25
-  :era   garage
-  :blurb "Unlocks the Load Balancer: split by capacity, skip dead hosts.")
+  :name   "Load balancing"
+  :track  infrastructure
+  :cost   25
+  :era    garage
+  :blurb  "Unlocks the Load Balancer: split by capacity, skip dead hosts."
+  :advice "Take it when one App Server tops out and Users start to queue.")
 
 (research custom-instances
-  :name  "Custom instances"
-  :track infrastructure
-  :cost  60
-  :era   garage
-  :blurb "Unlocks separate CPU, memory, and disk Parts, with prices that move each week. Before this, a Node buys a fixed instance type.")
+  :name   "Custom instances"
+  :track  infrastructure
+  :cost   60
+  :era    garage
+  :blurb  "Unlocks separate CPU, memory, and disk Parts, with prices that move each week. Before this, a Node buys a fixed instance type."
+  :advice "Take it when a fixed instance wastes CPU, memory, or disk that you do not use.")
 
 (research health-checks
   :name     "Health checks"
@@ -76,7 +81,8 @@
   :era      pre-seed
   :requires (load-balancing)
   :insight  (failure read)
-  :blurb    "DNS stops sending Users to a dead host.")
+  :blurb    "DNS stops sending Users to a dead host."
+  :advice   "Take it once you run several hosts behind DNS, so a dead one stops getting Users.")
 
 (research auth-provider
   :name    "Managed identity"
@@ -84,7 +90,8 @@
   :cost    140
   :era     pre-seed
   :insight (login)
-  :blurb   "Unlocks the Auth Provider. Logins stop costing your CPU.")
+  :blurb   "Unlocks the Auth Provider. Logins stop costing your CPU."
+  :advice  "Take it when logins eat the CPU your App Servers need for real work.")
 
 (research caching
   :name    "Caching"
@@ -92,7 +99,8 @@
   :cost    80
   :era     pre-seed
   :insight (read)
-  :blurb   "Unlocks Redis. Most read queries never reach the database.")
+  :blurb   "Unlocks Redis. Most read queries never reach the database."
+  :advice  "Take it when reads keep the Database busy. Most of them never need to reach it.")
 
 (research pooling
   :name    "Connection pooling"
@@ -101,7 +109,8 @@
   :era     pre-seed
   :insight (write)
   :shape   (connections :more-than pooler-connections)
-  :blurb   "Unlocks PgBouncer. App connections share a few database connections.")
+  :blurb   "Unlocks PgBouncer. App connections share a few database connections."
+  :advice  "Take it when the Database runs out of connections.")
 
 (research replication
   :name    "Read replicas"
@@ -110,7 +119,8 @@
   :era     pre-seed
   :insight (read write)
   :shape   (read-share :share 60%)
-  :blurb   "Unlocks the Read Replica.")
+  :blurb   "Unlocks the Read Replica."
+  :advice  "Take it when one Database cannot serve all the reads.")
 
 (research eager-loading
   :name    "Eager loading"
@@ -118,7 +128,8 @@
   :cost    100
   :era     pre-seed
   :insight (read)
-  :blurb   "Fixes N+1 queries: ORM frameworks send 1 read query, not 3.")
+  :blurb   "Fixes N+1 queries: ORM frameworks send 1 read query, not 3."
+  :advice  "Take it when an ORM framework sends three queries where one would do.")
 
 (research query-analysis
   :name    "Query analysis"
@@ -126,7 +137,8 @@
   :cost    40
   :era     garage
   :insight (read)
-  :blurb   "EXPLAIN finds queries with no index. Add the index from the Database card.")
+  :blurb   "EXPLAIN finds queries with no index. Add the index from the Database card."
+  :advice  "Take it before a slow query hits. EXPLAIN finds the missing index.")
 
 (research logs
   :name    "Structured logs"
@@ -134,7 +146,8 @@
   :cost    20
   :era     garage
   :insight (page)
-  :blurb   "Errors split by cause: stranded, dropped, refused, down, stale, oom.")
+  :blurb   "Errors split by cause: stranded, dropped, refused, down, stale, oom."
+  :advice  "Take it first. It splits errors by cause, so you can see why requests fail.")
 
 (research metrics
   :name    "Metrics"
@@ -142,7 +155,8 @@
   :cost    50
   :era     garage
   :insight (read)
-  :blurb   "History graphs for every Node.")
+  :blurb   "History graphs for every Node."
+  :advice  "Take it when you cannot tell which Node is the bottleneck.")
 
 (research percentiles
   :name     "Percentiles"
@@ -151,7 +165,8 @@
   :era      pre-seed
   :requires (metrics)
   :insight  (read login)
-  :blurb    "p50, p95 and p99 next to the mean. See how much the mean hides.")
+  :blurb    "p50, p95 and p99 next to the mean. See how much the mean hides."
+  :advice   "Take it when the average looks fine but Users still complain about slow pages.")
 
 (research alerting
   :name     "Alerting"
@@ -160,7 +175,8 @@
   :era      pre-seed
   :requires (metrics)
   :insight  (failure read)
-  :blurb    "A pager when errors, p99 or saturation cross a threshold.")
+  :blurb    "A pager when errors, p99 or saturation cross a threshold."
+  :advice   "Take it when you learn about incidents only after Users leave.")
 
 (research funnels
   :name    "Funnel analytics"
@@ -168,14 +184,16 @@
   :cost    150
   :era     pre-seed
   :insight (page login)
-  :blurb   "See where sign-ups drop off and fix it: user growth +10%.")
+  :blurb   "See where sign-ups drop off and fix it: user growth +10%."
+  :advice  "Take it when sign-ups stall and you do not know where Users drop off.")
 
 (research php-fpm
-  :name  "PHP-FPM"
-  :track runtimes
-  :cost  25
-  :era   garage
-  :blurb "A worker pool instead of Apache processes. You set the pool size.")
+  :name   "PHP-FPM"
+  :track  runtimes
+  :cost   25
+  :era    garage
+  :blurb  "A worker pool instead of Apache processes. You set the pool size."
+  :advice "Take it when Apache runs out of RAM because every request holds a whole process.")
 
 (research opcache
   :name     "OPcache"
@@ -183,28 +201,32 @@
   :cost     45
   :era      garage
   :requires (php-fpm)
-  :blurb    "PHP stops compiling scripts on every request: 2.5× CPU speed.")
+  :blurb    "PHP stops compiling scripts on every request: 2.5× CPU speed."
+  :advice   "Take it when PHP CPU is your limit and compiling the same scripts on every request wastes it.")
 
 (research lang-ruby
-  :name  "Ruby"
-  :track runtimes
-  :cost  30
-  :era   garage
-  :blurb (ref runtimes puma blurb))
+  :name   "Ruby"
+  :track  runtimes
+  :cost   30
+  :era    garage
+  :blurb  (ref runtimes puma blurb)
+  :advice "Take it when you want a Ruby Stack: fast to build, heavy on memory.")
 
 (research lang-node
-  :name  "Node.js"
-  :track runtimes
-  :cost  40
-  :era   garage
-  :blurb (ref runtimes node blurb))
+  :name   "Node.js"
+  :track  runtimes
+  :cost   40
+  :era    garage
+  :blurb  (ref runtimes node blurb)
+  :advice "Take it when you want one event loop that waits for the database for free.")
 
 (research lang-python
-  :name  "Python"
-  :track runtimes
-  :cost  120
-  :era   pre-seed
-  :blurb (ref runtimes gunicorn blurb))
+  :name   "Python"
+  :track  runtimes
+  :cost   120
+  :era    pre-seed
+  :blurb  (ref runtimes gunicorn blurb)
+  :advice "Take it when you want a Python Stack, or the ecosystem its frameworks bring.")
 
 (research node-cluster
   :name     "Node.js cluster mode"
@@ -212,7 +234,8 @@
   :cost     100
   :era      pre-seed
   :requires (lang-node)
-  :blurb    (ref runtimes node_cluster blurb))
+  :blurb    (ref runtimes node_cluster blurb)
+  :advice   "Take it when Node.js uses one core and the rest of the box sits idle.")
 
 (research libuv-pool
   :name     "libuv thread pool"
@@ -220,61 +243,72 @@
   :cost     120
   :era      pre-seed
   :requires (lang-node)
-  :blurb    "Password hashing moves off the event loop, so logins stop stalling other requests.")
+  :blurb    "Password hashing moves off the event loop, so logins stop stalling other requests."
+  :advice   "Take it when password hashing stalls the event loop and other requests wait behind logins.")
 
 (framework laravel "Laravel"
-  :cost 20
-  :era  garage)
+  :cost   20
+  :era    garage
+  :advice "Take it when you want to ship PHP features fast and can pay in CPU.")
 
 (framework rails "Rails"
   :cost     30
   :era      garage
-  :requires (lang-ruby))
+  :requires (lang-ruby)
+  :advice   "Take it when you want Ruby features fast and page views that earn more.")
 
 (framework express "Express"
   :cost     30
   :era      garage
-  :requires (lang-node))
+  :requires (lang-node)
+  :advice   "Take it when you want the lightest Node.js start, and can watch for middleware sprawl.")
 
 (framework django "Django"
   :cost     150
   :era      pre-seed
-  :requires (lang-python))
+  :requires (lang-python)
+  :advice   "Take it when you want Python features fast and cheap internal tools through the admin site.")
 
 (framework symfony "Symfony"
-  :cost 80
-  :era  pre-seed)
+  :cost   80
+  :era    pre-seed
+  :advice "Take it when a PHP codebase needs structure and you can pay 1.5× CPU for it.")
 
 (framework sinatra "Sinatra"
   :cost     60
   :era      pre-seed
-  :requires (lang-ruby))
+  :requires (lang-ruby)
+  :advice   "Take it when a Ruby app needs to stay small and light.")
 
 (framework flask "Flask"
   :cost     100
   :era      pre-seed
-  :requires (lang-python))
+  :requires (lang-python)
+  :advice   "Take it when a Python app needs to stay small and light.")
 
 (research keepalive
-  :name  "Connection reuse"
-  :track performance
-  :cost  25
-  :era   garage
-  :blurb "Keep-alive: internal calls skip the TCP handshake, 1 ms each.")
+  :name   "Connection reuse"
+  :track  performance
+  :cost   25
+  :era    garage
+  :blurb  "Keep-alive: internal calls skip the TCP handshake, 1 ms each."
+  :advice "Take it when many internal calls each pay for a new TCP handshake.")
 
 (research gzip
-  :name  "Compression"
-  :track performance
-  :cost  30
-  :era   garage
-  :blurb "Gzip: page and read responses 70% smaller, for 10% more CPU.")
+  :name   "Compression"
+  :track  performance
+  :cost   30
+  :era    garage
+  :blurb  "Gzip: page and read responses 70% smaller, for 10% more CPU."
+  :advice "Take it when pages and reads are large and bandwidth costs more than spare CPU.")
 
 (research timeouts
-  :name  "Timeouts and retries"
-  :track reliability
-  :cost  60
-  :era   pre-seed
-  :blurb "Set each call timeout to 1, 5 or 30 s, and retry failed calls.")
+  :name   "Timeouts and retries"
+  :track  reliability
+  :cost   60
+  :era    pre-seed
+  :blurb  "Set each call timeout to 1, 5 or 30 s, and retry failed calls."
+  :advice "Take it when one slow call can hold a worker for ages, or one failed call fails a request.")
 
 (research lb-algorithms
   :name     "Load balancing algorithms"
@@ -282,14 +316,16 @@
   :cost     120
   :era      pre-seed
   :requires (load-balancing)
-  :blurb    "Least connections and power of two choices.")
+  :blurb    "Least connections and power of two choices."
+  :advice   "Take it when one host gets slow and a plain Load Balancer keeps sending it work.")
 
 (research ci
-  :name  "Continuous delivery"
-  :track reliability
-  :cost  100
-  :era   pre-seed
-  :blurb "A pipeline deploys in 5 minutes, not 30, and can roll a bad deploy back. Recreate and Rolling come with it.")
+  :name   "Continuous delivery"
+  :track  reliability
+  :cost   100
+  :era    pre-seed
+  :blurb  "A pipeline deploys in 5 minutes, not 30, and can roll a bad deploy back. Recreate and Rolling come with it."
+  :advice "Take it when deploys break things or take too long.")
 
 (research blue-green
   :name     "Blue-green deploys"
@@ -297,7 +333,8 @@
   :cost     900
   :era      seed
   :requires (ci)
-  :blurb    "Blue-green: the new version comes up beside the old one, so a bad deploy breaks 10% of requests.")
+  :blurb    "Blue-green: the new version comes up beside the old one, so a bad deploy breaks 10% of requests."
+  :advice   "Take it when a bad deploy hurts too many Users and you can pay for a second copy of the fleet.")
 
 (research canary
   :name     "Canary deploys"
@@ -305,14 +342,16 @@
   :cost     3_000
   :era      series-a
   :requires (ci percentiles)
-  :blurb    "Canary: 5% of traffic meets the new version first. The smallest blast radius, the slowest deploy.")
+  :blurb    "Canary: 5% of traffic meets the new version first. The smallest blast radius, the slowest deploy."
+  :advice   "Take it when you need the smallest blast radius and can accept the slowest deploy.")
 
 (research code-review
-  :name  "Code review"
-  :track product
-  :cost  120
-  :era   pre-seed
-  :blurb "Shows the hidden costs of a Feature before it ships. Bad deploys −20%.")
+  :name   "Code review"
+  :track  product
+  :cost   120
+  :era    pre-seed
+  :blurb  "Shows the hidden costs of a Feature before it ships. Bad deploys −20%."
+  :advice "Take it when bad deploys keep coming and Features ship with hidden costs.")
 
 (research testing-culture
   :name     "Automated tests"
@@ -320,7 +359,8 @@
   :cost     150
   :era      pre-seed
   :requires (ci)
-  :blurb    "The pipeline runs tests before each deploy. Bad deploys −30%.")
+  :blurb    "The pipeline runs tests before each deploy. Bad deploys −30%."
+  :advice   "Take it once you run a pipeline and bad deploys still reach Users.")
 
 (research full-text-search
   :name    "Full-text search"
@@ -328,7 +368,8 @@
   :cost    450
   :era     seed
   :insight (search)
-  :blurb   "Unlocks the Search Engine. Postgres stops answering search.")
+  :blurb   "Unlocks the Search Engine. Postgres stops answering search."
+  :advice  "Take it when search queries slow the Database down.")
 
 (research object-storage
   :name    "Object storage"
@@ -336,7 +377,8 @@
   :cost    500
   :era     seed
   :insight (upload)
-  :blurb   "Unlocks Object Storage. Uploads stop landing in Postgres.")
+  :blurb   "Unlocks Object Storage. Uploads stop landing in Postgres."
+  :advice  "Take it when uploads fill Postgres and make it slow and expensive.")
 
 (research cache-strategies
   :name     "Cache strategies"
@@ -346,7 +388,8 @@
   :requires (caching)
   :insight  (read write)
   :shape    (cache-hit :ratio 60%)
-  :blurb    "Read-through, write-through and write-behind: the Cache owns the load and the write.")
+  :blurb    "Read-through, write-through and write-behind: the Cache owns the load and the write."
+  :advice   "Take it when a plain Cache serves stale data or leaves writes slow.")
 
 (research lifecycle-rules
   :name     "Storage lifecycle rules"
@@ -354,14 +397,16 @@
   :cost     1_500
   :era      series-a
   :requires (object-storage)
-  :blurb    "Old objects move to a cheaper storage class on their own.")
+  :blurb    "Old objects move to a cheaper storage class on their own."
+  :advice   "Take it when old objects sit in expensive storage that nobody reads.")
 
 (research retention
-  :name  "Retention policies"
-  :track data
-  :cost  250_000
-  :era   pre-ipo
-  :blurb "A Database archives or deletes old rows: cheaper storage, slower reports.")
+  :name   "Retention policies"
+  :track  data
+  :cost   250_000
+  :era    pre-ipo
+  :blurb  "A Database archives or deletes old rows: cheaper storage, slower reports."
+  :advice "Take it when a big Database costs too much to store and old rows slow reports down.")
 
 (research cdn
   :name    "Content delivery"
@@ -369,7 +414,8 @@
   :cost    350
   :era     seed
   :insight (page upload)
-  :blurb   "Unlocks the CDN: pages answered at the edge, cheaper egress.")
+  :blurb   "Unlocks the CDN: pages answered at the edge, cheaper egress."
+  :advice  "Take it when page traffic and egress cost keep growing.")
 
 (research waf
   :name    "Web application firewall"
@@ -377,7 +423,8 @@
   :cost    500
   :era     seed
   :insight (bot)
-  :blurb   "Unlocks the WAF: blocks bots, and some real users with them.")
+  :blurb   "Unlocks the WAF: blocks bots, and some real users with them."
+  :advice  "Take it when bots flood the edge or attacks keep reaching your App Servers.")
 
 (research api-gateway
   :name     "API gateway"
@@ -385,21 +432,24 @@
   :cost     2_000
   :era      series-a
   :requires (load-balancing)
-  :blurb    "Unlocks the API Gateway: the front door that routes each request kind and rate-limits every call.")
+  :blurb    "Unlocks the API Gateway: the front door that routes each request kind and rate-limits every call."
+  :advice   "Take it when many request kinds need routing and a rate limit at one front door.")
 
 (research websockets
-  :name  "WebSockets"
-  :track infrastructure
-  :cost  2_500
-  :era   series-a
-  :blurb "Unlocks the Realtime Hub: holds the open connections that realtime messages need.")
+  :name   "WebSockets"
+  :track  infrastructure
+  :cost   2_500
+  :era    series-a
+  :blurb  "Unlocks the Realtime Hub: holds the open connections that realtime messages need."
+  :advice "Take it when a Feature needs open connections for realtime messages.")
 
 (research background-jobs
-  :name  "Background jobs"
-  :track infrastructure
-  :cost  300
-  :era   seed
-  :blurb "Unlocks the Worker: your code, off the request path.")
+  :name   "Background jobs"
+  :track  infrastructure
+  :cost   300
+  :era    seed
+  :blurb  "Unlocks the Worker: your code, off the request path."
+  :advice "Take it when slow work blocks the request path.")
 
 (research queues
   :name     "Message queues"
@@ -407,7 +457,8 @@
   :cost     600
   :era      seed
   :requires (background-jobs)
-  :blurb    "Unlocks the Queue. App Servers hand slow work to Workers.")
+  :blurb    "Unlocks the Queue. App Servers hand slow work to Workers."
+  :advice   "Take it when App Servers wait on slow work that a Worker could do.")
 
 (research stampede-protection
   :name     "Stampede protection"
@@ -416,7 +467,8 @@
   :era      seed
   :requires (caching)
   :insight  (read failure)
-  :blurb    "A cold Cache coalesces misses, so the database keeps up while it fills.")
+  :blurb    "A cold Cache coalesces misses, so the database keeps up while it fills."
+  :advice   "Take it when a Cache restart sends every miss to the Database at once.")
 
 (research cache-warming
   :name     "Cache warming"
@@ -424,43 +476,50 @@
   :cost     2_000
   :era      series-a
   :requires (stampede-protection)
-  :blurb    "A Cache comes back from a restart mostly warm.")
+  :blurb    "A Cache comes back from a restart mostly warm."
+  :advice   "Take it when a restarted Cache is cold for too long and hurts the Database.")
 
 (research lang-go
-  :name  "Go"
-  :track runtimes
-  :cost  600
-  :era   seed
-  :blurb (ref runtimes go blurb))
+  :name   "Go"
+  :track  runtimes
+  :cost   600
+  :era    seed
+  :blurb  (ref runtimes go blurb)
+  :advice "Take it when you want cheap concurrency and a small footprint, and can pay for slower hiring.")
 
 (research lang-java
-  :name  "Java"
-  :track runtimes
-  :cost  800
-  :era   seed
-  :blurb (ref runtimes tomcat blurb))
+  :name   "Java"
+  :track  runtimes
+  :cost   800
+  :era    seed
+  :blurb  (ref runtimes tomcat blurb)
+  :advice "Take it when you want a mature JVM Stack and can live with a slow warmup.")
 
 (research lang-csharp
-  :name  "C#"
-  :track runtimes
-  :cost  800
-  :era   seed
-  :blurb (ref runtimes kestrel blurb))
+  :name   "C#"
+  :track  runtimes
+  :cost   800
+  :era    seed
+  :blurb  (ref runtimes kestrel blurb)
+  :advice "Take it when you want async on every core and a shorter warmup than the JVM.")
 
 (framework gin "Gin"
   :cost     700
   :era      seed
-  :requires (lang-go))
+  :requires (lang-go)
+  :advice   "Take it when you want a fast, complete Go framework with almost no CPU overhead.")
 
 (framework spring-boot "Spring Boot"
   :cost     900
   :era      seed
-  :requires (lang-java))
+  :requires (lang-java)
+  :advice   "Take it when a Java Stack needs structure and you can pay 1.5× CPU and a long start.")
 
 (framework aspnet "ASP.NET Core"
   :cost     900
   :era      seed
-  :requires (lang-csharp))
+  :requires (lang-csharp)
+  :advice   "Take it when a C# Stack needs structure and good speed together.")
 
 (research tracing
   :name     "Distributed tracing"
@@ -469,7 +528,8 @@
   :era      seed
   :requires (percentiles)
   :breadth  3
-  :blurb    "Each request kind’s time, Node by Node. Names the slowest hop of each kind.")
+  :blurb    "Each request kind’s time, Node by Node. Names the slowest hop of each kind."
+  :advice   "Take it when you know a request kind is slow but not which Node causes it.")
 
 (research trace-search
   :name     "Trace search"
@@ -477,7 +537,8 @@
   :cost     600
   :era      seed
   :requires (tracing)
-  :blurb    "Studies run 25% faster.")
+  :blurb    "Studies run 25% faster."
+  :advice   "Take it when Studies take too long and you want them to run 25% faster.")
 
 (research notebooks
   :name     "Notebooks"
@@ -485,54 +546,62 @@
   :cost     12_000
   :era      series-b
   :requires (trace-search)
-  :blurb    "Studies run 25% faster.")
+  :blurb    "Studies run 25% faster."
+  :advice   "Take it when Studies still take too long and you want them to run 25% faster again.")
 
 (research cert-automation
-  :name  "Certificate automation"
-  :track reliability
-  :cost  300
-  :era   seed
-  :blurb "Certificates renew themselves before they expire.")
+  :name   "Certificate automation"
+  :track  reliability
+  :cost   300
+  :era    seed
+  :blurb  "Certificates renew themselves before they expire."
+  :advice "Take it when an expired certificate is a risk you cannot afford to track by hand.")
 
 (research lang-elixir
-  :name  "Elixir"
-  :track runtimes
-  :cost  2_500
-  :era   series-a
-  :blurb (ref runtimes beam blurb))
+  :name   "Elixir"
+  :track  runtimes
+  :cost   2_500
+  :era    series-a
+  :blurb  (ref runtimes beam blurb)
+  :advice "Take it when you want lightweight processes that never stall each other.")
 
 (research lang-rust
-  :name  "Rust"
-  :track runtimes
-  :cost  4_000
-  :era   series-a
-  :blurb (ref runtimes tokio blurb))
+  :name   "Rust"
+  :track  runtimes
+  :cost   4_000
+  :era    series-a
+  :blurb  (ref runtimes tokio blurb)
+  :advice "Take it when CPU and memory limit you and you can pay in slower feature work.")
 
 (research lang-zig
-  :name  "Zig"
-  :track runtimes
-  :cost  3_500
-  :era   series-a
-  :blurb (ref runtimes zig blurb))
+  :name   "Zig"
+  :track  runtimes
+  :cost   3_500
+  :era    series-a
+  :blurb  (ref runtimes zig blurb)
+  :advice "Take it when you want the fastest runtime and can pay in Dev Hours and risk.")
 
 (research lang-haskell
-  :name  "Haskell"
-  :track runtimes
-  :cost  3_000
-  :era   series-a
-  :blurb (ref runtimes warp blurb))
+  :name   "Haskell"
+  :track  runtimes
+  :cost   3_000
+  :era    series-a
+  :blurb  (ref runtimes warp blurb)
+  :advice "Take it when you want strong typing and can pay in slower builds and hiring.")
 
 (framework phoenix "Phoenix"
   :cost     2_500
   :era      series-a
-  :requires (lang-elixir))
+  :requires (lang-elixir)
+  :advice   "Take it when you run Elixir and want LiveView pages that earn more.")
 
 (research checkout
-  :name  "Checkout"
-  :track product
-  :cost  1_500
-  :era   series-a
-  :blurb "Unlocks the Payment Provider and the Checkout Feature.")
+  :name   "Checkout"
+  :track  product
+  :cost   1_500
+  :era    series-a
+  :blurb  "Unlocks the Payment Provider and the Checkout Feature."
+  :advice "Take it when you want Users to pay for what they use, and can add a Payment Provider.")
 
 (research tiered-caching
   :name     "Tiered caching"
@@ -541,7 +610,8 @@
   :era      series-a
   :requires (cdn)
   :insight  (media)
-  :blurb    "CDN edges ask a regional tier before the origin: 92% of video from the edge.")
+  :blurb    "CDN edges ask a regional tier before the origin: 92% of video from the edge."
+  :advice   "Take it when CDN edges send too many misses back to your origin.")
 
 (research multi-az
   :name     "Multiple zones"
@@ -549,7 +619,8 @@
   :cost     3_000
   :era      series-a
   :requires (health-checks)
-  :blurb    "Place Nodes in three zones, and give a data Node a standby in another.")
+  :blurb    "Place Nodes in three zones, and give a data Node a standby in another."
+  :advice   "Take it when one zone going down would take your whole service with it.")
 
 (research autoscaling
   :name     "Autoscaling"
@@ -558,7 +629,8 @@
   :era      series-a
   :requires (load-balancing)
   :shape    (saturation :ratio 80%)
-  :blurb    "Unlocks the Autoscaler: copies of an App Server or Worker follow the load.")
+  :blurb    "Unlocks the Autoscaler: copies of an App Server or Worker follow the load."
+  :advice   "Take it when traffic swings through the day and fixed capacity wastes money or runs out.")
 
 (research containers
   :name     "Container orchestration"
@@ -566,14 +638,16 @@
   :cost     5_000
   :era      series-a
   :requires (autoscaling)
-  :blurb    "Unlocks the Kubernetes Cluster: 15% less Burn, scaling in 30 s.")
+  :blurb    "Unlocks the Kubernetes Cluster: 15% less Burn, scaling in 30 s."
+  :advice   "Take it when you run many Nodes and need to scale in seconds, not minutes.")
 
 (research serverless
-  :name  "Serverless"
-  :track infrastructure
-  :cost  3_500
-  :era   series-a
-  :blurb "Unlocks the Serverless Function: your code per request, and no box to pay for.")
+  :name   "Serverless"
+  :track  infrastructure
+  :cost   3_500
+  :era    series-a
+  :blurb  "Unlocks the Serverless Function: your code per request, and no box to pay for."
+  :advice "Take it when load is spiky and you do not want to pay for idle boxes.")
 
 (research reserved-instances
   :name     "Reserved instances"
@@ -581,7 +655,8 @@
   :cost     2_000
   :era      series-a
   :requires (autoscaling)
-  :blurb    "Reserved pricing: 0.6× for a calendar-week commitment.")
+  :blurb    "Reserved pricing: 0.6× for a calendar-week commitment."
+  :advice   "Take it when your steady load is known and Burn is your biggest cost.")
 
 (research spot-instances
   :name     "Spot instances"
@@ -589,7 +664,8 @@
   :cost     3_000
   :era      series-a
   :requires (autoscaling)
-  :blurb    "Spot pricing: 0.3×, until the provider reclaims the Node.")
+  :blurb    "Spot pricing: 0.3×, until the provider reclaims the Node."
+  :advice   "Take it when work can survive a reclaimed Node and you want the lowest price.")
 
 (research slo-dashboards
   :name     "SLO dashboards"
@@ -598,7 +674,8 @@
   :era      series-a
   :requires (percentiles)
   :insight  (failure buy)
-  :blurb    "The error budget, on the HUD.")
+  :blurb    "The error budget, on the HUD."
+  :advice   "Take it when you need to see how much of the error budget is left.")
 
 (research error-budgets
   :name     "Error budgets"
@@ -606,7 +683,8 @@
   :cost     3_000
   :era      series-a
   :requires (slo-dashboards)
-  :blurb    "Budget left speeds the team up 10%. A spent budget freezes Features at half speed.")
+  :blurb    "Budget left speeds the team up 10%. A spent budget freezes Features at half speed."
+  :advice   "Take it when the Team must slow down for reliability and speed up when it is safe.")
 
 (research backoff-jitter
   :name     "Backoff with jitter"
@@ -614,7 +692,8 @@
   :cost     400
   :era      seed
   :requires (timeouts)
-  :blurb    "Retries wait and spread out, within a budget of 10% more calls.")
+  :blurb    "Retries wait and spread out, within a budget of 10% more calls."
+  :advice   "Take it when retries pile onto a struggling Node and make the outage worse.")
 
 (research circuit-breakers
   :name     "Circuit breakers"
@@ -622,7 +701,8 @@
   :cost     2_500
   :era      series-a
   :requires (backoff-jitter)
-  :blurb    "A Link stops calling for 5 s when half its calls fail, then tries again.")
+  :blurb    "A Link stops calling for 5 s when half its calls fail, then tries again."
+  :advice   "Take it when one failing dependency drags every caller down with it.")
 
 (research load-shedding
   :name     "Priority load shedding"
@@ -630,7 +710,8 @@
   :cost     4_000
   :era      series-a
   :requires (timeouts)
-  :blurb    "A saturated App Server drops the lowest-value kinds first.")
+  :blurb    "A saturated App Server drops the lowest-value kinds first."
+  :advice   "Take it when a saturated App Server fails every request instead of the cheap ones.")
 
 (research idempotency-keys
   :name     "Idempotency keys"
@@ -639,7 +720,8 @@
   :era      series-a
   :requires (checkout)
   :insight  (buy)
-  :blurb    "A retried charge never charges twice.")
+  :blurb    "A retried charge never charges twice."
+  :advice   "Take it when retries could charge a customer twice.")
 
 (research ryw-routing
   :name     "Read-your-writes routing"
@@ -648,7 +730,8 @@
   :era      series-a
   :requires (replication)
   :insight  (read write)
-  :blurb    "An App Server can send reads that follow a write to the primary.")
+  :blurb    "An App Server can send reads that follow a write to the primary."
+  :advice   "Take it when Users read stale data right after they write, because of Replica lag.")
 
 (research gogc-tuning
   :name     "Go GC tuning"
@@ -656,17 +739,20 @@
   :cost     2_500
   :era      series-a
   :requires (lang-go)
-  :blurb    "GOGC 50, 100 or 200: less memory for more GC CPU, or the reverse.")
+  :blurb    "GOGC 50, 100 or 200: less memory for more GC CPU, or the reverse."
+  :advice   "Take it when Go memory or GC CPU is your limit and you need a different trade.")
 
 (framework axum "Axum"
   :cost     3_000
   :era      series-a
-  :requires (lang-rust))
+  :requires (lang-rust)
+  :advice   "Take it when you run Rust and want a framework with no extra CPU.")
 
 (framework actix "Actix Web"
   :cost     3_000
   :era      series-a
-  :requires (lang-rust))
+  :requires (lang-rust)
+  :advice   "Take it when you run Rust and want one of the fastest frameworks.")
 
 (research zgc
   :name     "ZGC"
@@ -674,7 +760,8 @@
   :cost     9_000
   :era      series-b
   :requires (lang-java)
-  :blurb    "Java pauses for 1 ms instead of 30, for 10% of throughput and 15% more memory.")
+  :blurb    "Java pauses for 1 ms instead of 30, for 10% of throughput and 15% more memory."
+  :advice   "Take it when Java GC pauses hurt tail latency and you can spare 10% of throughput.")
 
 (research data-warehouse
   :name    "Data warehousing"
@@ -683,7 +770,8 @@
   :era     series-b
   :insight (report)
   :shape   (report-share :share 10%)
-  :blurb   "Unlocks the Data Warehouse. Reports stop scanning the primary.")
+  :blurb   "Unlocks the Data Warehouse. Reports stop scanning the primary."
+  :advice  "Take it when reports scan the primary Database and slow it for everyone.")
 
 (research event-streaming
   :name     "Event streaming"
@@ -692,7 +780,8 @@
   :era      series-b
   :requires (queues)
   :shape    (backlog :seconds 1s)
-  :blurb    "Unlocks the Event Stream: a log that keeps its messages, so consumers replay them.")
+  :blurb    "Unlocks the Event Stream: a log that keeps its messages, so consumers replay them."
+  :advice   "Take it when consumers need to replay messages, which a Queue cannot do.")
 
 (research embeddings
   :name    "Embeddings"
@@ -700,14 +789,16 @@
   :cost    16_000
   :era     series-b
   :insight (ai search)
-  :blurb   "Unlocks the Vector Index. AI answers use your own documents, and Python keeps its bonus.")
+  :blurb   "Unlocks the Vector Index. AI answers use your own documents, and Python keeps its bonus."
+  :advice  "Take it when AI answers must use your own documents.")
 
 (research hosted-models
-  :name  "Hosted models"
-  :track infrastructure
-  :cost  8_000
-  :era   series-b
-  :blurb "Unlocks the LLM API: AI prompts with no GPUs, paid per token.")
+  :name   "Hosted models"
+  :track  infrastructure
+  :cost   8_000
+  :era    series-b
+  :blurb  "Unlocks the LLM API: AI prompts with no GPUs, paid per token."
+  :advice "Take it when you want AI prompts without buying GPUs.")
 
 (research model-serving
   :name    "Model serving"
@@ -715,7 +806,8 @@
   :cost    15_000
   :era     series-b
   :insight (ai)
-  :blurb   "Unlocks the GPU Node: AI prompts at a lower price per token, if it stays busy.")
+  :blurb   "Unlocks the GPU Node: AI prompts at a lower price per token, if it stays busy."
+  :advice  "Take it when AI traffic is steady enough to keep GPUs busy.")
 
 (research pitr
   :name    "Point-in-time recovery"
@@ -723,14 +815,16 @@
   :cost    700
   :era     seed
   :insight (write)
-  :blurb   "Backups for the Database: nightly snapshots, or WAL archiving with minutes of RPO.")
+  :blurb   "Backups for the Database: nightly snapshots, or WAL archiving with minutes of RPO."
+  :advice  "Take it when losing a day of data would end the Company.")
 
 (research tls-everywhere
-  :name  "TLS everywhere"
-  :track security
-  :cost  300
-  :era   seed
-  :blurb "Encrypts every internal Link. Required for SOC 2.")
+  :name   "TLS everywhere"
+  :track  security
+  :cost   300
+  :era    seed
+  :blurb  "Encrypts every internal Link. Required for SOC 2."
+  :advice "Take it when you need SOC 2 or care about internal traffic being read.")
 
 (research http2
   :name    "HTTP/2"
@@ -738,7 +832,8 @@
   :cost    350
   :era     seed
   :insight (page upload)
-  :blurb   "One connection carries many requests: 15% less user hop on page views.")
+  :blurb   "One connection carries many requests: 15% less user hop on page views."
+  :advice  "Take it when page views spend too long on the user hop.")
 
 (research sync-replication
   :name     "Synchronous replication"
@@ -747,7 +842,8 @@
   :era      series-a
   :requires (replication)
   :insight  (write buy)
-  :blurb    "Writes wait for a replica. Required for consensus.")
+  :blurb    "Writes wait for a replica. Required for consensus."
+  :advice   "Take it when you need a write to survive losing the primary, or want consensus.")
 
 (research restore-drills
   :name     "Restore drills"
@@ -755,7 +851,8 @@
   :cost     2_000
   :era      series-a
   :requires (pitr)
-  :blurb    "Backups are tested, so a restore works when it counts.")
+  :blurb    "Backups are tested, so a restore works when it counts."
+  :advice   "Take it when you have backups but have never proven a restore works.")
 
 (research dependency-scanning
   :name     "Dependency scanning"
@@ -763,7 +860,8 @@
   :cost     3_000
   :era      series-a
   :requires (ci)
-  :blurb    "Every build checks its libraries for known holes. Required for SOC 2.")
+  :blurb    "Every build checks its libraries for known holes. Required for SOC 2."
+  :advice   "Take it when you need SOC 2 or fear a vulnerable library.")
 
 (research sharding
   :name     "Sharding"
@@ -772,14 +870,16 @@
   :era      series-b
   :requires (replication)
   :insight  (read write)
-  :blurb    "Splits data across nodes by key.")
+  :blurb    "Splits data across nodes by key."
+  :advice   "Take it when one Database cannot hold the data or the writes.")
 
 (research encryption-at-rest
-  :name  "Encryption at rest"
-  :track security
-  :cost  9_000
-  :era   series-b
-  :blurb "Disks and backups are encrypted. Required for SOC 2.")
+  :name   "Encryption at rest"
+  :track  security
+  :cost   9_000
+  :era    series-b
+  :blurb  "Disks and backups are encrypted. Required for SOC 2."
+  :advice "Take it when you need SOC 2 or store data that must stay private.")
 
 (research multi-region
   :name     "Multiple regions"
@@ -787,7 +887,8 @@
   :cost     60_000
   :era      series-c
   :requires (multi-az)
-  :blurb    "Open a region on another continent. Each region is a tab.")
+  :blurb    "Open a region on another continent. Each region is a tab."
+  :advice   "Take it when Users on another continent suffer slow hops, or one region is a single point of failure.")
 
 (research geo-dns
   :name     "GeoDNS"
@@ -795,7 +896,8 @@
   :cost     50_000
   :era      series-c
   :requires (multi-region)
-  :blurb    "Users go to their own region, or the nearest one alive.")
+  :blurb    "Users go to their own region, or the nearest one alive."
+  :advice   "Take it when you run several regions and Users should land in their own.")
 
 (research infra-as-code
   :name     "Infrastructure as code"
@@ -803,7 +905,8 @@
   :cost     40_000
   :era      series-c
   :requires (multi-region)
-  :blurb    "Pick an IaC tool. Mirror a region into another, and apply plans to keep it in sync.")
+  :blurb    "Pick an IaC tool. Mirror a region into another, and apply plans to keep it in sync."
+  :advice   "Take it when you need a region copied to another and kept in sync.")
 
 (research gitops
   :name     "GitOps"
@@ -811,7 +914,8 @@
   :cost     90_000
   :era      series-c
   :requires (infra-as-code)
-  :blurb    "Mirrors sync on their own, all at once or staged.")
+  :blurb    "Mirrors sync on their own, all at once or staged."
+  :advice   "Take it when mirrors drift and you want them to sync on their own.")
 
 (research anycast
   :name     "Anycast"
@@ -819,14 +923,16 @@
   :cost     120_000
   :era      series-c
   :requires (geo-dns)
-  :blurb    "20 ms off the user hop everywhere.")
+  :blurb    "20 ms off the user hop everywhere."
+  :advice   "Take it when distant Users suffer the user hop and you want 20 ms off it everywhere.")
 
 (research document-db
-  :name  "Document databases"
-  :track data
-  :cost  3_500
-  :era   series-a
-  :blurb "Unlocks the Document Store: no schema migrations, and no joins either.")
+  :name   "Document databases"
+  :track  data
+  :cost   3_500
+  :era    series-a
+  :blurb  "Unlocks the Document Store: no schema migrations, and no joins either."
+  :advice "Take it when schema migrations slow you down and you can live without joins.")
 
 (research edge-compute
   :name     "Edge compute"
@@ -834,7 +940,8 @@
   :cost     80_000
   :era      series-c
   :requires (cdn)
-  :blurb    "Unlocks the Edge Function: small handlers that run next to the user.")
+  :blurb    "Unlocks the Edge Function: small handlers that run next to the user."
+  :advice   "Take it when small handlers should run next to the user.")
 
 (research http3
   :name     "HTTP/3"
@@ -843,14 +950,16 @@
   :era      series-c
   :requires (http2)
   :insight  (page upload)
-  :blurb    "20% off the user hop to distant users.")
+  :blurb    "20% off the user hop to distant users."
+  :advice   "Take it when distant Users still suffer on the user hop after HTTP/2.")
 
 (research notifications
-  :name  "Notifications"
-  :track infrastructure
-  :cost  40_000
-  :era   series-c
-  :blurb "Unlocks the Push Provider.")
+  :name   "Notifications"
+  :track  infrastructure
+  :cost   40_000
+  :era    series-c
+  :blurb  "Unlocks the Push Provider."
+  :advice "Take it when Users need pushes to come back.")
 
 (research hybrid-fanout
   :name     "Hybrid fan-out"
@@ -858,7 +967,8 @@
   :cost     90_000
   :era      series-c
   :requires (caching)
-  :blurb    "Push for normal accounts, pull for celebrities. Caches split hot keys.")
+  :blurb    "Push for normal accounts, pull for celebrities. Caches split hot keys."
+  :advice   "Take it when feeds are slow because celebrities have millions of followers.")
 
 (research leaderless
   :name     "Leaderless replication"
@@ -867,7 +977,8 @@
   :era      series-c
   :requires (sharding)
   :insight  (feed)
-  :blurb    "Unlocks the Wide-column Store with tunable quorums.")
+  :blurb    "Unlocks the Wide-column Store with tunable quorums."
+  :advice   "Take it when you need writes to keep flowing in more than one place, with tunable quorums.")
 
 (research consensus
   :name     "Consensus databases"
@@ -877,7 +988,8 @@
   :requires (sync-replication)
   :insight  (write buy)
   :shape    (replica)
-  :blurb    "Unlocks Distributed SQL.")
+  :blurb    "Unlocks Distributed SQL."
+  :advice   "Take it when you need strong consistency across regions.")
 
 (research dr-drills
   :name     "Disaster recovery drills"
@@ -885,7 +997,8 @@
   :cost     400_000
   :era      pre-ipo
   :requires (restore-drills multi-region)
-  :blurb    "Run the DR drill for the IPO checklist.")
+  :blurb    "Run the DR drill for the IPO checklist."
+  :advice   "Take it when the IPO checklist needs a proven disaster recovery plan.")
 
 (research soc2
   :name     "SOC 2 program"
@@ -893,7 +1006,8 @@
   :cost     300_000
   :era      pre-ipo
   :requires (tls-everywhere encryption-at-rest dependency-scanning)
-  :blurb    "IPO checklist item.")
+  :blurb    "IPO checklist item."
+  :advice   "Take it when the IPO checklist needs it, after TLS, scanning, and encryption.")
 
 (research gdpr-residency
   :name     "Data residency controls"
@@ -901,28 +1015,32 @@
   :cost     350_000
   :era      pre-ipo
   :requires (multi-region)
-  :blurb    "IPO checklist item: EU users served from an EU region.")
+  :blurb    "IPO checklist item: EU users served from an EU region."
+  :advice   "Take it when EU users need to be served from an EU region.")
 
 (research security-team
-  :name  "Security team"
-  :track security
-  :cost  200_000
-  :era   pre-ipo
-  :blurb "IPO checklist item. Audit findings get fixed before they reset anything.")
+  :name   "Security team"
+  :track  security
+  :cost   200_000
+  :era    pre-ipo
+  :blurb  "IPO checklist item. Audit findings get fixed before they reset anything."
+  :advice "Take it when audit findings pile up faster than you fix them.")
 
 (research investor-relations
-  :name  "Investor relations"
-  :track product
-  :cost  300_000
-  :era   pre-ipo
-  :blurb "Valuation multiple +2.")
+  :name   "Investor relations"
+  :track  product
+  :cost   300_000
+  :era    pre-ipo
+  :blurb  "Valuation multiple +2."
+  :advice "Take it when you want a higher valuation multiple before the next round.")
 
 (research guidance-modeling
-  :name  "Guidance modeling"
-  :track product
-  :cost  1_000_000
-  :era   public
-  :blurb "Shows the chance of beating each guidance level.")
+  :name   "Guidance modeling"
+  :track  product
+  :cost   1_000_000
+  :era    public
+  :blurb  "Shows the chance of beating each guidance level."
+  :advice "Take it when you give guidance and want the odds of beating each level.")
 
 (research php-jit
   :name     "PHP JIT"
@@ -930,7 +1048,8 @@
   :cost     500
   :era      seed
   :requires (opcache)
-  :blurb    "The PHP 8 JIT: 1.05× CPU on web kinds, 1.6× on CPU-heavy ones. It barely helps page and read.")
+  :blurb    "The PHP 8 JIT: 1.05× CPU on web kinds, 1.6× on CPU-heavy ones. It barely helps page and read."
+  :advice   "Take it when CPU-heavy PHP kinds are your limit. It barely helps page and read.")
 
 (research worker-threads
   :name     "Node.js worker threads"
@@ -938,7 +1057,8 @@
   :cost     500
   :era      seed
   :requires (lang-node)
-  :blurb    "A pool of 4 worker threads (40 MB) takes CPU-heavy kinds off the event loop.")
+  :blurb    "A pool of 4 worker threads (40 MB) takes CPU-heavy kinds off the event loop."
+  :advice   "Take it when CPU-heavy kinds block the Node.js event loop.")
 
 (research yjit
   :name     "YJIT"
@@ -946,7 +1066,8 @@
   :cost     400
   :era      seed
   :requires (lang-ruby)
-  :blurb    "Ruby’s JIT: 1.3× CPU work for 20% more memory.")
+  :blurb    "Ruby’s JIT: 1.3× CPU work for 20% more memory."
+  :advice   "Take it when Ruby CPU is your limit and you can spare 20% more memory.")
 
 (research gevent
   :name     "gevent"
@@ -954,7 +1075,8 @@
   :cost     400
   :era      seed
   :requires (lang-python)
-  :blurb    (ref runtimes gevent blurb))
+  :blurb    (ref runtimes gevent blurb)
+  :advice   "Take it when Python workers sit blocked on slow database calls.")
 
 (research asgi
   :name     "ASGI with Uvicorn"
@@ -962,7 +1084,8 @@
   :cost     500
   :era      seed
   :requires (lang-python)
-  :blurb    (ref runtimes uvicorn blurb))
+  :blurb    (ref runtimes uvicorn blurb)
+  :advice   "Take it when Python needs async I/O or realtime connections.")
 
 (research php-worker-mode
   :name     "PHP worker mode"
@@ -970,7 +1093,8 @@
   :cost     2_500
   :era      series-a
   :requires (php-fpm)
-  :blurb    (ref runtimes php_worker blurb))
+  :blurb    (ref runtimes php_worker blurb)
+  :advice   "Take it when framework boot costs too much per request, and you can watch for leaks.")
 
 (research swoole
   :name     "Swoole"
@@ -978,7 +1102,8 @@
   :cost     3_000
   :era      series-a
   :requires (php-fpm)
-  :blurb    (ref runtimes swoole blurb))
+  :blurb    (ref runtimes swoole blurb)
+  :advice   "Take it when PHP must hold realtime connections or run async.")
 
 (research bun
   :name     "Bun"
@@ -986,7 +1111,8 @@
   :cost     2_000
   :era      series-a
   :requires (lang-node)
-  :blurb    (ref runtimes bun blurb))
+  :blurb    (ref runtimes bun blurb)
+  :advice   "Take it when Node.js starts too slowly for autoscaling.")
 
 (research deno
   :name     "Deno"
@@ -994,7 +1120,8 @@
   :cost     2_000
   :era      series-a
   :requires (lang-node)
-  :blurb    (ref runtimes deno blurb))
+  :blurb    (ref runtimes deno blurb)
+  :advice   "Take it when supply-chain attacks worry you more than feature speed.")
 
 (research falcon
   :name     "Falcon"
@@ -1002,7 +1129,8 @@
   :cost     2_000
   :era      series-a
   :requires (lang-ruby)
-  :blurb    (ref runtimes falcon blurb))
+  :blurb    (ref runtimes falcon blurb)
+  :advice   "Take it when Ruby must hold many idle connections.")
 
 (research pypy
   :name     "PyPy"
@@ -1010,7 +1138,8 @@
   :cost     2_500
   :era      series-a
   :requires (lang-python)
-  :blurb    (ref runtimes pypy blurb))
+  :blurb    (ref runtimes pypy blurb)
+  :advice   "Take it when pure Python CPU is your limit and you do not need C extensions.")
 
 (research virtual-threads
   :name     "Java virtual threads"
@@ -1018,7 +1147,8 @@
   :cost     3_000
   :era      series-a
   :requires (lang-java)
-  :blurb    (ref runtimes java_virtual blurb))
+  :blurb    (ref runtimes java_virtual blurb)
+  :advice   "Take it when Java threads wait on a slow database and hold up the pool.")
 
 (research webflux
   :name     "Spring WebFlux"
@@ -1026,7 +1156,8 @@
   :cost     3_000
   :era      series-a
   :requires (lang-java)
-  :blurb    (ref runtimes webflux blurb))
+  :blurb    (ref runtimes webflux blurb)
+  :advice   "Take it when Java needs very high concurrency and you can pay in build time.")
 
 (research fasthttp
   :name     "fasthttp"
@@ -1034,7 +1165,8 @@
   :cost     2_000
   :era      series-a
   :requires (lang-go)
-  :blurb    (ref runtimes fasthttp blurb))
+  :blurb    (ref runtimes fasthttp blurb)
+  :advice   "Take it when Go net/http CPU is your limit and you can drop HTTP/2.")
 
 (research spawn-blocking
   :name     "Tokio blocking pool"
@@ -1042,7 +1174,8 @@
   :cost     3_000
   :era      series-a
   :requires (lang-rust)
-  :blurb    "CPU-heavy kinds move to a blocking pool, so a Tokio task stops stalling a worker thread.")
+  :blurb    "CPU-heavy kinds move to a blocking pool, so a Tokio task stops stalling a worker thread."
+  :advice   "Take it when a CPU-heavy task stalls a Tokio worker thread.")
 
 (research graal-native
   :name     "GraalVM native image"
@@ -1050,7 +1183,8 @@
   :cost     12_000
   :era      series-b
   :requires (lang-java)
-  :blurb    (ref runtimes graal blurb))
+  :blurb    (ref runtimes graal blurb)
+  :advice   "Take it when Java must start in 100 ms, for Serverless Functions and fast scaling.")
 
 (research native-aot
   :name     ".NET Native AOT"
@@ -1058,7 +1192,8 @@
   :cost     10_000
   :era      series-b
   :requires (lang-csharp)
-  :blurb    (ref runtimes native_aot blurb))
+  :blurb    (ref runtimes native_aot blurb)
+  :advice   "Take it when .NET needs a small, fast start for scaling or Serverless.")
 
 (research distributed-erlang
   :name     "Distributed Erlang"
@@ -1066,7 +1201,8 @@
   :cost     12_000
   :era      series-b
   :requires (lang-elixir)
-  :blurb    "A BEAM Realtime Hub clusters on its own built-in pub/sub, with no separate backbone. Partitions can split the brain.")
+  :blurb    "A BEAM Realtime Hub clusters on its own built-in pub/sub, with no separate backbone. Partitions can split the brain."
+  :advice   "Take it when a BEAM Realtime Hub needs to cluster without a separate backbone.")
 
 (research nifs
   :name     "NIFs"
@@ -1074,7 +1210,8 @@
   :cost     10_000
   :era      series-b
   :requires (lang-elixir)
-  :blurb    "Native code makes Elixir’s CPU-heavy kinds 3× faster. A NIF is not preempted, and a crash in one takes the whole VM.")
+  :blurb    "Native code makes Elixir’s CPU-heavy kinds 3× faster. A NIF is not preempted, and a crash in one takes the whole VM."
+  :advice   "Take it when Elixir CPU-heavy kinds are your limit, and a crash risk is fine.")
 
 (research jemalloc
   :name     "jemalloc"
@@ -1082,7 +1219,8 @@
   :cost     8_000
   :era      series-b
   :requires (lang-rust)
-  :blurb    "Less fragmentation in long-running Rust services: 1.05× CPU, for 5% more memory at start.")
+  :blurb    "Less fragmentation in long-running Rust services: 1.05× CPU, for 5% more memory at start."
+  :advice   "Take it when long-running Rust services fragment memory.")
 
 (research free-threading
   :name     "Free-threaded Python"
@@ -1090,71 +1228,85 @@
   :cost     50_000
   :era      series-c
   :requires (lang-python)
-  :blurb    (ref runtimes python_ft blurb))
+  :blurb    (ref runtimes python_ft blurb)
+  :advice   "Take it when Python CPU is limited to one core and you want every core.")
 
 (framework fastapi "FastAPI"
   :cost     500
   :era      seed
-  :requires (asgi))
+  :requires (asgi)
+  :advice   "Take it when a Python Stack needs validation and AI requests that earn more.")
 
 (framework fastify "Fastify"
   :cost     400
   :era      seed
-  :requires (lang-node))
+  :requires (lang-node)
+  :advice   "Take it when reads cost too much CPU on serialization.")
 
 (framework nextjs "Next.js"
   :cost     600
   :era      seed
-  :requires (lang-node))
+  :requires (lang-node)
+  :advice   "Take it when pages must earn more and a CDN can answer many of them.")
 
 (framework nestjs "NestJS"
   :cost     2_000
   :era      series-a
-  :requires (lang-node))
+  :requires (lang-node)
+  :advice   "Take it when a large Node.js team coordinates badly.")
 
 (framework fiber "Fiber"
   :cost     2_000
   :era      series-a
-  :requires (fasthttp))
+  :requires (fasthttp)
+  :advice   "Take it when you run fasthttp and want an Express-style API.")
 
 (framework quarkus "Quarkus"
   :cost     10_000
   :era      series-b
-  :requires (lang-java))
+  :requires (lang-java)
+  :advice   "Take it when a Java Stack must build faster as a native image.")
 
 (framework hono "Hono"
   :cost     400
   :era      seed
-  :requires (lang-node))
+  :requires (lang-node)
+  :advice   "Take it when you want a tiny router on Web Standards.")
 
 (framework elysia "Elysia"
   :cost     2_000
   :era      series-a
-  :requires (bun))
+  :requires (bun)
+  :advice   "Take it when you run Bun and tech debt grows too fast.")
 
 (framework koa "Koa"
   :cost     300
   :era      seed
-  :requires (lang-node))
+  :requires (lang-node)
+  :advice   "Take it when you want a light Express successor on async functions.")
 
 (framework adonis "AdonisJS"
   :cost     1_500
   :era      series-a
-  :requires (lang-node))
+  :requires (lang-node)
+  :advice   "Take it when you want Laravel-style features on Node.js.")
 
 (framework codeigniter "CodeIgniter"
-  :cost 60
-  :era  pre-seed)
+  :cost   60
+  :era    pre-seed
+  :advice "Take it when you want a small PHP framework that stays out of the way.")
 
 (framework sanic "Sanic"
   :cost     500
   :era      seed
-  :requires (lang-python))
+  :requires (lang-python)
+  :advice   "Take it when you want Python async from the ground up.")
 
 (framework rocket "Rocket"
   :cost     3_000
   :era      series-a
-  :requires (lang-rust))
+  :requires (lang-rust)
+  :advice   "Take it when you run Rust and want to write features quickly.")
 
 (research cdc
   :name     "Change data capture"
@@ -1163,7 +1315,8 @@
   :era      series-b
   :requires (event-streaming data-warehouse)
   :insight  (report write)
-  :blurb    "Unlocks the CDC Connector: the copies follow the write log, without a second write.")
+  :blurb    "Unlocks the CDC Connector: the copies follow the write log, without a second write."
+  :advice   "Take it when copies fall behind because they need a second write.")
 
 (research service-boundaries
   :name     "Service boundaries"
@@ -1171,7 +1324,8 @@
   :cost     15_000
   :era      series-b
   :requires (service-carve-out)
-  :blurb    "Give a Service its own team, so each team stays small and coordinates less.")
+  :blurb    "Give a Service its own team, so each team stays small and coordinates less."
+  :advice   "Take it when one Team grows too large and coordination eats its time.")
 
 (research service-mesh
   :name     "Service mesh"
@@ -1179,7 +1333,8 @@
   :cost     20_000
   :era      series-b
   :requires (containers)
-  :blurb    "Unlocks the Service Mesh: retries, breakers and metrics on every link.")
+  :blurb    "Unlocks the Service Mesh: retries, breakers and metrics on every link."
+  :advice   "Take it when many Links need retries, breakers, and metrics without custom code.")
 
 (research feature-flags
   :name     "Feature flags"
@@ -1187,21 +1342,24 @@
   :cost     800
   :era      seed
   :requires (ci)
-  :blurb    "Unlocks Feature Flags: a Feature reaches a share of users, and a bad deploy with it.")
+  :blurb    "Unlocks Feature Flags: a Feature reaches a share of users, and a bad deploy with it."
+  :advice   "Take it when a bad deploy should hit only a share of Users.")
 
 (research secrets-management
-  :name  "Secrets management"
-  :track security
-  :cost  400
-  :era   seed
-  :blurb "Keys live in a vault, so a phishing page has nothing to steal.")
+  :name   "Secrets management"
+  :track  security
+  :cost   400
+  :era    seed
+  :blurb  "Keys live in a vault, so a phishing page has nothing to steal."
+  :advice "Take it when keys sit in config and a phishing page could take them.")
 
 (research spam-filter
-  :name  "Spam filter"
-  :track security
-  :cost  300
-  :era   pre-seed
-  :blurb "Adds a Postbox filter that sorts spam into its own folder, and now and then a real letter too.")
+  :name   "Spam filter"
+  :track  security
+  :cost   300
+  :era    pre-seed
+  :blurb  "Adds a Postbox filter that sorts spam into its own folder, and now and then a real letter too."
+  :advice "Take it when spam buries your Postbox and real letters get lost.")
 
 (research on-call
   :name     "On-call rotation"
@@ -1209,7 +1367,8 @@
   :cost     2_000
   :era      series-a
   :requires (alerting)
-  :blurb    "A rotation answers the page, so an incident is acknowledged in minutes.")
+  :blurb    "A rotation answers the page, so an incident is acknowledged in minutes."
+  :advice   "Take it when incidents sit unacknowledged for too long.")
 
 (research runbooks
   :name     "Runbooks"
@@ -1217,7 +1376,8 @@
   :cost     5_000
   :era      series-a
   :requires (on-call)
-  :blurb    "Write a runbook for an incident kind the team has handled: it then resolves itself.")
+  :blurb    "Write a runbook for an incident kind the team has handled: it then resolves itself."
+  :advice   "Take it when the same incident kind keeps coming back.")
 
 (research sre-team
   :name     "SRE team"
@@ -1225,14 +1385,16 @@
   :cost     4_000
   :era      series-a
   :requires (on-call)
-  :blurb    "Unlocks the SRE team: MTTR −40%, and an open action item weighs half as much.")
+  :blurb    "Unlocks the SRE team: MTTR −40%, and an open action item weighs half as much."
+  :advice   "Take it when incidents last too long and MTTR is the problem.")
 
 (research enterprise-sales
-  :name  "Enterprise sales"
-  :track product
-  :cost  20_000
-  :era   series-b
-  :blurb "Signs the SLA: a missed week of availability pays credits back to customers.")
+  :name   "Enterprise sales"
+  :track  product
+  :cost   20_000
+  :era    series-b
+  :blurb  "Signs the SLA: a missed week of availability pays credits back to customers."
+  :advice "Take it when you want enterprise customers and can sign an SLA.")
 
 (research online-migrations
   :name     "Online schema migrations"
@@ -1241,14 +1403,16 @@
   :era      series-a
   :requires (query-analysis)
   :insight  (write)
-  :blurb    "Changes a big table without holding its lock, so writes keep flowing through a migration.")
+  :blurb    "Changes a big table without holding its lock, so writes keep flowing through a migration."
+  :advice   "Take it when a schema change locks a big table and stalls writes.")
 
 (research leap-smearing
-  :name  "Leap smearing"
-  :track reliability
-  :cost  60_000
-  :era   series-c
-  :blurb "Spreads a leap second over the whole day, so no clock jumps and no lease expires early.")
+  :name   "Leap smearing"
+  :track  reliability
+  :cost   60_000
+  :era    series-c
+  :blurb  "Spreads a leap second over the whole day, so no clock jumps and no lease expires early."
+  :advice "Take it when a leap second could expire a lease or jump a clock.")
 
 (research ab-testing
   :name     "A/B testing"
@@ -1256,14 +1420,16 @@
   :cost     700
   :era      seed
   :requires (funnels feature-flags)
-  :blurb    "Measures a Feature’s lift against the users its flag holds out, with a confidence interval.")
+  :blurb    "Measures a Feature’s lift against the users its flag holds out, with a confidence interval."
+  :advice   "Take it when you ship Features and cannot tell which ones lift your numbers.")
 
 (research hiring-pipeline
-  :name  "Hiring pipeline"
-  :track product
-  :cost  600
-  :era   seed
-  :blurb "Recruiters keep a pipeline warm, so every hire takes 30% less calendar time.")
+  :name   "Hiring pipeline"
+  :track  product
+  :cost   600
+  :era    seed
+  :blurb  "Recruiters keep a pipeline warm, so every hire takes 30% less calendar time."
+  :advice "Take it when hiring takes too long.")
 
 (research trunk-based
   :name     "Trunk-based development"
@@ -1271,7 +1437,8 @@
   :cost     800
   :era      seed
   :requires (ci)
-  :blurb    "Small changes land on one branch many times a day, so the Team ships 50% more often.")
+  :blurb    "Small changes land on one branch many times a day, so the Team ships 50% more often."
+  :advice   "Take it when the Team ships too rarely and branches pile up.")
 
 (research platform-team
   :name     "Platform team"
@@ -1279,7 +1446,8 @@
   :cost     3_000
   :era      series-a
   :requires (containers)
-  :blurb    "Unlocks the Platform team: it runs the Clusters and the pipeline, and halves deploy time.")
+  :blurb    "Unlocks the Platform team: it runs the Clusters and the pipeline, and halves deploy time."
+  :advice   "Take it when you run Clusters and the pipeline and deploys take too long.")
 
 (research data-team
   :name     "Data team"
@@ -1287,7 +1455,8 @@
   :cost     10_000
   :era      series-b
   :requires (data-warehouse)
-  :blurb    "Unlocks the Data team: report and AI Features cost 30% less, and a pipeline lags half as much.")
+  :blurb    "Unlocks the Data team: report and AI Features cost 30% less, and a pipeline lags half as much."
+  :advice   "Take it when reports and AI Features cost too much to build.")
 
 (research l4-lb
   :name     "L4 load balancing"
@@ -1295,7 +1464,8 @@
   :cost     400
   :era      seed
   :requires (lb-algorithms)
-  :blurb    "A Load Balancer forwards TCP instead of reading HTTP: ten times the throughput, a fifth of the hop, and cheaper, with no retries.")
+  :blurb    "A Load Balancer forwards TCP instead of reading HTTP: ten times the throughput, a fifth of the hop, and cheaper, with no retries."
+  :advice   "Take it when a Load Balancer reading HTTP caps your throughput.")
 
 (research rate-limiting
   :name     "Rate limiting"
@@ -1303,7 +1473,8 @@
   :cost     1_800
   :era      series-a
   :requires (api-gateway)
-  :blurb    "A token bucket on the Gateway: a burst up to the bucket passes whole, and the long-run average holds at the limit.")
+  :blurb    "A token bucket on the Gateway: a burst up to the bucket passes whole, and the long-run average holds at the limit."
+  :advice   "Take it when a burst of calls overwhelms your backend.")
 
 (research esi
   :name     "Edge-side includes"
@@ -1312,7 +1483,8 @@
   :era      series-a
   :requires (cdn)
   :insight  (page media)
-  :blurb    "The CDN caches the shared shell of a logged-in page and fills in the personal parts at the edge, so 20% more page views hit.")
+  :blurb    "The CDN caches the shared shell of a logged-in page and fills in the personal parts at the edge, so 20% more page views hit."
+  :advice   "Take it when logged-in pages miss the CDN because of their personal parts.")
 
 (research bot-management
   :name     "Bot management"
@@ -1321,7 +1493,8 @@
   :era      series-a
   :requires (waf)
   :insight  (bot)
-  :blurb    "A WAF that challenges suspicious clients instead of blocking them outright: it blocks the same bots and mistakes fewer real users for one.")
+  :blurb    "A WAF that challenges suspicious clients instead of blocking them outright: it blocks the same bots and mistakes fewer real users for one."
+  :advice   "Take it when your WAF blocks real users along with bots.")
 
 (research scheduled-scaling
   :name     "Scheduled scaling"
@@ -1329,14 +1502,16 @@
   :cost     9_000
   :era      series-b
   :requires (autoscaling)
-  :blurb    "An Autoscaler adds copies before the known daily peak, so the copies are warm when it arrives.")
+  :blurb    "An Autoscaler adds copies before the known daily peak, so the copies are warm when it arrives."
+  :advice   "Take it when a known daily peak arrives before the Autoscaler reacts.")
 
 (research arm-instances
-  :name  "ARM instances"
-  :track infrastructure
-  :cost  12_000
-  :era   series-b
-  :blurb "Unlocks the ARM instance family: the same vCPU and RAM as General for 0.8× the price.")
+  :name   "ARM instances"
+  :track  infrastructure
+  :cost   12_000
+  :era    series-b
+  :blurb  "Unlocks the ARM instance family: the same vCPU and RAM as General for 0.8× the price."
+  :advice "Take it when compute Burn is high and you want the same vCPU and RAM for less.")
 
 (research quantization
   :name     "Quantization"
@@ -1345,7 +1520,8 @@
   :era      series-b
   :requires (model-serving)
   :insight  (ai)
-  :blurb    "A GPU Node runs INT8 or INT4 weights: faster and smaller, and its answers are worth 5% or 15% less.")
+  :blurb    "A GPU Node runs INT8 or INT4 weights: faster and smaller, and its answers are worth 5% or 15% less."
+  :advice   "Take it when a GPU Node is too slow or too big and you can trade some answer quality.")
 
 (research continuous-batching
   :name     "Continuous batching"
@@ -1354,7 +1530,8 @@
   :era      series-b
   :requires (model-serving)
   :insight  (ai)
-  :blurb    "A GPU Node batches prompts as they arrive, so a larger batch raises throughput without raising the time to the first token.")
+  :blurb    "A GPU Node batches prompts as they arrive, so a larger batch raises throughput without raising the time to the first token."
+  :advice   "Take it when a GPU Node is busy but throughput is low.")
 
 (research bulkheads
   :name     "Bulkheads"
@@ -1362,7 +1539,8 @@
   :cost     3_500
   :era      series-a
   :requires (circuit-breakers)
-  :blurb    "A Link caps how many of its caller’s slots one dependency may hold: a slow dependency sheds its own calls and leaves the rest serving.")
+  :blurb    "A Link caps how many of its caller’s slots one dependency may hold: a slow dependency sheds its own calls and leaves the rest serving."
+  :advice   "Take it when one slow dependency can eat all of a caller's slots.")
 
 (research graceful-degradation
   :name     "Graceful degradation"
@@ -1370,7 +1548,8 @@
   :cost     3_000
   :era      series-a
   :requires (feature-flags)
-  :blurb    "A saturated App Server turns off its most expensive kinds first, so the cheap ones keep their latency and the expensive ones fail fast.")
+  :blurb    "A saturated App Server turns off its most expensive kinds first, so the cheap ones keep their latency and the expensive ones fail fast."
+  :advice   "Take it when a saturated App Server should keep cheap kinds fast and drop costly ones.")
 
 (research hedged-requests
   :name     "Hedged requests"
@@ -1378,7 +1557,8 @@
   :cost     100_000
   :era      series-c
   :requires (tracing)
-  :blurb    "A Link sends a second copy of a slow call after the p95 and keeps the faster answer: the tail drops and the callee sees 10% more calls.")
+  :blurb    "A Link sends a second copy of a slow call after the p95 and keeps the faster answer: the tail drops and the callee sees 10% more calls."
+  :advice   "Take it when the tail of a Link's latency hurts and a second copy is cheap.")
 
 (research chaos-engineering
   :name     "Chaos engineering"
@@ -1386,7 +1566,8 @@
   :cost     300_000
   :era      pre-ipo
   :requires (runbooks)
-  :blurb    "A scheduled experiment fails your weakest Node for a few seconds and names it: it earns Failure Insight and proves the Design survives.")
+  :blurb    "A scheduled experiment fails your weakest Node for a few seconds and names it: it earns Failure Insight and proves the Design survives."
+  :advice   "Take it when you want to find your weakest Node before an incident does.")
 
 (research denormalization
   :name    "Denormalization"
@@ -1394,7 +1575,8 @@
   :cost    3_000
   :era     series-a
   :insight (read write)
-  :blurb   "A Database keeps a pre-joined copy: reads cost 30% less CPU, and every write costs 20% more.")
+  :blurb   "A Database keeps a pre-joined copy: reads cost 30% less CPU, and every write costs 20% more."
+  :advice  "Take it when join-heavy reads cost too much Database CPU and you can pay for slower writes.")
 
 (research precompute
   :name    "Materialized views"
@@ -1402,14 +1584,16 @@
   :cost    12_000
   :era     series-b
   :insight (report)
-  :blurb   "A Database answers a report from a stored view: half the scan CPU, and the figures are as old as the refresh.")
+  :blurb   "A Database answers a report from a stored view: half the scan CPU, and the figures are as old as the refresh."
+  :advice  "Take it when reports scan too much and can use data that is a little old.")
 
 (research binary-rpc
-  :name  "Binary RPC between services"
-  :track performance
-  :cost  15_000
-  :era   series-b
-  :blurb "Services serialise calls as binary instead of text: half the serialization CPU on every backend call.")
+  :name   "Binary RPC between services"
+  :track  performance
+  :cost   15_000
+  :era    series-b
+  :blurb  "Services serialise calls as binary instead of text: half the serialization CPU on every backend call."
+  :advice "Take it when serialization is a big share of backend CPU.")
 
 (research outbox
   :name     "Transactional outbox"
@@ -1418,7 +1602,8 @@
   :era      series-b
   :requires (queues)
   :insight  (buy job)
-  :blurb    "A write and its event land in one transaction, and a relay publishes it: the copies stop diverging when a publish fails.")
+  :blurb    "A write and its event land in one transaction, and a relay publishes it: the copies stop diverging when a publish fails."
+  :advice   "Take it when a write and its event can drift apart after a crash.")
 
 (research expand-contract
   :name     "Expand and contract"
@@ -1426,7 +1611,8 @@
   :cost     10_000
   :era      series-b
   :requires (online-migrations)
-  :blurb    "A schema change adds the new shape, backfills, then drops the old one: no table lock, so a migration can never stall writes.")
+  :blurb    "A schema change adds the new shape, backfills, then drops the old one: no table lock, so a migration can never stall writes."
+  :advice   "Take it when a migration can never lock a table.")
 
 (research profiling
   :name     "Continuous profiling"
@@ -1435,7 +1621,8 @@
   :era      series-a
   :requires (tracing)
   :breadth  4
-  :blurb    "Names the resource that limits each Node: CPU, workers, memory, connections, or disk.")
+  :blurb    "Names the resource that limits each Node: CPU, workers, memory, connections, or disk."
+  :advice   "Take it when you cannot tell what limits each Node.")
 
 (research tail-sampling
   :name     "Tail-based sampling"
@@ -1444,7 +1631,8 @@
   :era      series-b
   :requires (tracing)
   :insight  (failure)
-  :blurb    "Keeps slow and failed traces: twice the Failure Insight.")
+  :blurb    "Keeps slow and failed traces: twice the Failure Insight."
+  :advice   "Take it when slow and failed traces drown in normal ones.")
 
 (research rum
   :name           "Real user monitoring"
@@ -1454,7 +1642,8 @@
   :requires       (tracing)
   :insight        (page feed)
   :region-breadth 2
-  :blurb          "Latency from the user’s side, split by device: desktop, mobile, and tablet.")
+  :blurb          "Latency from the user’s side, split by device: desktop, mobile, and tablet."
+  :advice         "Take it when the server looks fast but mobile Users still see slow pages.")
 
 (research anomaly-detection
   :name     "Anomaly detection"
@@ -1463,7 +1652,8 @@
   :era      series-c
   :requires (alerting)
   :insight  (failure feed hook push)
-  :blurb    "Forecasts tomorrow’s peak traffic and warns before an incident peaks.")
+  :blurb    "Forecasts tomorrow’s peak traffic and warns before an incident peaks."
+  :advice   "Take it when incidents peak before a threshold alert fires.")
 
 (research credential-protection
   :name     "Credential stuffing protection"
@@ -1472,14 +1662,16 @@
   :era      series-a
   :requires (rate-limiting)
   :insight  (login bot)
-  :blurb    "Blocks most of a credential-stuffing bot burst before it reaches login.")
+  :blurb    "Blocks most of a credential-stuffing bot burst before it reaches login."
+  :advice   "Take it when credential-stuffing bursts hit your login.")
 
 (research pen-testing
-  :name  "Penetration testing"
-  :track security
-  :cost  200_000
-  :era   pre-ipo
-  :blurb "Reveals the Design’s weakest incident kind once a calendar week.")
+  :name   "Penetration testing"
+  :track  security
+  :cost   200_000
+  :era    pre-ipo
+  :blurb  "Reveals the Design’s weakest incident kind once a calendar week."
+  :advice "Take it when you want to learn your weakest incident kind before an attacker does.")
 
 (research rightsizing
   :name     "Rightsizing report"
@@ -1487,7 +1679,8 @@
   :cost     2_500
   :era      series-a
   :requires (metrics)
-  :blurb    "Marks Nodes below 30% utilization at peak, so oversized boxes are easy to find.")
+  :blurb    "Marks Nodes below 30% utilization at peak, so oversized boxes are easy to find."
+  :advice   "Take it when Nodes sit mostly idle and you cannot tell which.")
 
 (research egress-optimization
   :name     "Egress optimization"
@@ -1495,14 +1688,16 @@
   :cost     3_500
   :era      series-a
   :requires (object-storage)
-  :blurb    "An R2-priced Object Storage variant: no egress to the internet.")
+  :blurb    "An R2-priced Object Storage variant: no egress to the internet."
+  :advice   "Take it when egress is a large part of your bill.")
 
 (research unit-economics
-  :name  "Unit economics"
-  :track cost
-  :cost  8_000
-  :era   series-b
-  :blurb "Cost per served request, for each request kind.")
+  :name   "Unit economics"
+  :track  cost
+  :cost   8_000
+  :era    series-b
+  :blurb  "Cost per served request, for each request kind."
+  :advice "Take it when you do not know which request kinds lose money.")
 
 (research cost-allocation
   :name     "Cost allocation"
@@ -1510,7 +1705,8 @@
   :cost     10_000
   :era      series-b
   :requires (unit-economics)
-  :blurb    "Cost per Service and per Team, from the Nodes each Service owns.")
+  :blurb    "Cost per Service and per Team, from the Nodes each Service owns."
+  :advice   "Take it when you need to see which Service or Team drives cost.")
 
 (research savings-plans
   :name     "Savings plans"
@@ -1518,27 +1714,32 @@
   :cost     250_000
   :era      pre-ipo
   :requires (reserved-instances)
-  :blurb    "20% off every compute Node’s Burn, on-demand or not, with no per-Node commitment.")
+  :blurb    "20% off every compute Node’s Burn, on-demand or not, with no per-Node commitment."
+  :advice   "Take it when your compute spend is steady and you want a discount without per-Node commitments.")
 
 (framework jetzig "Jetzig"
   :cost     3_000
   :era      series-a
-  :requires (lang-zig))
+  :requires (lang-zig)
+  :advice   "Take it when you run Zig and want features shipped in one box.")
 
 (framework tokamak "Tokamak"
   :cost     2_000
   :era      series-a
-  :requires (lang-zig))
+  :requires (lang-zig)
+  :advice   "Take it when you run Zig and want explicit wiring to cut coordination.")
 
 (framework servant "Servant"
   :cost     3_000
   :era      series-a
-  :requires (lang-haskell))
+  :requires (lang-haskell)
+  :advice   "Take it when you run Haskell and want the API type to be the contract.")
 
 (framework ihp "IHP"
   :cost     3_500
   :era      series-a
-  :requires (lang-haskell))
+  :requires (lang-haskell)
+  :advice   "Take it when you run Haskell and want batteries included.")
 
 (research build-cache
   :name     "Build cache"
@@ -1546,7 +1747,8 @@
   :cost     600
   :era      seed
   :requires (ci)
-  :blurb    "A shared cache for build artifacts and dependencies: every Stack builds 25% faster.")
+  :blurb    "A shared cache for build artifacts and dependencies: every Stack builds 25% faster."
+  :advice   "Take it when builds are slow and every Stack rebuilds the same things.")
 
 (research dev-environment
   :name     "Reproducible dev environment"
@@ -1554,7 +1756,8 @@
   :cost     300
   :era      pre-seed
   :requires (ci)
-  :blurb    "One container pins every compiler and tool: a new hire reaches full speed in half the ramp time.")
+  :blurb    "One container pins every compiler and tool: a new hire reaches full speed in half the ramp time."
+  :advice   "Take it when new hires take too long to reach full speed.")
 
 (research static-analysis
   :name     "Static analysis"
@@ -1562,7 +1765,8 @@
   :cost     180
   :era      pre-seed
   :requires (ci)
-  :blurb    "A linter and type checker run on every change before it ships: bad deploys −20%.")
+  :blurb    "A linter and type checker run on every change before it ships: bad deploys −20%."
+  :advice   "Take it when avoidable bugs keep reaching a deploy.")
 
 (research formal-verification
   :name     "Formal verification"
@@ -1570,7 +1774,8 @@
   :cost     5_000
   :era      series-a
   :requires (testing-culture)
-  :blurb    "Proofs and property-based tests catch the bugs tests miss: bad deploys −50%, but every Feature costs 15% more Dev Hours.")
+  :blurb    "Proofs and property-based tests catch the bugs tests miss: bad deploys −50%, but every Feature costs 15% more Dev Hours."
+  :advice   "Take it when bad deploys are rare but costly, and you can pay 15% more per Feature.")
 
 (def team-tracks
   :type (record ResearchTeamKind (array ResearchTrack))
@@ -1611,8 +1816,9 @@
 (def spike-speed 2)
 
 (research service-carve-out
-  :name  "Carve out a Service"
-  :track product
-  :cost  600
-  :era   seed
-  :blurb "Set up new Services, each with its own Stack, deploys, and blast radius, and move capabilities into them.")
+  :name   "Carve out a Service"
+  :track  product
+  :cost   600
+  :era    seed
+  :blurb  "Set up new Services, each with its own Stack, deploys, and blast radius, and move capabilities into them."
+  :advice "Take it when one Monolith has outgrown its team and its blast radius.")
