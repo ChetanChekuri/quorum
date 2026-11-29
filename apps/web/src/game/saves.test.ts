@@ -238,6 +238,34 @@ describe('the Companies page', () => {
     expect(landed.board.game.seed).toBe(other.seed)
   })
 
+  test('a second Load that fails for the Open Company leaves the phase and the list in step', () => {
+    const { index, game } = stored()
+    const open = send(
+      initialModel(),
+      Message.SavesLoaded({ index: JSON.stringify(index), now: 0 }),
+      Message.CompanyLoaded({ id: 'c-one', open: true, json: saveOf(game) }),
+    )
+    expect(open.companyPhase).toEqual({ _tag: 'Open', id: 'c-one' })
+    const failed = send(open, Message.CompanyLoaded({ id: 'c-one', open: true, json: null }))
+    expect(failed.companyPhase).toEqual({ _tag: 'None' })
+    expect(savesOf(failed.saves).companies).toEqual([])
+  })
+
+  test('a second Load for the Open Company does not put its save over the live board', () => {
+    const { index, game } = stored()
+    const open = send(
+      initialModel(),
+      Message.SavesLoaded({ index: JSON.stringify(index), now: 0 }),
+      Message.CompanyLoaded({ id: 'c-one', open: true, json: saveOf(game) }),
+    )
+    const later = { ...open, board: { ...open.board, game: { ...open.board.game, time: 99 } } }
+    const again = send(
+      later,
+      Message.CompanyLoaded({ id: 'c-one', open: true, json: saveOf(game) }),
+    )
+    expect(again.board.game.time).toBe(99)
+  })
+
   test('opening a file reads its Game, its disclosure, and its dashboard', () => {
     const { index, game } = stored()
     const json = JSON.stringify({
@@ -333,7 +361,7 @@ describe('autosave and migration', () => {
   })
 
   test('a hidden tab writes the Company at once', () => {
-    const founded = send(initialModel(), Message.CompanyFounded())
+    const founded = send(initialModel(), Message.CompanyFounded(), Message.Connected())
     const result = update(tick(founded, 3), Message.WindowBlurred())
     expect((result.commands ?? []).some((command) => command.name === 'WriteCompany')).toBe(true)
     const again = update(result.model, Message.WindowBlurred())
@@ -341,7 +369,7 @@ describe('autosave and migration', () => {
   })
 
   test('the autosave writes the open Company file', () => {
-    const founded = send(initialModel(), Message.CompanyFounded())
+    const founded = send(initialModel(), Message.CompanyFounded(), Message.Connected())
     const id = savesOf(founded.saves).lastPlayed
     const saved = tick(founded, 20)
     expect(saved.board.clock.savedAt).toBeGreaterThan(founded.board.clock.savedAt)

@@ -91,6 +91,16 @@ export const agentSyncMachine = Machine.make({ root: States, events: Events }).h
           target: 'Uploading',
           data: ({ state }) => ({ ...state, _tag: 'Uploading' }),
         },
+        RoomCreated: {
+          target: 'Ready',
+          data: ({ state, event }) => ({
+            ...state,
+            roomId: event.roomId,
+            epoch: event.epoch,
+            rev: 0,
+          }),
+          guard: ({ state, event }) => state.companyId === event.companyId,
+        },
       },
     },
     Uploading: {

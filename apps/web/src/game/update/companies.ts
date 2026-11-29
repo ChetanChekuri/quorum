@@ -50,7 +50,7 @@ import {
   type Board,
   type Menu,
 } from '../model.ts'
-import { companyIdOf, isOpen, isPlaying, opened, step } from '../company-machine.ts'
+import { companyIdOf, isOpening, isPlaying, opened, step } from '../company-machine.ts'
 import { line } from '../telemetry.ts'
 import { newGame, preseedGame } from '@quorum/simulation/company'
 import { normalizeOrdinals } from '@quorum/simulation/labels'
@@ -149,8 +149,10 @@ const applyCompany = (
   file: unknown,
   open: boolean,
 ): UpdateResult => {
+  // Only an Opening Company takes a save. A second Load for the Open id would put an older
+  // save over the live board.
+  if (!isOpening(model.companyPhase) || model.companyPhase.id !== id) return { model }
   const loaded = step(model.companyPhase, { _tag: 'Loaded', id })
-  if (!isOpen(loaded) || loaded.id !== id) return { model }
   const played = normalizeOrdinals(game)
   const inbox = inboxOfSave(file)
   const aside = offCompany(model)

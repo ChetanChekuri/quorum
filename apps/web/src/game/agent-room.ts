@@ -44,8 +44,28 @@ export const agentRoomId = (companyId: string): string | null =>
 
 export const pruneAgentRooms = (companyIds: ReadonlySet<string>): void => {
   const rooms = readRooms()
-  const kept = Object.fromEntries(Object.entries(rooms).filter(([id]) => companyIds.has(id)))
-  if (Object.keys(kept).length !== Object.keys(rooms).length) writeRooms(kept)
+  const dropped = Object.entries(rooms).filter(([id]) => !companyIds.has(id))
+  if (dropped.length === 0) return
+  // The DELETE goes out with the write key before the record is dropped.
+  for (const [id, room] of dropped) {
+    void deleteRoom(room)
+    if (active?.companyId === id) {
+      active = null
+      sync = null
+    }
+  }
+  writeRooms(Object.fromEntries(Object.entries(rooms).filter(([id]) => companyIds.has(id))))
+}
+
+const deleteRoom = async (room: RoomRecord): Promise<void> => {
+  try {
+    await fetch(AGENT_ROOM_PATH, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${room.writeKey}` },
+    })
+  } catch {
+    // The Room expires on its own.
+  }
 }
 
 const ensureRoom = (companyId: string): Promise<RoomRecord> => {
@@ -71,12 +91,16 @@ const ensureRoom = (companyId: string): Promise<RoomRecord> => {
   return made
 }
 
+const stillReady = (companyId: string, roomId: string): boolean =>
+  phase._tag === 'Ready' && phase.companyId === companyId && phase.roomId === roomId
+
 const send = async (): Promise<void> => {
   if (sending || phase._tag !== 'Ready' || latest === null) return
   sending = true
   try {
     const { companyId, roomId, rev: knownRev } = phase
     const room = await ensureRoom(companyId)
+    if (!stillReady(companyId, roomId)) return
     if (room.roomId !== roomId) {
       phase = agentSyncStep(phase, {
         _tag: 'RoomCreated',
@@ -107,22 +131,25 @@ const send = async (): Promise<void> => {
       })
       if (!response.ok) {
         phase = agentSyncStep(phase, { _tag: 'Failed', reason: 'upload refused' })
-        return
+      } else {
+        const ack = (await response.json()) as Ack
+        if (agentSyncEnabled(phase)) {
+          sync = {
+            epoch: ack.epoch,
+            rev: ack.rev,
+            acked: ack,
+            headJson: JSON.stringify(upload.head),
+          }
+          phase = agentSyncStep(phase, { _tag: 'Uploaded', rev: ack.rev })
+        }
       }
-      if (!agentSyncEnabled(phase)) {
-        await fetch(AGENT_ROOM_PATH, {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${room.writeKey}` },
-        })
-        phase = { _tag: 'Off' }
-        return
-      }
-      const ack = (await response.json()) as Ack
-      sync = { epoch: ack.epoch, rev: ack.rev, acked: ack, headJson: JSON.stringify(upload.head) }
-      phase = agentSyncStep(phase, { _tag: 'Uploaded', rev: ack.rev })
     } catch {
       phase = agentSyncStep(phase, { _tag: 'Failed', reason: 'network' })
     }
+    // Whatever the PUT did, it may have landed after the DELETE that turned access off, or
+    // after the record was pruned, and it recreates the Room.
+    if (!agentSyncEnabled(phase) || readRooms()[companyId]?.roomId !== room.roomId)
+      await deleteRoom(room)
   } finally {
     sending = false
   }
@@ -131,25 +158,13 @@ const send = async (): Promise<void> => {
 const clearAll = async (): Promise<void> => {
   active = null
   sync = null
-  const rooms = Object.values(readRooms())
-  await Promise.allSettled(
-    rooms.map((room) =>
-      fetch(AGENT_ROOM_PATH, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${room.writeKey}` },
-      }),
-    ),
-  )
+  await Promise.all(Object.values(readRooms()).map(deleteRoom))
 }
 
 export const syncAgent = (model: Model): void => {
   latest = model
-  if (!model.prefs.agentAccess) {
-    if (agentSyncEnabled(phase)) phase = agentSyncStep(phase, { _tag: 'Disabled' })
-    return
-  }
-  if (phase._tag === 'Off' || phase._tag === 'Failed')
-    phase = agentSyncStep(phase, { _tag: 'Enabled' })
+  // Only setAgentAccess turns the machine on or off, so the order of the two never matters.
+  if (phase._tag === 'Off') return
   const companyId = playingId(model)
   if (companyId === null) return
   if (phase._tag === 'Creating' && phase.companyId === companyId) return
@@ -171,6 +186,7 @@ export const setAgentAccess = (on: boolean): void => {
   if (on === agentSyncEnabled(phase)) return
   if (on) {
     phase = agentSyncStep(phase, { _tag: 'Enabled' })
+    if (latest !== null) syncAgent(latest)
     timer ??= setInterval(() => void send(), INTERVAL_MS)
     void send()
   } else {

@@ -100,6 +100,10 @@ const companyMachine = Machine.make({ root: States, events: Events }).handle({
           target: 'Opening',
           data: ({ event }) => ({ _tag: 'Opening', id: event.id }),
         },
+        Failed: {
+          target: 'None',
+          guard: ({ state, event }) => state.id === event.id,
+        },
         Closed: { target: 'None' },
         Deleted: {
           target: 'None',
@@ -130,7 +134,7 @@ export const companyIdOf = (phase: CompanyPhase): string | null =>
     Exited: ({ id }) => id,
   })
 
-export const isOpen = CompanyPhase.guards.Open
+export const isOpening = CompanyPhase.guards.Opening
 
 export const isExited = CompanyPhase.guards.Exited
 

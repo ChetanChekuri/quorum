@@ -3,6 +3,7 @@ import { Html } from '@effect/ui/html'
 import { css, cx } from '@quorum/styled-system/css'
 import { Duration, Schema, Stream } from 'effect'
 import { Message } from '../../game/message.ts'
+import { syncAgent } from '../../game/agent-room.ts'
 import { speak } from '../../i18n/messages.ts'
 import {
   Model,
@@ -164,7 +165,7 @@ export const CompanyPage = Html.component({
         ...base,
         route: AppRoute.Company(),
         boot: { _tag: 'Ready' },
-        companyPhase: { _tag: 'Open', id },
+        companyPhase: { _tag: 'Opening', id },
         saves: { _tag: 'Ready', index },
       }
       return $.set(saved).run(...loads, LoadCompany.make({ id, open: true }))
@@ -191,6 +192,7 @@ export const CompanyPage = Html.component({
 
   update: ($, message) => {
     const result = update($.model, message)
+    syncAgent(result.model)
     const next = $.set(result.model)
     return result.commands === undefined ? next : next.run(...result.commands)
   },
