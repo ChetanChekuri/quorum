@@ -38,6 +38,33 @@ const layoutHarness = (): Plugin => ({
   },
 })
 
+/* The entry fetches the Solver only once its modules have run, and waits for it before the
+   first paint. Preload it from the page so it downloads alongside the scripts. */
+const preloadSolver = (): Plugin => ({
+  name: 'preload-solver',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(_html, { bundle }) {
+      const solver = Object.keys(bundle ?? {}).find((file) => /\/solver-[\w-]+\.wasm$/.test(file))
+      if (solver === undefined) throw new Error('The build emitted no solver.wasm to preload.')
+      return [
+        {
+          tag: 'link',
+          attrs: {
+            rel: 'preload',
+            href: `/${solver}`,
+            as: 'fetch',
+            type: 'application/wasm',
+            crossorigin: true,
+          },
+          injectTo: 'head',
+        },
+      ]
+    },
+  },
+})
+
 const authToken = process.env.SENTRY_AUTH_TOKEN
 const release = process.env.VITE_SENTRY_RELEASE
 
@@ -63,6 +90,7 @@ export default defineConfig({
     layoutHarness(),
     pandacss({ codegen: false }),
     simVersion(),
+    preloadSolver(),
     pwa(),
     authToken
       ? sentryVitePlugin({

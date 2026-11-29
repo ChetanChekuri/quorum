@@ -11,6 +11,14 @@ const root = document.documentElement
 addEventListener('keydown', () => (root.dataset['input'] = 'keyboard'), true)
 addEventListener('pointerdown', () => (root.dataset['input'] = 'pointer'), true)
 
+/* A deploy replaces the hashed chunks, so a page loaded before it can fail to import the
+   title or the game. Reload once to fetch the new ones. */
+addEventListener('vite:preloadError', () => {
+  if (sessionStorage.getItem('quorum-chunk-reload') !== null) return
+  sessionStorage.setItem('quorum-chunk-reload', '1')
+  location.reload()
+})
+
 await solverReady
 
 const container = document.getElementById('root')!

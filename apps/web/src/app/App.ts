@@ -1,12 +1,19 @@
-import { Command, Head, Router, UiSchema } from '@effect/ui'
+import { Command, Component, Head, Router, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Effect, Schema } from 'effect'
 import { Locale } from '../i18n/index.ts'
 import { AppRoute } from './routes.ts'
 import { Boot } from './boot.ts'
 import { splash } from './title/Splash.ts'
-import { TitlePage } from './title/TitlePage.ts'
-import { CompanyPage } from './game/CompanyPage.ts'
+
+/* The splash needs neither page. Both load in their own chunks while the
+   player reads the badge, so the splash paints without them. */
+const TitlePage = Component.lazy('TitlePage', () =>
+  import('./title/TitlePage.ts').then((module) => module.TitlePage),
+)
+const CompanyPage = Component.lazy('CompanyPage', () =>
+  import('./game/CompanyPage.ts').then((module) => module.CompanyPage),
+)
 
 export const AppMessage = UiSchema.TaggedEnum({
   ChangedRoute: { route: AppRoute },
@@ -14,6 +21,12 @@ export const AppMessage = UiSchema.TaggedEnum({
   TitleRevealed: {},
 })
 export type AppMessage = typeof AppMessage.Type
+
+const PreloadPages = Command.make('PreloadPages', {}, () =>
+  Effect.promise(() => Promise.all([TitlePage.preload(), CompanyPage.preload()])).pipe(
+    Effect.as(Component.noop),
+  ),
+)
 
 /* The splash holds the menu back for one beat after the badge goes in. */
 export const RevealTitle = Command.make('RevealTitle', {}, () =>
@@ -33,11 +46,12 @@ const App = Html.component({
   model: AppModel,
   message: AppMessage,
 }).make({
-  init: ($) => ({
-    route: $.props.route,
-    boot: { _tag: 'Shut' },
-    locale: 'en',
-  }),
+  init: ($) =>
+    $.set({
+      route: $.props.route,
+      boot: { _tag: 'Shut' },
+      locale: 'en',
+    }).run(PreloadPages.make()),
 
   update: {
     ChangedRoute: ($, { route }) => $.evolve({ route }),
@@ -63,6 +77,15 @@ const App = Html.component({
         locale: model.locale,
         onClockIn: AppMessage.ClockedIn,
       })
+    /* A page whose chunk has not arrived yet shows the boot screen from index.html. */
+    const loading = () =>
+      h.div
+        .class('boot')
+        .children(
+          h.span.class('boot-word').children('quorum'),
+          h.span.class('boot-bar').attr('aria-hidden', 'true').children(),
+          h.span.class('boot-note').attr('role', 'status').children('Loading'),
+        )
     if (
       model.route._tag === 'Company' ||
       model.route._tag === 'Sandbox' ||
@@ -79,9 +102,10 @@ const App = Html.component({
                 ? `room-${model.route.params.room}`
                 : 'company',
         props: { route: model.route },
+        fallback: loading,
       })
     const menu = model.route._tag === 'Menu' ? model.route.params.menu : 'main'
-    return TitlePage(h, { key: 'title', props: { menu } })
+    return TitlePage(h, { key: 'title', props: { menu }, fallback: loading })
   },
 })
 
