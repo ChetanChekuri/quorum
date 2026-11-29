@@ -61,8 +61,8 @@ pnpm --filter @quorum/wiki changelog:write -- 2026-11-08
 pnpm --filter @quorum/wiki changelog:render
 ```
 
-The `changelog` workflow runs the first command every day at 00:17 UTC and opens a pull request. Edit
-the day's file in that pull request if the wording is off. An existing entry is never rewritten;
+The `changelog` workflow runs the first command every day at 00:17 UTC and pushes the entry to `main`.
+Edit the day's file on `main` and render again if the wording is off. An existing entry is never rewritten;
 delete the file to write it again, or pass `--force`.
 
 The writer calls Workers AI with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Set

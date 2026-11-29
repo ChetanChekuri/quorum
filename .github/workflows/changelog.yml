@@ -12,7 +12,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
   group: changelog
@@ -67,33 +66,28 @@ jobs:
           done < <(git status --porcelain)
           exit "$status"
 
-      - name: Open a pull request
+      # A push with GITHUB_TOKEN starts no other workflow, so the entry reaches the wiki with the next deploy.
+      - name: Push to main
         if: steps.changed.outputs.any == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
           DAY: ${{ steps.entry.outputs.day }}
         run: |
-          branch="changelog/$DAY"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c "$branch"
           git add apps/wiki/changelog apps/wiki/content/about/changelog.md apps/wiki/content/about/changelog/all.md
           git commit -m "Add the changelog entry for $DAY"
-          git push --force origin "$branch"
 
-          if gh pr list --head "$branch" --json number --jq '.[0].number' | grep -q .; then
-            echo "Updated the existing pull request for $branch."
-            exit 0
-          fi
-
-          cat > /tmp/body.md <<EOF
-          The changelog entry for $DAY, written from that day's commits. Edit \`apps/wiki/changelog/$DAY.md\` before merging if the wording is off.
-
-          Commits: https://github.com/${GITHUB_REPOSITORY}/compare/$DAY...$(date -u -d "$DAY + 1 day" +%F)
-          EOF
-
-          if ! gh pr create --base main --head "$branch" \
-            --title "Add the changelog entry for $DAY" --body-file /tmp/body.md; then
-            echo "::error title=Cannot open a pull request::Turn on 'Allow GitHub Actions to create and approve pull requests' in Settings > Actions > General, or push a token that can open pull requests."
-            exit 1
-          fi
+          # Someone may push to main while the model writes. Take their commits and render again,
+          # because both changelog pages are built from every entry.
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            cp "apps/wiki/changelog/$DAY.md" /tmp/entry.md
+            git fetch origin main
+            git reset --hard origin/main
+            cp /tmp/entry.md "apps/wiki/changelog/$DAY.md"
+            node apps/wiki/scripts/changelog.ts render
+            git add apps/wiki/changelog apps/wiki/content/about/changelog.md apps/wiki/content/about/changelog/all.md
+            git commit -m "Add the changelog entry for $DAY"
+          done
+          echo "::error title=Cannot push to main::main moved three times during the push, or a branch rule blocks the bot."
+          exit 1

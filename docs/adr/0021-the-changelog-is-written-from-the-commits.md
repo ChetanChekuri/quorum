@@ -2,12 +2,11 @@
 
 Players check `/about/changelog` to see what moved since their last Company. A page of commit
 subjects by day says nothing to them: "Wire the remaining game flows and migrate saves" is noise,
-and the list grows with every internal commit. The workflow cannot open its pull request with
-`GITHUB_TOKEN`, because the repository does not allow it.
+and the list grows with every internal commit.
 
 The changelog holds one Markdown file per UTC day in `apps/wiki/changelog/`. A daily workflow builds
 a brief from that day's commits, asks a model for a short player-facing entry, checks the answer, and
-opens a pull request with the entry and the two rendered pages.
+pushes the entry and the two rendered pages straight to `main`.
 
 Facts stay in code. `apps/wiki/scripts/changelog.ts` picks the day's non-merge commits, reads their
 subjects, bodies, file lists, and patches, and hands the model a brief. It then checks the answer:
@@ -41,9 +40,9 @@ Considered options:
 
 ## Consequences
 
-- The `changelog` workflow needs "Allow GitHub Actions to create and approve pull requests" in the
-  repository's Actions settings, or a token that can open pull requests. Without it the job fails
-  with that message.
+- The `changelog` workflow pushes to `main` with `GITHUB_TOKEN`, so a branch rule on `main` must let
+  `github-actions[bot]` push. That push starts no other workflow, so the entry goes live with the next
+  deploy.
 - The model needs Workers AI access on `CLOUDFLARE_API_TOKEN`, or the three `CHANGELOG_*` settings
   that name another endpoint.
 - A day with nothing a player can see gets no file, so the page skips it.
@@ -51,5 +50,5 @@ Considered options:
   GitHub.
 - The contents rail lists the days, not their `###` sections, because the sections repeat on every
   day.
-- The entry is a draft. A PR review is the last step, and editing `apps/wiki/changelog/<day>.md`
-  before merging is expected.
+- No one reviews the entry before it lands. Fix a bad sentence in `apps/wiki/changelog/<day>.md` on
+  `main` and render again.
