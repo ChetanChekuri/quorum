@@ -5,6 +5,7 @@ import { Locale } from '../i18n/index.ts'
 import { AppRoute } from './routes.ts'
 import { Boot } from './boot.ts'
 import { splash } from './title/Splash.ts'
+import { loadPrefs } from './title/data.ts'
 
 /* The splash needs neither page. Both load in their own chunks while the
    player reads the badge, so the splash paints without them. */
@@ -50,7 +51,7 @@ const App = Html.component({
     $.set({
       route: $.props.route,
       boot: { _tag: 'Shut' },
-      locale: 'en',
+      locale: loadPrefs().locale,
     }).run(PreloadPages.make()),
 
   update: {
