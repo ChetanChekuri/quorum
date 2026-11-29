@@ -14,7 +14,7 @@ La CPU y la memoria son **Piezas**. La tienda de piezas del Inspector vende una 
 
 Una petición retiene su slot de worker mientras espera cada llamada al backend. Así que una Base de datos lenta también reduce la capacidad de los runtimes que retienen un worker mientras esperan. Es la [ley de Little](/glossary/littles-law).
 
-La máquina del Garaje ejecuta Postgres en el mismo equipo. Cuando la enlazas con una [Base de datos](/components/database), un [Pooler de conexiones](/components/pooler) o una [Caché](/components/cache), Postgres sale de la máquina para siempre. Una máquina Burstable gana créditos de CPU mientras está ociosa y se limita cuando se agotan.
+La máquina del Garaje ejecuta Postgres en el mismo equipo. Cuando la enlazas con una [Base de datos](/components/database), un [Pooler de conexiones](/components/pooler) o una [Caché](/components/cache), Postgres sale de la máquina para siempre. Funciona con la familia General; una máquina Burstable es más barata pero se limita cuando se agotan sus créditos de CPU.
 
 ## Opciones
 

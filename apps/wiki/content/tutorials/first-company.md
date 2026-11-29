@@ -34,7 +34,7 @@ to right. Payments stands alone, and nothing links to it.
 - **Users** is where traffic starts. Its card shows your user count, your Apdex, and the requests
   per second that users send.
 - **App Server** is your only box. It runs PHP under Apache, and the PostgreSQL database runs on
-  the same box. It is a small, cheap Burstable machine.
+  the same box. It is a small General machine.
 - **Analytics** samples the App Server's traffic and turns it into Insight.
 - **Payments** holds the revenue that your users pay.
 

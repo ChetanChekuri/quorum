@@ -18,7 +18,7 @@ Sigue estos pasos en orden. Cada uno apunta a la página que lo explica, así qu
 5. **Lee una tarjeta.** Haz clic en el Servidor de aplicaciones y lee su fila **Load** (carga): ámbar desde el 70% y roja desde el 90%. [Lee la tarjeta de un Nodo](/play/read-a-node-card) explica las demás filas, y [El Inspector](/play/the-inspector) explica el panel que hay detrás.
 6. **Coloca un Componente.** Abre un grupo de construcción, elige una pieza y haz clic en el tablero. [Coloca Componentes](/play/place-components) muestra el dock y lo que cuesta cada pieza.
 7. **Conéctalo.** Arrastra desde el puerto de salida del borde derecho de una tarjeta hasta otra tarjeta. [Conecta Nodos con Enlaces](/play/wire-nodes) muestra el arrastre en movimiento.
-8. **Arregla el primer límite.** La máquina del Garaje se queda sin RAM o sin créditos de CPU, y [Tu primer cuello de botella](/tutorials/first-bottleneck) es el arreglo para ambos.
+8. **Arregla el primer límite.** La máquina del Garaje se queda sin RAM, y [Tu primer cuello de botella](/tutorials/first-bottleneck) es el arreglo.
 9. **Inicia un Estudio.** Pulsa `R` cuando aparezca y selecciona **Iniciar estudio**. [Paneles de Investigación y Equipo](/play/research-and-team) explica los dos paneles.
 10. **Ten el Correo a la vista.** La insignia de la Bandeja de entrada se pone roja cuando un mensaje te necesita. [Correo, Cuadro de mando, Glosario, pager y pestañas de región](/play/mail-dashboard-glossary) es el recorrido por el resto de ellos.
 11. **Enfréntate a un incidente.** Arregla la causa y luego registra el postmortem. [Tu primer incidente](/tutorials/first-incident) te acompaña en uno.

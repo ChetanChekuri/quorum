@@ -1,6 +1,6 @@
 ---
 title: Your first bottleneck
-summary: Find the limit of the Garage box, move the database to its own Node, and get the box off Burstable when its CPU credits run out.
+summary: Find the limit of the Garage box, move the database to its own Node, and choose an instance family for the box.
 section: tutorials
 order: 2
 era: 0
@@ -9,7 +9,7 @@ gdd: /design/10-progression
 ---
 
 In this lesson you find the Node that limits your Design, work out why, and fix it. The Garage gives
-you two limits to clear, memory first and then CPU credits, so start from the Company you made in
+you a memory limit to clear, so start from the Company you made in
 [Your first Company](/tutorials/first-company).
 
 ## Wait for the first limit
@@ -64,29 +64,19 @@ One box for the app and the database is how most products start. Moving the data
 classic first scaling step. Each part can grow on its own.
 :::
 
-## Wait for the second limit
+## Choose an instance family
 
-The App Server is a Burstable machine. It earns CPU credits while it is idle, and it spends them
-when it works hard. When the credits run out, the box runs at a small fraction of its CPU.
-
-1. Keep the game running. Collect your revenue.
-2. Select the App Server from time to time. Watch the **CPU credits** gauge in **Resources**. It
-   falls as your traffic grows.
-3. When the gauge is empty, the Inspector shows **Out of CPU credits: throttled to 20% CPU.**
-
-The **Load** row turns red, and the outline comes back to the App Server.
-
-## Leave Burstable
+The App Server starts on the **General** family. It has steady CPU and never throttles.
 
 1. Select the App Server.
 2. Find the **Instance** section in the Inspector. It shows five families: **Burstable**,
    **General**, **Compute**, **Memory**, and **ARM**. ARM needs research.
-3. Select **General**.
-4. If a Tradeoff card opens, read its preview and select **Confirm**.
+3. Select **Burstable** to see the cheaper option. If a Tradeoff card opens, read its preview.
 
-The box restarts for a short time, so its traffic drops for a moment. Then the **CPU credits**
-gauge is gone, and the **Load** row falls. A General box costs more per second than a Burstable one,
-but it never throttles.
+A Burstable box costs less per second, but it spends CPU credits when it works hard. When the
+credits run out, the **CPU credits** gauge is empty, the Inspector shows **Out of CPU credits:
+throttled to 20% CPU.**, and the box runs at a small fraction of its CPU. Select **General** to
+leave Burstable.
 
 You can also make the box bigger. Select **Larger** in the **Instance** section, or press **U** with
 the Node selected. A larger box has more CPU and RAM, and a higher price. This is

@@ -34,7 +34,7 @@ y llegan a Analítica, de izquierda a derecha. Pagos está solo, y nada se enlaz
 - **Usuarios** es donde empieza el tráfico. Su tarjeta muestra tu número de usuarios, tu Apdex y las
   peticiones por segundo que envían los usuarios.
 - **Servidor de aplicaciones** es tu única máquina. Ejecuta PHP bajo Apache, y la base de datos
-  PostgreSQL corre en la misma máquina. Es una máquina Burstable pequeña y barata.
+  PostgreSQL corre en la misma máquina. Es una máquina General pequeña.
 - **Analítica** muestrea el tráfico del Servidor de aplicaciones y lo convierte en Conocimiento.
 - **Pagos** guarda los ingresos que pagan tus usuarios.
 

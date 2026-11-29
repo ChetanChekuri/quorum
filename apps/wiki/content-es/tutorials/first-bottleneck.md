@@ -1,6 +1,6 @@
 ---
 title: Tu primer cuello de botella
-summary: Encuentra el límite de la máquina del Garaje, mueve la base de datos a su propio Nodo y saca la máquina de Burstable cuando se le acaban los créditos de CPU.
+summary: Encuentra el límite de la máquina del Garaje, mueve la base de datos a su propio Nodo y elige una familia de instancia para la máquina.
 section: tutorials
 order: 2
 era: 0
@@ -9,7 +9,7 @@ gdd: /design/10-progression
 ---
 
 En esta lección encuentras el Nodo que limita tu Diseño, averiguas por qué y lo arreglas. El Garaje te
-da dos límites que superar, primero la memoria y luego los créditos de CPU, así que parte de la Empresa
+da un límite de memoria que superar, así que parte de la Empresa
 que creaste en [Tu primera Empresa](/tutorials/first-company).
 
 ## Espera al primer límite
@@ -68,30 +68,20 @@ Una máquina para la aplicación y la base de datos es como empiezan la mayoría
 base de datos es el primer paso de escalado clásico. Cada pieza puede crecer por su cuenta.
 :::
 
-## Espera al segundo límite
+## Elige una familia de instancia
 
-El Servidor de aplicaciones es una máquina Burstable. Gana créditos de CPU mientras está ocioso, y los
-gasta cuando trabaja duro. Cuando se acaban los créditos, la máquina funciona con una pequeña fracción
-de su CPU.
-
-1. Mantén el juego en marcha. Cobra tus ingresos.
-2. Selecciona el Servidor de aplicaciones de vez en cuando. Vigila el medidor de **Créditos de CPU** en
-   **Recursos**. Baja a medida que crece tu tráfico.
-3. Cuando el medidor está vacío, el Inspector muestra **Sin créditos de CPU: limitado al 20% de CPU.**
-
-La fila **Carga** se pone roja y el contorno vuelve al Servidor de aplicaciones.
-
-## Deja Burstable
+El Servidor de aplicaciones empieza en la familia **General**. Tiene una CPU estable y nunca se limita.
 
 1. Selecciona el Servidor de aplicaciones.
 2. Busca la sección **Instancia** en el Inspector. Muestra cinco familias: **Burstable**, **General**,
    **Cómputo**, **Memoria** y **ARM**. ARM necesita investigación.
-3. Selecciona **General**.
-4. Si se abre una tarjeta de Tradeoff, lee su vista previa y selecciona **Confirmar**.
+3. Selecciona **Burstable** para ver la opción más barata. Si se abre una tarjeta de Tradeoff, lee su
+   vista previa.
 
-La máquina se reinicia un rato, así que su tráfico cae un momento. Después, el medidor de **Créditos de
-CPU** desaparece y la fila **Carga** baja. Una máquina General cuesta más por segundo que una Burstable,
-pero nunca se limita.
+Una máquina Burstable cuesta menos por segundo, pero gasta créditos de CPU cuando trabaja duro. Cuando
+se acaban, el medidor de **Créditos de CPU** queda vacío, el Inspector muestra **Sin créditos de CPU:
+limitado al 20% de CPU.** y la máquina funciona con una pequeña fracción de su CPU. Selecciona
+**General** para dejar Burstable.
 
 También puedes hacer la máquina más grande. Selecciona **Más grande** en la sección **Instancia**, o
 pulsa **U** con el Nodo seleccionado. Una máquina más grande tiene más CPU y RAM, y un precio más alto.

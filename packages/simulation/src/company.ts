@@ -1,6 +1,5 @@
 import { RUNNING } from './life.ts'
 import {
-  CREDIT_CAP,
   ERAS,
   FIRST_INCIDENT_AFTER_SECONDS,
   LINK_TIMEOUT,
@@ -242,11 +241,7 @@ export const newGame = (seed = 20_261_031): Game =>
     ...company(seed),
     nodes: [
       node('users', 'users', 120, 280),
-      node('server', 'server', 440, 280, {
-        family: 'burstable',
-        localDb: true,
-        credits: CREDIT_CAP,
-      }),
+      node('server', 'server', 440, 280, { localDb: true }),
       node('analytics', 'analytics', 760, 520),
       node('payments', 'payments', 440, 608),
     ],
