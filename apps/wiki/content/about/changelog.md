@@ -9,6 +9,24 @@ toc: top
 
 Quorum has no versions. It changes all the time, and this page lists the latest days, newest first, so you can see what moved since you last played. A page on this wiki can lag behind the game by a few days. Older days are in the [full changelog](/about/changelog/all).
 
+## Saturday, 28 November 2026
+
+### Changed
+
+- Preview a Service rewrite from a language roster on its card ([b5542c2](https://github.com/elianiva/quorum/commit/b5542c2c785eeb556bffa4a0905ed1f37324ba3e))
+- Describe setting up Services in the wiki ([81c361c](https://github.com/elianiva/quorum/commit/81c361c30a65895fd11095fff4a9365fbdf2dbcc))
+- Let the player set up a Service and deploy it to App Servers ([5d6c09b](https://github.com/elianiva/quorum/commit/5d6c09b43a0437b511c5f2e95371e9a4babc125c))
+- Keep the Study meter clear of the item name ([778b9ab](https://github.com/elianiva/quorum/commit/778b9ab8e73f7eafaab48fbb6a9cdcb64bb2e3fe))
+- Describe the Research view by track in the player wiki ([67e52e6](https://github.com/elianiva/quorum/commit/67e52e6b9eca15bdd142b1801c0e6dabeb5d461e))
+- Keep Research item names whole in a narrow window ([88026bb](https://github.com/elianiva/quorum/commit/88026bb5054d20747c5102973a4559eca4addd70))
+- Describe the Research view by track in the design ([12dc7e2](https://github.com/elianiva/quorum/commit/12dc7e24827a9c760a30d3aeb03f45e368d8f6a0))
+- Show a grab cursor on the Research tree and drag the track row ([3df0613](https://github.com/elianiva/quorum/commit/3df0613a53c0041a7050039541d7a634695478db))
+- Show Research as one track at a time with a track list ([6bf3660](https://github.com/elianiva/quorum/commit/6bf3660bcc21081389f22cc861c92b3135a9c28c))
+- Show a migration card for every migrating Service ([505074e](https://github.com/elianiva/quorum/commit/505074ed2feea9b687fd116a1532a8dd50fea083))
+- Describe per-Service Stacks and carve-outs in the wiki ([c02a4e4](https://github.com/elianiva/quorum/commit/c02a4e448f9173a74756a8ba4b3740efcb6b5058))
+- Let each Service carve out kinds onto its own Stack ([dee2be9](https://github.com/elianiva/quorum/commit/dee2be9c10d97c9e7e9c4661857c5665366ed61f))
+- Give each Service its own Stack in the design ([bc75e3a](https://github.com/elianiva/quorum/commit/bc75e3af1148f66ff1d07aa5f3dabfd58554623d))
+
 ## Wednesday, 25 November 2026
 
 ### Changed
@@ -101,15 +119,3 @@ Quorum has no versions. It changes all the time, and this page lists the latest 
 - Show what the Autoscaler is doing and what it does next ([1c4b845](https://github.com/elianiva/quorum/commit/1c4b84588a4e39b433c0f31adec4bf20e380d3b2))
 - Show which Link runs past its timeout on the Dashboard ([430a166](https://github.com/elianiva/quorum/commit/430a166238b2154a80468330eda4de8639ef18b7))
 - Replace the running build when a deploy lands ([fe8640f](https://github.com/elianiva/quorum/commit/fe8640fbd90cd0f747e1dc108788af94b1ec9397))
-
-## Thursday, 19 November 2026
-
-### Changed
-
-- Show the Cache's memory and load, and name a low hit ratio's cause ([19b4517](https://github.com/elianiva/quorum/commit/19b4517b993f599ab81e4ce35aa0b230b6b5cc88))
-- Open the Component's wiki page from the Inspector ([d72d04a](https://github.com/elianiva/quorum/commit/d72d04abbf968b0d05a08cab60bd2082b8487559))
-- Return cancelled work in progress to the queue ([59840c8](https://github.com/elianiva/quorum/commit/59840c8e55dec512c70d3d47d00d8312cc78fdf9))
-- Put the whole menu on one spine and move Settings into the list ([0c4d771](https://github.com/elianiva/quorum/commit/0c4d77155de0266e908818c2c735ec7a5deab1d7))
-- Turn the menu into a tree on a panning canvas ([786aff3](https://github.com/elianiva/quorum/commit/786aff32728b558ae4eacd74428175725447b1aa))
-- Add the changelog entry for 2026-11-18 (#62) ([768de40](https://github.com/elianiva/quorum/commit/768de40903e103fdfa0ed6b4bd512a49da062663))
-- Add the changelog entry for 2026-11-17 (#61) ([a60af49](https://github.com/elianiva/quorum/commit/a60af49b388488991628ff20f0dd6d154942d538))
