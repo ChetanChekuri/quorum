@@ -214,7 +214,9 @@ class RoomObjectBase extends DurableObject<RoomEnv> implements RoomStub {
     if (held !== '' && held !== seat.id) this.everyone({ _tag: 'CursorGone', seat: held }, ws)
     for (const other of this.ctx.getWebSockets()) {
       if (other === ws) continue
-      if (this.seatOf(other) === seat.id) other.close(4000, 'Seat moved')
+      if (this.seatOf(other) !== seat.id) continue
+      other.serializeAttachment(NO_SEAT)
+      other.close(4000, 'Seat moved')
     }
     ws.serializeAttachment({ seat: seat.id, sampleAt: 0 } satisfies Attachment)
     await this.save()
@@ -334,7 +336,7 @@ class RoomObjectBase extends DurableObject<RoomEnv> implements RoomStub {
   }
 
   private async speed(ws: WebSocket, value: number): Promise<void> {
-    if (this.state === null || this.seatOf(ws) !== this.state.ownerSeat) return
+    if (!this.isOwner(ws)) return
     if (!(ROOM_SPEEDS as ReadonlyArray<number>).includes(value)) return
     this.advanceNow()
     const current = this.state
@@ -345,7 +347,7 @@ class RoomObjectBase extends DurableObject<RoomEnv> implements RoomStub {
   }
 
   private async kick(ws: WebSocket, seat: string): Promise<void> {
-    if (this.state === null || this.seatOf(ws) !== this.state.ownerSeat) return
+    if (this.state === null || !this.isOwner(ws)) return
     this.state = kick(this.state, seat, Date.now())
     this.everyone({ _tag: 'CursorGone', seat })
     for (const other of this.ctx.getWebSockets()) {
@@ -376,7 +378,7 @@ class RoomObjectBase extends DurableObject<RoomEnv> implements RoomStub {
   private async takeOffline(ws: WebSocket): Promise<void> {
     const current = this.state
     if (current === null) return
-    if (this.seatOf(ws) !== current.ownerSeat) return
+    if (!this.isOwner(ws)) return
     const final = finalOf(current)
     this.send(ws, {
       _tag: 'Final',
@@ -415,6 +417,8 @@ class RoomObjectBase extends DurableObject<RoomEnv> implements RoomStub {
     const seat = this.seatOf(ws)
     if (seat === '') return this.rest()
     ws.serializeAttachment(NO_SEAT)
+    if (this.ctx.getWebSockets().some((other) => other !== ws && this.seatOf(other) === seat))
+      return
     this.state = leave(this.state, seat, Date.now())
     this.everyone({ _tag: 'CursorGone', seat }, ws)
     this.seats()
@@ -426,6 +430,11 @@ class RoomObjectBase extends DurableObject<RoomEnv> implements RoomStub {
     }
     await this.save()
     await this.schedule()
+  }
+
+  private isOwner(ws: WebSocket): boolean {
+    const owner = this.state?.ownerSeat ?? ''
+    return owner !== '' && this.seatOf(ws) === owner
   }
 
   private nobody(): boolean {
