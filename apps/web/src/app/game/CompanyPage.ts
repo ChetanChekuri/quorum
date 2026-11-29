@@ -3,6 +3,7 @@ import { Html } from '@effect/ui/html'
 import { css, cx } from '@quorum/styled-system/css'
 import { Duration, Schema, Stream } from 'effect'
 import { Message } from '../../game/message.ts'
+import { speak } from '../../i18n/messages.ts'
 import {
   Model,
   boardChallenge,
@@ -206,6 +207,9 @@ export const CompanyPage = Html.component({
   ],
 
   view: (h, model) => {
+    /* Every game view reads its copy through `copy(h)`, so the builder speaks the
+       player's language before any of them runs. */
+    speak(model.prefs.locale, h)
     const ledger = ledgerOf(model)
     const sandbox = boardSandbox(model.board)
     const challenge = boardChallenge(model.board)

@@ -23,6 +23,7 @@ import {
   Tone,
   TradeoffOption,
 } from './model.ts'
+import { PrefsMessage } from './prefs.ts'
 import { parsePrefs } from './prefs-schema.ts'
 import { refreshed, SaveIndex } from './saves.ts'
 import {
@@ -345,6 +346,13 @@ export const WriteSandboxStore = Command.make(
       writeStored(SANDBOX_KEY, JSON.stringify(store))
       return Message.Synced()
     }),
+)
+
+export const LoadLocale = Command.make('LoadLocale', { args: { locale: Locale } }, ({ locale }) =>
+  Effect.promise(async () => {
+    await loadLocale(locale)
+    return Message.PrefsChanged({ message: PrefsMessage.LocaleChosen({ locale }) })
+  }),
 )
 
 /* The saved locale's copy loads before the prefs arrive: the board keys its

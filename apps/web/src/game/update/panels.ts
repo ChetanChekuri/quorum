@@ -1,4 +1,5 @@
-import { ApplySettings, FocusDashboard, WritePrefs } from '../commands.ts'
+import { ApplySettings, FocusDashboard, LoadLocale, WritePrefs } from '../commands.ts'
+import { localeLoaded } from '../../i18n/messages.ts'
 import { EMPTY_RESEARCH, ResearchMessage } from '../research.ts'
 import { Message } from '../message.ts'
 import { Model, clockAway, easyMode, offCompany, roomLive } from '../model.ts'
@@ -356,7 +357,13 @@ export const panelsHandlers = (
       }),
     }),
 
-  PrefsChanged: ({ message }) => foldPrefs(model, message),
+  /* A language whose copy has not loaded yet loads first, then comes back as
+     the same message: the board keys its drawings by locale, so a locale that
+     arrived before its copy would keep English labels. */
+  PrefsChanged: ({ message }) =>
+    message._tag === 'LocaleChosen' && !localeLoaded(message.locale)
+      ? { model, commands: [LoadLocale.make({ locale: message.locale })] }
+      : foldPrefs(model, message),
 
   SurveyChanged: ({ message }) => foldSurvey(model, message),
 
