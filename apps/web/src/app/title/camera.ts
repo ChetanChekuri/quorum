@@ -221,10 +221,11 @@ export const TreeCamera = Mount.make('TreeCamera', {}, (element: HTMLElement) =>
             const fresh = key !== openKey
             openKey = key
             if (!fresh) return aim(clampY(cameraY), 'glide')
-            /* Every column hangs from the top, so a new one is always in view
-               at the same height: the camera only moves sideways and the wire
-               takes up the difference in height. */
-            aim(0, 'open')
+            /* Every column hangs from the top, so a new one rests at the same
+               height, its head one margin below the stage's top edge: the
+               camera only moves sideways and the wire takes up the difference
+               in height. */
+            aim(r.top, 'open')
           }
           const follow = (target: Element) => {
             const open = world.querySelector(ACTIVE)

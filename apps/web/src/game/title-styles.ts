@@ -325,6 +325,7 @@ export const WIRES = cx(
     },
     '& .qm-wire .qm-spine': {
       fill: 'none',
+      strokeDasharray: 'none',
       stroke: 'var(--foreground)',
       strokeWidth: '1.5',
       strokeLinecap: 'round',
@@ -505,8 +506,10 @@ export const SECTION = cx(
     flexDirection: 'column',
     gap: '6px',
     '& > .qm-eyebrow': { paddingLeft: '26px' },
+    /* The title's node sits over the rails that climb into it. */
     '&:not(:has(.qm-grid .qm-logo)) > .qm-eyebrow': {
       position: 'relative',
+      zIndex: '1',
       color: 'var(--foreground)',
     },
     '&:not(:has(.qm-grid .qm-logo)) > .qm-eyebrow::before': {
