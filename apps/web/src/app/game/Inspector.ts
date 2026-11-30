@@ -2024,9 +2024,12 @@ export const inspector = (h: H<Message>, model: Model, ledger: Ledger): View.Con
           overflow: 'hidden',
           _compact: {
             inset: 'auto 0 0 0',
-            height: '52dvh',
+            height: '72dvh',
             maxHeight: 'none',
             width: 'auto',
+            /* One scroll region for the whole sheet; the footer stays pinned inside it. */
+            overflowY: 'auto',
+            overscrollBehavior: 'contain',
             borderBottomRadius: '0',
             paddingBottom: 'env(safe-area-inset-bottom)',
           },
@@ -2143,6 +2146,7 @@ export const inspector = (h: H<Message>, model: Model, ledger: Ledger): View.Con
               minHeight: '0',
               flex: '1 1 0%',
               flexDirection: 'column',
+              _compact: { flex: 'none', overflow: 'visible' },
               '& > :not(:last-child)': {
                 borderBottomWidth: '1px',
                 borderBottomStyle: 'solid',
@@ -2216,6 +2220,7 @@ export const inspector = (h: H<Message>, model: Model, ledger: Ledger): View.Con
             borderColor: 'hairline',
             backgroundColor: 'nested',
             padding: '3',
+            _compact: { position: 'sticky', bottom: '0', zIndex: '5', marginTop: 'auto' },
           }),
         )
         .children(

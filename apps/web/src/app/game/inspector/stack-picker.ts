@@ -285,6 +285,8 @@ const pickerView = <Item extends string>(config: PickerConfig<Item>, h: H<Messag
               .class(
                 css({
                   maxHeight: '40',
+                  /* On a phone the sheet scrolls; a second scroller inside it would trap touches. */
+                  _compact: { maxHeight: 'none', overflowY: 'visible' },
                   '& > :not(:last-child)': {
                     borderBottomWidth: '1px',
                     borderBottomStyle: 'solid',

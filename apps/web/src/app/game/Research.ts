@@ -2233,7 +2233,12 @@ const queuePanel = (model: Model, focus: ResearchId | null, h: H<Message>): Chil
         borderTopWidth: '1px',
         borderTopStyle: 'solid',
         borderColor: 'hairline',
-        _compact: { borderTopWidth: '0', borderBottomWidth: '1px', borderBottomStyle: 'solid' },
+        _compact: {
+          maxHeight: 'none',
+          borderTopWidth: '0',
+          borderBottomWidth: '1px',
+          borderBottomStyle: 'solid',
+        },
       }),
     )
     .on(
@@ -2390,6 +2395,7 @@ const queuePanel = (model: Model, focus: ResearchId | null, h: H<Message>): Chil
               paddingInline: '2',
               paddingBottom: '2',
               scrollbarWidth: 'thin',
+              _compact: { flex: 'none', overflow: 'visible' },
             }),
             overQueue &&
               css({
@@ -2846,7 +2852,10 @@ const detail = (model: Model, entry: ResearchDef, h: H<Message>): Content => {
               insetInline: '0',
               top: 'auto',
               bottom: '0',
-              maxHeight: '66%',
+              maxHeight: '85%',
+              /* One scroll region for the sheet; its controls stay pinned at the bottom. */
+              overflowY: 'auto',
+              overscrollBehavior: 'contain',
               width: 'auto',
               borderTopLeftRadius: '2xl',
               borderTopRightRadius: '2xl',
@@ -3061,6 +3070,7 @@ const detail = (model: Model, entry: ResearchDef, h: H<Message>): Content => {
                 flex: '1 1 0%',
                 overflow: 'auto',
                 scrollbarWidth: 'thin',
+                _compact: { flex: 'none', overflow: 'visible' },
               }),
               'enter-pop',
             ),
@@ -3162,6 +3172,7 @@ const detail = (model: Model, entry: ResearchDef, h: H<Message>): Content => {
               borderTopStyle: 'solid',
               borderColor: 'hairline',
               padding: '3',
+              _compact: { position: 'sticky', bottom: '0', zIndex: '5', backgroundColor: 'card' },
             }),
           )
           .children(
