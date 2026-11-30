@@ -9,6 +9,31 @@ toc: top
 
 Quorum has no versions. It changes all the time, and this page lists the latest days, newest first, so you can see what moved since you last played. A page on this wiki can lag behind the game by a few days. Older days are in the [full changelog](/about/changelog/all).
 
+## Sunday, 29 November 2026
+
+### Changed
+
+- Synthesize the one-shot sounds from physical models of rack hardware ([ad8cac1](https://github.com/elianiva/quorum/commit/ad8cac1cb0c4ca4b4daa32b0ae76650382f0122c))
+- Play music from the board, with a Music volume setting ([2aab15f](https://github.com/elianiva/quorum/commit/2aab15f4a8ba32171c10f3a251149d81b9e9cc6f))
+- Remix the one-shot sounds in one key and at measured loudness ([45f980a](https://github.com/elianiva/quorum/commit/45f980a05d10e39f40c48fee89a30f4be208b4f3))
+- Play the clock-in sound again when the game boots ([d6e07e2](https://github.com/elianiva/quorum/commit/d6e07e2c5a4f75c91b715b1472f3c1c2d468c851))
+- Start in the saved language (#73) ([ddbd01f](https://github.com/elianiva/quorum/commit/ddbd01ff8d9e8d0909a9f79e4b4bcecda87c448d))
+- Add the changelog entry for 2026-11-27 (#72) ([085fd9e](https://github.com/elianiva/quorum/commit/085fd9e759dda33f0c8b46f828077c9b9b5f93f2))
+- Add the changelog entry for 2026-11-26 (#71) ([87e9ee9](https://github.com/elianiva/quorum/commit/87e9ee921699149ab8ba2d4e1b1736e64df7ffdc))
+- Add the changelog entry for 2026-11-28 (#76) ([10c30b2](https://github.com/elianiva/quorum/commit/10c30b2ecf69c94cda40ee299ef27dffcc571726))
+- Rework the Research sidebars and open Research in the free Sandbox ([857e33f](https://github.com/elianiva/quorum/commit/857e33f0e502bade03c999ab9b08801260b881ee))
+- Pause the clock in the menu, drag Up next cards to reorder, and say when to take each Research item ([f729cc3](https://github.com/elianiva/quorum/commit/f729cc3bbf8bab777c7f1a61c03af409c9e33ab2))
+- Run the new models and update the verify-simulation coverage ([32b0c0b](https://github.com/elianiva/quorum/commit/32b0c0bace0f1b031dbc3069260420aab7bdced4))
+- Fix agent sync and Company phase bugs the models found ([f32832f](https://github.com/elianiva/quorum/commit/f32832f54b01394defb3b3d110f60f9f99c7e959))
+- Fix the Mirror, migration and data move bugs the models found ([69ed23c](https://github.com/elianiva/quorum/commit/69ed23c449a5578393f6db3d02523d79984e2a24))
+- Keep a reconnecting player's seat and gate Room owner actions ([439717c](https://github.com/elianiva/quorum/commit/439717c5e441b107785f28f1c439e59e7a38c7d0))
+- Stop the game while the clock is paused ([a76055b](https://github.com/elianiva/quorum/commit/a76055bdfae5b8e732cc7442b2441fb163c7f9a3))
+- Check the TLA+ models with everystate instead of TLC ([4de431c](https://github.com/elianiva/quorum/commit/4de431cb103fd5c9fde5a6ac6a69e53e2c5b2c9f))
+- Translate the board's card row names and fixed row values ([8644bc2](https://github.com/elianiva/quorum/commit/8644bc2d6c9a4505451493928005f2910330c7b3))
+- Switch the game to a language picked in its settings ([b953f46](https://github.com/elianiva/quorum/commit/b953f461c0d12d3c14c1aa653298fbafbde0f63b))
+- Load the saved founder, sandbox store and companies on every game route ([2e620ec](https://github.com/elianiva/quorum/commit/2e620ecc06be9605e76dde2c210d80823f005845))
+- Apply the saved language after a reload ([37ec32e](https://github.com/elianiva/quorum/commit/37ec32e7bf8042d76d19e8652ec43071bdb3ad4e))
+
 ## Saturday, 28 November 2026
 
 ### Changed
@@ -122,21 +147,3 @@ Quorum has no versions. It changes all the time, and this page lists the latest 
 - Add the changelog entry for 2026-11-21 (#66) ([252a851](https://github.com/elianiva/quorum/commit/252a8515bcfd3738ab0973d5431832784706e49e))
 - Add the changelog entry for 2026-11-20 (#65) ([cb1273f](https://github.com/elianiva/quorum/commit/cb1273f5ea69a761a834a4e993ce1f2a613ad05c))
 - Add the changelog entry for 2026-11-19 (#64) ([3643879](https://github.com/elianiva/quorum/commit/364387940d7fbef23ba8d4d5281b89b1baf0539c))
-
-## Sunday, 22 November 2026
-
-### Changed
-
-- Describe the two shop modes in the docs ([16b71a7](https://github.com/elianiva/quorum/commit/16b71a7ea3c2baa7f6f4741c1c57225cc5dafab5))
-- Offer both catalogs after Custom instances ([b242162](https://github.com/elianiva/quorum/commit/b24216220f120d29b65aef20d32cf8da08be868c))
-- Add the instance catalog to the shop ([15a1420](https://github.com/elianiva/quorum/commit/15a142051158cf925a5fadf6903f1b96a47e0ff4))
-- Gate the Parts behind Custom instances ([51fbc7a](https://github.com/elianiva/quorum/commit/51fbc7a194a886cb5324e01045c47a9e8592e777))
-- Adjust the Parts for the rebased balance ([febe16c](https://github.com/elianiva/quorum/commit/febe16c2508e3a43a7efdef367e98847b8e0931b))
-- Update the wiki and design record for the balance, cache engine, ARM and GPU changes ([646e45b](https://github.com/elianiva/quorum/commit/646e45b9e559d5f1f6742c4217eea45781b75a40))
-- Give Redis and Memcached real tradeoffs and make ARM cost Dev Hours to port ([37d2a2b](https://github.com/elianiva/quorum/commit/37d2a2b04fc8fb0a0fa95977376a6eb42ceb5f4e))
-- Record the Redis, Memcached and ARM porting tradeoffs in the reality check ([32bbda6](https://github.com/elianiva/quorum/commit/32bbda6deafef49e444ba0511162d6572daec238))
-- Move Cache engines, ARM and GPU precision toward real figures ([0abb716](https://github.com/elianiva/quorum/commit/0abb716905e9ce5e8651b72d831562ce8dbb6ab6))
-- Document the balance numbers that are tuned on purpose, and the real figures behind them ([22eb7bf](https://github.com/elianiva/quorum/commit/22eb7bfda7150063d7561598719be714c496e363))
-- Replace the pool size stepper with a log slider that shows how many workers RAM fits ([a5599d6](https://github.com/elianiva/quorum/commit/a5599d64603e65a5373af04c77492f617d5a3e98))
-- Make each prefetched Worker task hold RAM ([86cf66a](https://github.com/elianiva/quorum/commit/86cf66af0bee46972b086045d58b4558e806151d))
-- Make INT4 and INT8 serving cost answer quality and lengthen the batch delay ([5a35895](https://github.com/elianiva/quorum/commit/5a35895a515a7dd82f37c6f63eda7eb8ec8b66dd))
