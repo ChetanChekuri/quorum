@@ -5645,7 +5645,7 @@ const kindDot = (fill: string, h: H<Message>): Content =>
     ),
   )
 
-/* A key at the end of a cartridge: a face standing on a darker base, like a keycap. Pressing
+/* A key at the end of a row: a face standing on a darker base, like a keycap. Pressing
    slides the face down onto the base in 80 ms and lets it spring back in 110 ms. */
 const KEY_DEPTH = '3px'
 const KEY = css({
@@ -5663,12 +5663,11 @@ const KEY = css({
   fontWeight: 'medium',
   cursor: 'pointer',
   userSelect: 'none',
-  transform: `translateY(-${KEY_DEPTH})`,
   transitionProperty: 'transform, box-shadow, filter',
   transitionDuration: '110ms',
   transitionTimingFunction: 'out',
   _hover: { filter: 'brightness(1.06)' },
-  _active: { transform: 'translateY(0)', transitionDuration: '80ms' },
+  _active: { transform: `translateY(${KEY_DEPTH})`, transitionDuration: '80ms' },
   _focusVisible: {
     outlineWidth: '2px',
     outlineStyle: 'solid',
@@ -5692,12 +5691,12 @@ const KEY_OFF = css({
   _active: { boxShadow: 'inset 0 1px 2px oklch(0 0 0 / 0.12), 0 0 0 1px {colors.hairline}' },
 })
 const KEY_HELD = css({
-  transform: 'translateY(0)',
   cursor: 'default',
   backgroundImage: 'none',
   backgroundColor: 'well',
   boxShadow: '{shadows.well}',
   color: 'mutedForeground',
+  _active: { transform: 'none' },
   _hover: { filter: 'none' },
 })
 
