@@ -13,8 +13,7 @@ export const levers: Messages['levers'] = {
   raise: (name) => `${name}がこの研究の費用を支えます。増やせばインサイトが早く貯まります。`,
   faster: (name, share) =>
     `${name}はトラフィックの ${share} を占めるので、インサイトが早く貯まります。`,
-  reaches: (share, percent) =>
-    `トラフィックの ${share} に到達し、ユーザー成長が ${percent}% 低下します。`,
+  reaches: (share, percent) => `次のステップ：トラフィックの ${share}、ユーザー成長 −${percent}%。`,
   cost: (percent) => `ユーザー成長が ${percent}% 低下します。`,
   buildStep: (step, dh) => `ステップ ${step} を構築 · ${dh} DH`,
   setStep: (step) => `ステップ ${step} を設定`,
@@ -22,7 +21,9 @@ export const levers: Messages['levers'] = {
   remove: (dh) => `削除 · ${dh} DH 返還`,
   takeOff: 'ステップを外す',
   set: 'レバーを設定',
-  item: (kind) => `${kind}レバー`,
+  item: (kind, step) => `${kind}を増やす · ステップ ${step}`,
+  what: (kind, feature) =>
+    `${feature}で${kind}を前面に出します。トラフィックの多くが${kind}になり、新規ユーザーの増加は少し遅くなります。`,
   queued: (kind) => `${kind}レバーのステップをキューに追加`,
   removed: (kind) => `${kind}レバーのステップを削除`,
   pinned: 'チャレンジはミックスを固定します。',

@@ -389,7 +389,10 @@ const workItemName = (t: Messages, item: WorkItem): string => {
   if (item.kind === 'spike')
     return t.team.spikeOf(t.catalog.research[item.ref as ResearchId]?.name ?? item.ref)
   if (item.kind === 'lever')
-    return t.levers.item(t.catalog.pools[item.ref as RequestKind]?.label ?? item.ref)
+    return t.levers.item(
+      t.catalog.pools[item.ref as RequestKind]?.label ?? item.ref,
+      item.step ?? 1,
+    )
   if (item.kind === 'split') return t.team.splitAService
   if (item.kind === 'move' && item.ref === 'setup') return t.team.setUpService(item.target ?? '')
   if (item.kind === 'move')

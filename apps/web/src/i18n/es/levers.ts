@@ -14,7 +14,7 @@ export const levers: Messages['levers'] = {
   faster: (name, share) =>
     `${name} ocupa el ${share} del tráfico, así que su Insight gana más rápido.`,
   reaches: (share, percent) =>
-    `Llega al ${share} del tráfico, con un ${percent}% menos de crecimiento.`,
+    `Siguiente paso: ${share} del tráfico, crecimiento de usuarios −${percent}%.`,
   cost: (percent) => `Cuesta un ${percent}% de crecimiento de usuarios.`,
   buildStep: (step, dh) => `Construir paso ${step} · ${dh} DH`,
   setStep: (step) => `Ajustar paso ${step}`,
@@ -22,7 +22,9 @@ export const levers: Messages['levers'] = {
   remove: (dh) => `Quitar · ${dh} DH devueltos`,
   takeOff: 'Quitar el paso',
   set: 'Ajustar la palanca',
-  item: (kind) => `Palanca de ${kind}`,
+  item: (kind, step) => `Más ${kind} · paso ${step}`,
+  what: (kind, feature) =>
+    `${feature} pone ${kind} en primer plano. Más tráfico pasa a ser ${kind} y los usuarios nuevos llegan un poco más despacio.`,
   queued: (kind) => `Paso de la palanca de ${kind} en cola`,
   removed: (kind) => `Paso de la palanca de ${kind} quitado`,
   pinned: 'Un desafío fija su mix.',

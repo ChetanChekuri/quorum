@@ -13,7 +13,7 @@ export const levers: Messages['levers'] = {
   raise: (name) => `${name} paie cette étude. Avec plus de trafic, l'Insight gagne plus vite.`,
   faster: (name, share) => `${name} prend ${share} du trafic, donc son Insight gagne plus vite.`,
   reaches: (share, percent) =>
-    `Atteint ${share} du trafic, avec ${percent}% de croissance en moins.`,
+    `Étape suivante : ${share} du trafic, croissance des utilisateurs −${percent}%.`,
   cost: (percent) => `Coûte ${percent}% de croissance des utilisateurs.`,
   buildStep: (step, dh) => `Construire l'étape ${step} · ${dh} DH`,
   setStep: (step) => `Régler l'étape ${step}`,
@@ -21,7 +21,9 @@ export const levers: Messages['levers'] = {
   remove: (dh) => `Retirer · ${dh} DH rendus`,
   takeOff: "Retirer l'étape",
   set: 'Régler le levier',
-  item: (kind) => `Levier ${kind}`,
+  item: (kind, step) => `Plus de ${kind} · étape ${step}`,
+  what: (kind, feature) =>
+    `${feature} met ${kind} en avant. Plus de trafic devient ${kind}, et les nouveaux utilisateurs arrivent un peu moins vite.`,
   queued: (kind) => `Étape du levier ${kind} en file`,
   removed: (kind) => `Étape du levier ${kind} retirée`,
   pinned: 'Un défi fixe son mix.',

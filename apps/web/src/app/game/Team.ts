@@ -47,6 +47,9 @@ import {
   LANGUAGES,
   LAYOFF_MORALE,
   LEVER_KINDS,
+  LEVER_OWNER,
+  leverDh,
+  leverGrowthTotal,
   POLICY_IDS,
   RESEARCH,
   RUNTIMES,
@@ -67,7 +70,7 @@ import {
   PATCH_GRACE,
   POLICY_LEVEL,
 } from '@quorum/simulation/catalog'
-import { MAX_NAME_CHARS } from '@quorum/simulation/work'
+import { MAX_NAME_CHARS, leverRefusal } from '@quorum/simulation/work'
 import { perkLevel } from '@quorum/simulation/founding'
 import { frameworkReady, has, ramOf, runtimeReady, sreStaffed } from '@quorum/simulation/lookups'
 import { openRegions } from '@quorum/simulation/regions'
@@ -124,7 +127,7 @@ import {
   teamHasEngineers,
   teamReady,
 } from '@quorum/simulation/research-team'
-import { speedFactorOf } from '../../game/research.ts'
+import { ResearchMessage, speedFactorOf } from '../../game/research.ts'
 import {
   adoptionShareOf,
   awaitingFeatures,
@@ -787,7 +790,10 @@ const workItemName = (t: Messages, item: WorkItem): string => {
   if (item.kind === 'spike')
     return t.team.spikeOf(t.catalog.research[item.ref as ResearchId]?.name ?? item.ref)
   if (item.kind === 'lever')
-    return t.levers.item(t.catalog.pools[item.ref as RequestKind]?.label ?? item.ref)
+    return t.levers.item(
+      t.catalog.pools[item.ref as RequestKind]?.label ?? item.ref,
+      item.step ?? 1,
+    )
   if (item.kind === 'split') return t.team.splitAService
   if (item.kind === 'move' && item.ref === 'setup') return t.team.setUpService(item.target ?? '')
   if (item.kind === 'move')
@@ -5938,6 +5944,47 @@ const featureShelf = (model: Model, plan: Plan, h: H<Message>): ReadonlyArray<Ch
     return 'board'
   }
   const locked = left.filter((id) => !open.includes(id))
+  /* A Product lever sits with the Feature that brought its kind, once that Feature is live. */
+  const levers = game.fixedMix
+    ? []
+    : LEVER_KINDS.filter(
+        (kind) =>
+          isFeatureLive(game, LEVER_OWNER[kind]) &&
+          (plan.items.has(kind) || leverRefusal(game, kind) === null),
+      )
+  const leverRow = (kind: LeverKind) => {
+    const queued = plan.items.get(kind)
+    const next = queued?.step ?? (game.levers[kind] ?? 0) + 1
+    const name = t.catalog.pools[kind].label
+    const share = mixOf({ ...game, levers: { ...game.levers, [kind]: next } })[kind] ?? 0
+    return shelfRow(
+      `lever-${kind}`,
+      kindOf(t).lever.fill,
+      codeOf('lever', kind),
+      t.levers.item(name, next),
+      [
+        h.span
+          .class(NOTE)
+          .children(t.levers.what(name, t.catalog.features[LEVER_OWNER[kind]].name)),
+        h.span
+          .class(NOTE)
+          .children(
+            t.levers.reaches(sharePercent(share), Math.round((1 - leverGrowthTotal(next)) * 100)),
+          ),
+      ],
+      costCell(t, plan, kind, leverDh(next), h),
+      shelfAction(
+        t,
+        plan,
+        kind,
+        t.team.build,
+        Message.ResearchChanged({ message: ResearchMessage.LeverBuilt({ kind }) }),
+        h,
+      ),
+      h,
+      queued ? 'queued' : 'plain',
+    )
+  }
   const reasonOf = (id: FeatureId, wait: Wait): Child => {
     const def = FEATURES[id]
     if (wait === 'era') return h.span.class(FIGURE).children(dh(t, cost(id)))
@@ -5964,7 +6011,7 @@ const featureShelf = (model: Model, plan: Plan, h: H<Message>): ReadonlyArray<Ch
     ['era', t.team.inEra(t.catalog.eras[game.stage + 1]?.name ?? '')],
   ]
   return [
-    open.length === 0
+    open.length + levers.length === 0
       ? undefined
       : h.div
           .key('shelf')
@@ -6005,6 +6052,7 @@ const featureShelf = (model: Model, plan: Plan, h: H<Message>): ReadonlyArray<Ch
                 plan.items.has(id) ? 'queued' : 'plain',
               )
             }),
+            ...levers.map(leverRow),
           ),
     ...groups.flatMap(([wait, title]) => {
       const ids = locked.filter((id) => waitOf(id) === wait)

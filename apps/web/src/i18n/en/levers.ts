@@ -12,7 +12,7 @@ export const levers = {
   faster: (name: string, share: string) =>
     `${name} now takes ${share} of traffic, so its Insight earns faster.`,
   reaches: (share: string, percent: number) =>
-    `Reaches ${share} of traffic, ${percent}% off user growth.`,
+    `Next step: ${share} of traffic, user growth −${percent}%.`,
   cost: (percent: number) => `Costs ${percent}% of user growth.`,
   buildStep: (step: number, dh: string) => `Build step ${step} · ${dh} DH`,
   setStep: (step: number) => `Set step ${step}`,
@@ -20,7 +20,9 @@ export const levers = {
   remove: (dh: string) => `Remove · ${dh} DH back`,
   takeOff: 'Take the step off',
   set: 'Set the lever',
-  item: (kind: string) => `${kind} lever`,
+  item: (kind: string, step: number) => `Grow ${kind} · step ${step}`,
+  what: (kind: string, feature: string) =>
+    `${feature} puts ${kind} up front. More traffic becomes ${kind}, and new users come a little slower.`,
   queued: (kind: string) => `${kind} lever step queued`,
   removed: (kind: string) => `${kind} lever step removed`,
   pinned: 'A Challenge pins its mix.',
