@@ -1151,7 +1151,7 @@ export const PHASE = css({
     content: '""',
     position: 'absolute',
     right: '0',
-    bottom: '-2px',
+    bottom: '-6px',
     left: '11px',
     height: '1px',
     background: 'var(--edge-solid)',
@@ -1247,7 +1247,9 @@ export const PHASE_BODY = cx(
     flexDirection: 'column',
     gap: '18px',
     margin: '14px 0 0 32px',
-    '&:has(> .qm-grid)': { marginTop: '-2px' },
+    '&:has(> .qm-grid)': { marginTop: '5px' },
+    /* The trunk leaves the rail below the node's ring, not through its number. */
+    '& > .qm-grid > .qm-tile:first-child': { '--up': '0px' },
     '&& > .qm-grid:not(:has(.qm-logo)) > .qm-tile::before': {
       left: '-47.5px',
       width: 'calc(56px + (var(--n, 1) - 1) * (100% + var(--col-gap)))',
