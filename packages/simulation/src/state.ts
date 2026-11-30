@@ -614,6 +614,61 @@ export const Box = Schema.Struct({
 })
 export type Box = typeof Box.Type
 
+export const StoryHour = Schema.Struct({
+  at: Schema.Finite,
+  stage: Schema.Finite,
+  revenue: Schema.Finite,
+  apdex: Schema.Finite,
+  users: Schema.Finite,
+})
+export type StoryHour = typeof StoryHour.Type
+
+export const StoryIncident = Schema.Struct({
+  kind: IncidentId,
+  stage: Schema.Finite,
+  endedAt: Schema.Finite,
+  duration: Schema.Finite,
+  lostUsers: Schema.Finite,
+  lostRevenue: Schema.Finite,
+})
+export type StoryIncident = typeof StoryIncident.Type
+
+export const Story = Schema.Struct({
+  eras: Schema.Array(
+    Schema.Struct({
+      stage: Schema.Finite,
+      from: Schema.Finite,
+      incidents: Schema.Finite,
+      heat: Schema.Record(Schema.String, Schema.Finite),
+    }),
+  ),
+  seen: Schema.Finite,
+  hour: Schema.Struct({
+    at: Schema.Finite,
+    stage: Schema.Finite,
+    seconds: Schema.Finite,
+    revenue: Schema.Finite,
+    apdex: Schema.Finite,
+    demand: Schema.Finite,
+    users: Schema.Finite,
+  }),
+  best: Schema.NullOr(StoryHour),
+  worst: Schema.NullOr(StoryHour),
+  incident: Schema.NullOr(StoryIncident),
+  outOfCashAt: Schema.NullOr(Schema.Finite),
+})
+export type Story = typeof Story.Type
+
+export const NO_STORY: Story = {
+  eras: [],
+  seen: 0,
+  hour: { at: 0, stage: 0, seconds: 0, revenue: 0, apdex: 0, demand: 0, users: 0 },
+  best: null,
+  worst: null,
+  incident: null,
+  outOfCashAt: null,
+}
+
 export const Game = Schema.Struct({
   nodes: Schema.Array(GameNode),
   boxes: Schema.Array(Box).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
@@ -718,6 +773,7 @@ export const Game = Schema.Struct({
     Schema.withDecodingDefaultKey(Effect.succeed({})),
   ),
   fixedMix: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
+  story: Story.pipe(Schema.withDecodingDefaultKey(Effect.succeed(NO_STORY))),
 })
 export type Game = typeof Game.Type
 

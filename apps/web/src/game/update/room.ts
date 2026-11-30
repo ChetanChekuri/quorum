@@ -23,6 +23,7 @@ import { refusalIn } from '../../i18n/refusal.ts'
 import { ROOM_MAX_SAMPLES, ServerMessage } from '@quorum/simulation/room'
 import type { ClientMessage, Vote } from '@quorum/simulation/room'
 import { RoomVote } from '@quorum/simulation/vote-machine'
+import { ranOutOfCash } from '@quorum/simulation/story'
 import type { Sample } from '@quorum/simulation/state'
 import type { RoomEnd } from '../room-machine.ts'
 import {
@@ -67,8 +68,16 @@ const emptyRoom = (model: Model, phase: Room['phase']): Room => ({
   seq: 1,
 })
 
-const panelAfter = (panel: Model['panel'], game: Model['board']['game']): Model['panel'] =>
-  panel === 'offer' && game.round._tag !== 'Offered' ? afterRound(game) : panel
+const panelAfter = (
+  panel: Model['panel'],
+  before: Model['board']['game'],
+  game: Model['board']['game'],
+): Model['panel'] =>
+  ranOutOfCash(before, game)
+    ? 'story'
+    : panel === 'offer' && game.round._tag !== 'Offered'
+      ? afterRound(game)
+      : panel
 
 const painted = (
   model: Model,
@@ -88,7 +97,7 @@ const painted = (
   )
   return {
     ...model,
-    panel: panelAfter(model.panel, frame.game),
+    panel: panelAfter(model.panel, model.board.game, frame.game),
     board: {
       ...model.board,
       game: { ...frame.game, history: [...samples] },

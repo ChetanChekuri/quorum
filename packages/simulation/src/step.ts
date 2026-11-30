@@ -101,6 +101,7 @@ import { ackAtOf, signalAtOf, updateIncident } from './incident-machine.ts'
 import { advanceDrill } from './ipo.ts'
 import { advanceQuarter, QUARTER_SECONDS } from './quarters.ts'
 import { advanceRunway } from './runway.ts'
+import { advanceStory } from './story.ts'
 import { accrue, advanceStudies } from './studies.ts'
 import { perRegion, regional, regionApdexOf, regionUsers, withRegionUsers } from './regions.ts'
 import type { Alarms, FalseAlarms, Game, GameLink, GameNode, PerRegion, Sample } from './state.ts'
@@ -713,6 +714,8 @@ export const step = (game: Game, seconds: number, tuning: Tuning = LIVE_TUNING):
   next = applyPolicies(next, ledger)
 
   next = advanceRunway(next, ledger)
+
+  next = advanceStory(game, next, ledger, sample)
 
   if (sameItems(game.nodes, next.nodes)) next = { ...next, nodes: game.nodes }
 

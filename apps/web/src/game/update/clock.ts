@@ -85,6 +85,7 @@ import { solveFlow } from '@quorum/simulation/solve'
 import { ignored, step } from '@quorum/simulation/step'
 import { studyStall } from '@quorum/simulation/studies'
 import { currentStudy } from '@quorum/simulation/study-machine'
+import { ranOutOfCash } from '@quorum/simulation/story'
 import { tidy } from '@quorum/ui/board/tidy'
 import { type EventMail } from '../copy/index.ts'
 import { type Ledger } from '@quorum/simulation/ledger'
@@ -583,6 +584,7 @@ const tick = (model: Model, elapsedMs: number): UpdateResult => {
       next = raised
       commands.push(clear)
     }
+    if (ranOutOfCash(model.board.game, next.board.game)) next = { ...next, panel: 'story' }
   }
 
   next = {

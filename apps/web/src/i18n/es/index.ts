@@ -60,6 +60,7 @@ import { team } from './team.ts'
 import { title } from './title.ts'
 import { pwa } from './pwa.ts'
 import { survey } from './survey.ts'
+import { story } from './story.ts'
 import { shop } from './shop.ts'
 import { tradeoff } from './tradeoff.ts'
 import { catalog } from '@quorum/ui/i18n/catalog/es'
@@ -121,6 +122,7 @@ export const es = {
   team,
   title,
   survey,
+  story,
   tradeoff,
   catalog,
   units,

@@ -25,6 +25,7 @@ import { isSending, isSent, isSkipped } from '@/game/survey-machine.ts'
 import { EYEBROW, FIGURE, FIGURE_STYLE, FLOAT, NESTED, SCROLL, WELL } from '@quorum/ui/game/bits'
 import { buttonClass, type ButtonSize, type ButtonVariant } from '../ui/button-styles.ts'
 import { icon } from '../ui/icon.ts'
+import { storySection } from './Story.ts'
 
 /* The view content and children these helpers pass around. */
 type Content = View.Content<Message>
@@ -991,6 +992,7 @@ export const exitScreen = (h: H<Message>, model: Model): Child => {
                       h.span.class(FIGURE).children(legacyMultiplier(row.founding).toFixed(2)),
                     ),
                 ),
+              row.story === null ? undefined : storySection(h, row.story),
               slots > 0
                 ? h.div
                     .class(

@@ -43,6 +43,7 @@ import { dashboardPanel } from './Dashboard.ts'
 import {
   devPanel,
   endPanel,
+  storyPanel,
   eraPanel,
   helpPanel,
   menuPanel,
@@ -291,6 +292,7 @@ export const CompanyPage = Html.component({
       model.panel === 'offer' ? offerPanel(h, model) : null,
       model.panel === 'era' ? eraPanel(h, model) : null,
       model.panel === 'end' ? endPanel(h, model) : null,
+      model.panel === 'story' ? storyPanel(h, model) : null,
       model.panel === 'dev' ? devPanel(h, model) : null,
       model.panel === 'passed' ? passedPanel(h, model) : null,
       model.panel === 'challenge' ? challengePanel(h, model) : null,

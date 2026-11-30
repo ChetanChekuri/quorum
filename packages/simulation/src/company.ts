@@ -15,6 +15,7 @@ import {
   NO_FALSE_ALARMS,
   NO_INSIGHT,
   NO_RESHARD,
+  NO_STORY,
   monolith,
   FULL_PARTS,
   type Game,
@@ -232,6 +233,7 @@ export const company = (seed: number): Omit<Game, 'nodes' | 'links'> => ({
   peak: 0,
   levers: {},
   fixedMix: false,
+  story: NO_STORY,
   iac: { _tag: 'NotChosen' },
   mirrors: [],
 })

@@ -57,6 +57,7 @@ import { pools } from './pools.ts'
 import { research } from './research.ts'
 import { sandbox } from './sandbox.ts'
 import { survey } from './survey.ts'
+import { story } from './story.ts'
 import { shop } from './shop.ts'
 import { team } from './team.ts'
 import { title } from './title.ts'
@@ -121,6 +122,7 @@ export const fr: Messages = {
   sandbox,
   shop,
   survey,
+  story,
   team,
   title,
   tradeoff,

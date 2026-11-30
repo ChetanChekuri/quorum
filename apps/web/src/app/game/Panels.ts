@@ -63,6 +63,8 @@ import { PrefsMessage } from '@/game/prefs.ts'
 import { settingsSections, type Setting } from '@/game/settings.ts'
 import type { Vote } from '@quorum/simulation/room'
 import { openVoteOf } from '@quorum/simulation/vote-machine'
+import { storyOf } from '@quorum/simulation/story'
+import { storySection } from './Story.ts'
 import { EYEBROW, FIGURE, FIGURE_STYLE, FLOAT, NESTED, SCROLL, WELL } from '@quorum/ui/game/bits'
 import { buttonClass, type ButtonSize, type ButtonVariant } from '../ui/button-styles.ts'
 import { icon } from '../ui/icon.ts'
@@ -2679,6 +2681,34 @@ export const endPanel = (h: H<Message>, model: Model): Content => {
         ),
     ],
     css({ maxWidth: '760px' }),
+  )
+}
+
+export const storyPanel = (h: H<Message>, model: Model): Content => {
+  const t = copy(h)
+  return shell(
+    h,
+    t,
+    t.story.outOfCash,
+    [],
+    [
+      h.div
+        .class(
+          cx(
+            SCROLL,
+            css({
+              display: 'flex',
+              flexDirection: 'column',
+              paddingInline: '5',
+              paddingTop: '1',
+              paddingBottom: '5',
+            }),
+          ),
+        )
+        .children(storySection(h, storyOf(model.board.game))),
+      footer([primaryButton(t.panels.keepPlaying, Message.PanelClosed(), h)], h),
+    ],
+    css({ maxWidth: '620px' }),
   )
 }
 

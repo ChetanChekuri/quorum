@@ -67,6 +67,7 @@ export const Panel = Schema.Literals([
   'offer',
   'era',
   'end',
+  'story',
   'dev',
   'passed',
   'challenge',

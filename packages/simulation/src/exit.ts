@@ -13,6 +13,7 @@ import { legacyMultiplier } from './founding.ts'
 import type { Ledger } from './ledger.ts'
 import { ComponentId, Founding, QuarterState, type Game } from './state.ts'
 import { valuationOf } from './valuation.ts'
+import { CompanyStory, storyOf } from './story.ts'
 
 export const legacyOf = (payout: number, multiplier = 1): number =>
   Math.floor(Math.sqrt(Math.max(0, payout) / 1_000_000) * multiplier)
@@ -34,6 +35,7 @@ export const HistoryRow = Schema.Struct({
   legacy: Schema.Finite,
   stack: Schema.Array(Schema.Tuple([Schema.String, Schema.Finite])),
   snapshot: Snapshot,
+  story: Schema.NullOr(CompanyStory).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
 })
 export type HistoryRow = typeof HistoryRow.Type
 
@@ -110,6 +112,7 @@ const resultOf = (game: Game, offer: ExitOffer, name: string): ExitResult => ({
     legacy: offer.legacy,
     stack: stackOf(game),
     snapshot: snapshotOf(game),
+    story: storyOf(game),
   },
 })
 
