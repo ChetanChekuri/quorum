@@ -302,9 +302,11 @@ const pickerView = <Item extends string>(config: PickerConfig<Item>, h: H<Messag
     )
 }
 
-/** True when the App Server's code comes from its Service: only its runtime is a choice here. */
+/** True when the node's code comes from its Service: only its runtime is a choice here. */
 export const codeFromService = (game: Game, node: GameNode): boolean =>
-  !game.sandbox && node.type === 'server' && serviceOfNode(game, node) !== null
+  !game.sandbox &&
+  (node.type === 'server' || node.type === 'worker') &&
+  serviceOfNode(game, node) !== null
 
 export const runtimePickerView = (
   model: Model,

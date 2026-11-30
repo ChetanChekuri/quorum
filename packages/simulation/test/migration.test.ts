@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import * as Actions from '../src/actions.ts'
 import type { RuntimeId } from '../src/catalog.ts'
 import { preseedGame } from '../src/company.ts'
-import { migrationCost, stepsOf } from '../src/migration.ts'
+import { migrationCost } from '../src/migration.ts'
 import { setLbVariant } from '../src/components/lb.rule.ts'
 import { solveFlow } from '../src/solve.ts'
 import { step } from '../src/step.ts'
@@ -62,21 +62,6 @@ const finish = (game: Game): ReadonlySet<string> => {
   return result.seen
 }
 
-const withWorker = (): Readonly<{ game: Game; worker: string; server: string }> => {
-  const base = fromIdle()
-  let game: Game = {
-    ...base,
-    researched: [...base.researched, 'queues', 'background-jobs', 'lang-go'],
-    services: base.services.map((service) => ({ ...service, codebase: 100 })),
-  }
-  const queue = ok(Actions.place(game, 'queue', 400, 100))
-  const queueId = queue.nodes.at(-1)!.id
-  const placed = ok(Actions.place(queue, 'worker', 600, 100))
-  const worker = placed.nodes.at(-1)!.id
-  game = ok(Actions.connect(placed, queueId, worker))
-  return { game, worker, server: 'server' }
-}
-
 describe('a Stack migration', () => {
   test('runs from Idle through its four steps and back to Idle, and cancelling one does the same', () => {
     const game = fromIdle()
@@ -91,22 +76,6 @@ describe('a Stack migration', () => {
       expect.arrayContaining(['Building', 'Ready', 'Finishing']),
     )
   })
-
-  test('a Worker gets a faster two-step migration that leaves App Servers alone', () => {
-    const { game, worker, server } = withWorker()
-    const before = game.nodes.find((node) => node.id === worker)?.runtime
-    const started = ok(Work.changeStack(game, worker, { runtime: 'go' }))
-    const migration = serviceOf(started).migration
-    expect(started.nodes.find((node) => node.id === worker)?.runtime).toBe(before)
-    expect(Migration.guards.Building(migration)).toBe(true)
-    expect(stepsOf(migration)).toHaveLength(2)
-    if (Migration.guards.Idle(migration)) throw new Error('No migration.')
-    expect(migration.total).toBeLessThan(migrationCost(game, { runtime: 'go', framework: 'none' }))
-
-    const done = drain(started).game
-    expect(done.nodes.find((node) => node.id === worker)?.runtime).toBe('go')
-    expect(done.nodes.find((node) => node.id === server)?.runtime).toBe(before)
-  })
 })
 
 describe('Services with their own Stack', () => {
@@ -120,6 +89,9 @@ describe('Services with their own Stack', () => {
         'lang-go',
         'lang-node',
         'l4-lb',
+        'queues',
+        'background-jobs',
+        'fasthttp',
       ],
     }
     game = ok(Actions.place(game, 'lb', 0, 0))
@@ -212,6 +184,51 @@ describe('Services with their own Stack', () => {
     expect(Migration.guards.Idle(serviceOf(switched).migration)).toBe(true)
     expect(switched.backlog).toEqual(game.backlog)
     expect(switched.devHours).toBe(game.devHours)
+  })
+
+  test("a Worker takes its Service's language and framework and picks only a runtime variant", () => {
+    const { game } = carved()
+    const reads = serviceOfKind(game, 'read')
+    const placed = ok(Actions.place(game, 'worker', 600, 100))
+    const worker = placed.nodes.at(-1)!.id
+    const assigned = ok(Work.assignService(placed, worker, reads.id))
+    expect(assigned.nodes.find((node) => node.id === worker)?.runtime).toBe('go')
+    expect(Migration.guards.Idle(serviceOf(assigned).migration)).toBe(true)
+
+    // Another runtime in the same language applies at once, with no migration.
+    const variant = ok(Work.changeStack(assigned, worker, { runtime: 'fasthttp' }))
+    expect(variant.nodes.find((node) => node.id === worker)?.runtime).toBe('fasthttp')
+    expect(Migration.guards.Idle(reads.migration)).toBe(true)
+    expect(variant.backlog).toEqual(assigned.backlog)
+
+    // Another language or framework is the Service's to change, not the Worker's.
+    expect(Result.isFailure(Work.changeStack(assigned, worker, { runtime: 'node' }))).toBe(true)
+    expect(Result.isFailure(Work.changeStack(assigned, worker, { framework: 'laravel' }))).toBe(
+      true,
+    )
+  })
+
+  test("a Service migration moves its Workers and leaves other Services' Workers alone", () => {
+    const { game } = carved()
+    const reads = serviceOfKind(game, 'read')
+    const placed = ok(
+      Actions.place(ok(Actions.place(game, 'worker', 600, 100)), 'worker', 600, 200),
+    )
+    const [mine, theirs] = placed.nodes.filter((node) => node.type === 'worker')
+    const assigned = ok(Work.assignService(placed, mine!.id, reads.id))
+    const empty = {
+      ...assigned,
+      services: assigned.services.map((service) =>
+        service.id === reads.id ? { ...service, codebase: 0 } : service,
+      ),
+    }
+    const moved = ok(
+      Work.changeServiceStack(empty, reads.id, { runtime: 'node', framework: 'none' }),
+    )
+    expect(moved.nodes.find((node) => node.id === mine!.id)?.runtime).toBe('node')
+    expect(moved.nodes.find((node) => node.id === theirs!.id)?.runtime).toBe(
+      empty.nodes.find((node) => node.id === theirs!.id)?.runtime,
+    )
   })
 
   test('a new App Server serves nothing until it runs a Service', () => {

@@ -239,9 +239,10 @@ export const velocityOfStack = (game: Game, stack: Stack): number =>
 export const velocityOfService = (game: Game, service: Service): number =>
   velocityOfStack(game, stackOf(game, service))
 
-export const workerStackOf = (game: Game): Stack | null => {
-  const workers = game.nodes.filter((node) => node.type === 'worker')
-  const first = workers[0]
+export const workerStackOf = (game: Game, service: Service): Stack | null => {
+  const first = game.nodes.find(
+    (node) => node.type === 'worker' && nodeServiceOf(game, node)?.id === service.id,
+  )
   return first ? { runtime: first.runtime, framework: first.framework } : null
 }
 
@@ -664,7 +665,7 @@ export const buggy = (game: Game, node: GameNode): boolean => {
   return (
     !Migration.guards.Idle(migration) &&
     migration.bugs &&
-    node.type === 'server' &&
+    (node.type === 'server' || node.type === 'worker') &&
     node.runtime === migration.runtime &&
     node.framework === migration.framework
   )

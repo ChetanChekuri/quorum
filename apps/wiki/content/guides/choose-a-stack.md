@@ -99,10 +99,9 @@ You do not always need a new language:
 - **GOGC.** On Go, research [Go GC tuning](/research/gogc-tuning) and change **GOGC**.
 - **Node.js cluster.** Research [Node.js cluster mode](/research/node-cluster) to use every core.
 
-Workers run their own Stack. A change on a Worker takes effect on that Worker at once, and after the
-last shift the migration card reads **Migrated** until Fix migration bugs ships, then closes. The
-gauge that was full when you started has room now, and **Velocity** on the Users Node shows how fast
-the new Stack ships.
+Workers run their Service's code. A Worker picks a runtime variant in the Service's language, and
+the change takes effect on that Worker at once. To change a Worker's language or framework, change the
+Service's Stack.
 
 The [Event Loop Stall](/sandboxes/event-loop-stall) and [GC Pauses](/sandboxes/gc-pauses) Sandboxes
 each show one runtime's weakness, and in a Sandbox a Stack change applies at once with no migration.

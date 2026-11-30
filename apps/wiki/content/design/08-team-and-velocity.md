@@ -652,11 +652,8 @@ capability between Services.
 | Move auth in-house from an Auth Provider  | Fixed 120             | The Auth Provider leaves the Design. App Servers hash passwords, and the per-user fee ends.                                                  |
 | Database engine change                    | 0.8                   | Plus a data copy that takes one calendar minute per GB the Databases hold. The Database keeps serving on the old engine until the copy ends. |
 
-A Service's language or framework change moves the App Servers of that Service and costs its
-codebase. A Service with no code changes at once ([Services](#services)). A Worker Stack change is a smaller migration of every Worker: two steps at
-40% of the cost, because no user traffic moves and the Queue can drain the old Workers. A Service
-runs one migration at a time, so a Worker migration waits for an App Server migration and the other
-way round. A language change leaves the engineers who do not know the new language at 70% of their
+A Service's language or framework change moves the App Servers and Workers of that Service and costs its
+codebase. A Service with no code changes at once ([Services](#services)). A language change leaves the engineers who do not know the new language at 70% of their
 output until they learn it ([Learning a Stack](#learning-a-stack)). Moving auth in-house is queued
 from the Auth Provider's card, and a Database engine change from the Database's engine picker. Each
 is one backlog item, and only the engine change adds a copy after the Dev Hours. The first tranche

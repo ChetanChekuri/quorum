@@ -14,7 +14,7 @@ import {
   type FamilyId,
 } from '@quorum/simulation/catalog'
 import { has } from '@quorum/simulation/lookups'
-import { migrationCost, targetOf } from '@quorum/simulation/migration'
+import { migrationCost } from '@quorum/simulation/migration'
 import type { GameNode, Service } from '@quorum/simulation/state'
 import type { Stack } from '@quorum/simulation/team'
 import { deltaText } from './Hud.ts'
@@ -471,18 +471,6 @@ export const tradeoffCard = (h: H<Message>, model: Model): View.Input<Message> =
 
   const stack = stackOf(card.option)
   const now = stackOf(current)
-  // Only a Worker migrates from here; an App Server's code changes on its Service card.
-  const migration =
-    !model.board.game.sandbox &&
-    node.type === 'worker' &&
-    (card.option.kind === 'runtime' || card.option.kind === 'framework')
-      ? targetOf(
-          node,
-          card.option.kind === 'runtime'
-            ? { runtime: card.option.id }
-            : { framework: card.option.id },
-        )
-      : null
   return h.div
     .key('tradeoff')
     .class(
@@ -539,26 +527,6 @@ export const tradeoffCard = (h: H<Message>, model: Model): View.Input<Message> =
         : undefined,
       radar(h, now.axes, stack.axes),
       effect(h, model, card),
-      migration && card._tag !== 'Refused'
-        ? h.p
-            .class(
-              css({
-                fontSize: 'type.12',
-                lineHeight: 'snug',
-                color: 'mutedForeground',
-              }),
-            )
-            .children(
-              t.tradeoff.migrationDHAcrossAllWorkers(
-                migrationCost(
-                  model.board.game,
-                  migration,
-                  { runtime: node.runtime, framework: node.framework },
-                  'worker',
-                ),
-              ),
-            )
-        : undefined,
       stack && stack.glossary.length > 0
         ? h.div
             .class(
@@ -624,7 +592,7 @@ export const tradeoffCard = (h: H<Message>, model: Model): View.Input<Message> =
                       height: '4',
                     }),
                   ),
-                  migration ? t.tradeoff.startMigration : t.tradeoff.confirm,
+                  t.tradeoff.confirm,
                 ],
               ),
               button(

@@ -116,7 +116,6 @@ import {
   isReady,
   shiftMigration,
   startMigration,
-  startWorkerMigration,
   stepOf,
   targetOf,
   trancheBuilt,
@@ -524,7 +523,7 @@ const refused = (refusal: Refusal | null, apply: () => Game): Action =>
   refusal ? no(refusal) : ok(apply())
 
 const stackForFeature = (game: Game, id: FeatureId, service: Service) =>
-  (BACKGROUND_FEATURES.includes(id) ? workerStackOf(game) : null) ?? stackOf(game, service)
+  (BACKGROUND_FEATURES.includes(id) ? workerStackOf(game, service) : null) ?? stackOf(game, service)
 
 export const featureServiceOf = (game: Game, id: FeatureId, chosen?: string): Service => {
   const carrier = serviceOfFeature(game, id)
@@ -581,7 +580,7 @@ export const itemVelocityOf = (game: Game, item: WorkItem): number => {
   const service = serviceOfItem(game, item)
   const worker =
     item.kind === 'feature' && BACKGROUND_FEATURES.includes(item.ref as FeatureId)
-      ? workerStackOf(game)
+      ? workerStackOf(game, service)
       : null
   return worker ? velocityOfStack(game, worker) : velocityOfService(game, service)
 }
@@ -959,8 +958,8 @@ export const assignService = (game: Game, nodeId: string, serviceId: string | nu
   if ((nodeServiceOf(game, node)?.id ?? null) === serviceId) return ok(game)
   if (service && settingUp(game, service.id))
     return notAllowed(`${service.name} is still being set up.`)
-  const stack = node.type === 'server' && service ? stackOf(game, service) : null
-  // The App Server keeps its runtime when it already runs the Service's language.
+  const stack = service ? stackOf(game, service) : null
+  // The App Server or Worker keeps its runtime when it already runs the Service's language.
   const runtime =
     stack && RUNTIMES[node.runtime].language !== RUNTIMES[stack.runtime].language
       ? stack.runtime
@@ -1567,22 +1566,36 @@ export const changeStack = (
       ? setRuntime(game, nodeId, choice.runtime)
       : setFramework(game, nodeId, choice.framework ?? node.framework)
   const target = targetOf(node, choice)
-  const owner = node.type === 'worker' ? serviceOf(game) : nodeServiceOf(game, node)
+  const owner = nodeServiceOf(game, node)
   if (!owner)
     return Result.flatMap(setRuntime(game, nodeId, target.runtime), (next) =>
       setFramework(next, nodeId, target.framework),
     )
   const migration = owner.migration
+  const code = stackOf(game, owner)
+  if (node.type === 'worker') {
+    // A Worker runs its Service's code: only its runtime variant is a choice.
+    if (
+      RUNTIMES[target.runtime].language !== RUNTIMES[code.runtime].language ||
+      (choice.framework !== undefined && choice.framework !== code.framework)
+    )
+      return notAllowed(
+        `A Worker runs ${owner.name}'s language and framework. Change them on the Service.`,
+      )
+    if (!migrationIdle(migration))
+      return notAllowed(`${owner.name} is migrating; its Workers follow.`)
+    return Result.flatMap(setRuntime(game, nodeId, target.runtime), (next) =>
+      setFramework(next, nodeId, code.framework),
+    )
+  }
   if (
     !migrationIdle(migration) &&
     ((target.runtime === migration.runtime && target.framework === migration.framework) ||
       (target.runtime === node.runtime && target.framework === node.framework))
   )
     return ok(game)
-  const code = stackOf(game, owner)
   // Another runtime for the same code is a deployment change: this App Server restarts on it.
   if (
-    node.type === 'server' &&
     migrationIdle(migration) &&
     RUNTIMES[target.runtime].language === RUNTIMES[code.runtime].language &&
     target.framework === code.framework
@@ -1592,9 +1605,7 @@ export const changeStack = (
         stack: { runtime: target.runtime, framework: code.framework },
       }),
     )
-  return node.type === 'worker'
-    ? startWorkerMigration(game, nodeId, target)
-    : startMigration(game, target, owner)
+  return startMigration(game, target, owner)
 }
 
 /** Rewrites a Service in another language or framework. Its App Servers move in steps. */

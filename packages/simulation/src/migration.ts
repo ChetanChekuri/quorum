@@ -153,7 +153,12 @@ const serversOf = (game: Game, service: Service) =>
 const workersOf = (game: Game) => game.nodes.filter((node) => node.type === 'worker')
 
 const nodesOf = (game: Game, scope: 'design' | 'worker', service: Service = serviceOf(game)) =>
-  scope === 'worker' ? workersOf(game) : serversOf(game, service)
+  scope === 'worker'
+    ? workersOf(game)
+    : [
+        ...serversOf(game, service),
+        ...workersOf(game).filter((node) => nodeServiceOf(game, node)?.id === service.id),
+      ]
 
 export const migratingService = (game: Game): Service =>
   game.services.find((service) => !Migration.guards.Idle(service.migration)) ?? serviceOf(game)
@@ -183,7 +188,7 @@ const convert = (
 }
 
 const convertAll = (game: Game, stack: StackTarget, service: Service): Game =>
-  convert(game, stack, serversOf(game, service).length, 'design', service)
+  convert(game, stack, nodesOf(game, 'design', service).length, 'design', service)
 
 const stackRefusal = (game: Game, to: StackTarget): Action => {
   const runtime = RUNTIMES[to.runtime]
@@ -252,43 +257,6 @@ export const startMigration = (
     bugs: false,
     scope: 'design',
   })
-  return Result.succeed(
-    enqueue(
-      withServiceId(game, service.id, { migration }),
-      'migration',
-      'step-1',
-      trancheOf(migration, 1),
-      false,
-      { service: service.id },
-    ),
-  )
-}
-
-export const startWorkerMigration = (game: Game, nodeId: string, to: StackTarget): Action => {
-  const running =
-    refusalFor(serviceOf(game).migration) ??
-    game.services.map((service) => refusalFor(service.migration)).find(Boolean) ??
-    null
-  if (running) return running
-  const node = game.nodes.find((entry) => entry.id === nodeId && entry.type === 'worker')
-  if (!node) return Result.fail(Refusal.NotAllowed({ reason: 'That is not a Worker.' }))
-  if (node.runtime === to.runtime && node.framework === to.framework) return Result.succeed(game)
-  if (workersOf(game).length === 0)
-    return Result.fail(Refusal.NotAllowed({ reason: 'There is no Worker.' }))
-  const from = { runtime: node.runtime, framework: node.framework }
-  const checked = swap(game, node.id, to)
-  if (Result.isFailure(checked)) return checked
-  const migration = Migration.cases.Building.make({
-    runtime: to.runtime,
-    framework: to.framework,
-    fromRuntime: from.runtime,
-    fromFramework: from.framework,
-    total: migrationCost(game, to, from, 'worker'),
-    step: 0,
-    bugs: false,
-    scope: 'worker',
-  })
-  const service = serviceOf(game)
   return Result.succeed(
     enqueue(
       withServiceId(game, service.id, { migration }),

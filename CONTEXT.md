@@ -76,7 +76,7 @@ The Nodes and Links on all Boards of a Company.
 _Avoid_: topology, blueprint, layout, architecture
 
 **Stack**:
-The language, runtime variant, and framework of a running Node. A Service sets the language and framework of its code, and each App Server that runs it picks a runtime in that language. A Worker sets its own.
+The language, runtime variant, and framework of a running Node. A Service sets the language and framework of its code, and each App Server or Worker that runs it picks a runtime in that language.
 _Avoid_: tech, build, loadout
 
 **Instance type**:

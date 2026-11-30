@@ -11,7 +11,7 @@ It pulls tasks from a [Queue](/components/queue) and runs the async part of each
 
 A task holds one concurrency slot for its whole run, including every backend call it waits on. So a slow Database fills the slots while CPU sits idle, and raising Concurrency helps only until the CPU or the downstream service binds. That is [Little's law](/glossary/littles-law) on a worker pool.
 
-Changing a Worker's Stack starts a Worker migration. It runs in two steps at 40% of an App Server migration's cost, and App Servers keep their Stack.
+A Worker runs the code of its Service, so it takes that Service's language and framework and picks only a runtime variant in that language. The variant applies at once. A Service's language or framework change moves its Workers along with its App Servers.
 
 An export runs many read queries in its task, and an upload stores its file, so link the Worker to the data it reads and writes: the [Database](/components/database), a [Cache](/components/cache), a [Read Replica](/components/replica), and [Object Storage](/components/storage). Link it to the [Push Provider](/components/msgp) for notifications.
 
