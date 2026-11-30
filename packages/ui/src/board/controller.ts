@@ -76,6 +76,10 @@ const isWebKit = (): boolean =>
 
 const NO_TARGETS: ReadonlyMap<string, string | null> = new Map()
 
+/* `destroy(true)` also releases Pixi's global pools, and the batch pool still holds batches
+   that other live boards draw with. Releasing it breaks the next frame of every other board. */
+const KEEP_SHARED_POOLS = { removeView: true, releaseGlobalResources: false } as const
+
 const rendererPreference = async (): Promise<Array<RendererPreference>> => {
   if (isWebKit() || !navigator.gpu) return ['webgl']
   const adapter = await navigator.gpu.requestAdapter().catch(() => null)
@@ -307,7 +311,7 @@ export class BoardController {
       document.fonts.load('500 10px "Geist Mono"'),
     ]).catch(() => undefined)
     if (this.destroyed) {
-      this.app.destroy(true, { children: true })
+      this.app.destroy(KEEP_SHARED_POOLS, { children: true })
       return
     }
     this.host.append(this.app.canvas)
@@ -425,7 +429,7 @@ export class BoardController {
     this.stillTimer = null
     this.cursorLayer.destroy()
     this.events.onCursorGone?.()
-    if (this.started) this.app.destroy(true, { children: true })
+    if (this.started) this.app.destroy(KEEP_SHARED_POOLS, { children: true })
   }
 
   onResize(): void {
