@@ -2825,6 +2825,45 @@ describe('Mail actions (GDD 18)', () => {
     }
   })
 
+  test('a patch proposal closes when its ticket leaves the backlog', () => {
+    const item: WorkItem = {
+      id: 9,
+      kind: 'patch',
+      ref: 'CVE-2026-0451',
+      cost: 4,
+      spent: 0,
+      block: { _tag: 'Free' },
+      answered: null,
+      due: 12 * 60 + 180,
+      target: 'server',
+    }
+    const game = { ...preseedGame(), backlog: [item] }
+    const fact: Fact = {
+      key: `event:patch-proposed:item:${item.id}`,
+      sender: 'mate:0',
+      subject: 'App Server: I can patch this',
+      text: 'The advisory is in code I own.',
+      actions: [
+        { id: `patch:${item.id}`, label: 'Patch now' },
+        { id: `queue:${item.id}`, label: 'Queue the patch' },
+        { id: 'team', label: 'Open Team' },
+      ],
+      spam: false,
+    }
+    const started = withMail(fact, game)
+    const mail = started.board.inbox.mail.find((entry) => entry.key === fact.key)
+    expect(mail?.phase._tag).toBe('Active')
+
+    const gone: Model = {
+      ...started,
+      board: { ...started.board, game: { ...game, backlog: [] } },
+    }
+    const ticked = tick(gone)
+    expect(ticked.board.inbox.mail.find((entry) => entry.key === fact.key)?.phase._tag).toBe(
+      'Resolved',
+    )
+  })
+
   test('the fourth button on an advisory is reachable with its own key', () => {
     const game = {
       ...preseedGame(),

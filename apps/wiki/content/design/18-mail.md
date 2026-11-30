@@ -281,7 +281,8 @@ about the ticket, its deadline, and the choice:
 - **Open Team** shows the backlog it sits on.
 
 The Security advisory is a separate Mail from a separate sender. One tells the player what is
-exposed, and the other tells them who fixes it.
+exposed, and the other tells them who fixes it. The proposal thread closes when the ticket leaves the
+backlog, patched or exploited.
 
 ### Rewrite proposals
 

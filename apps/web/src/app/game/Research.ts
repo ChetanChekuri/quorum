@@ -2187,9 +2187,11 @@ const queuePanel = (model: Model, focus: ResearchId | null, h: H<Message>): Chil
           css({
             display: 'flex',
             flexShrink: '0',
+            flexWrap: 'wrap',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: '3',
+            columnGap: '3',
+            rowGap: '1',
             paddingInline: '4',
             paddingTop: '3',
             paddingBottom: '2',
@@ -2225,8 +2227,7 @@ const queuePanel = (model: Model, focus: ResearchId | null, h: H<Message>): Chil
             .class(
               css({
                 display: 'flex',
-                minWidth: '0',
-                flexShrink: '1',
+                flex: '1 1 auto',
                 alignItems: 'center',
                 justifyContent: 'flex-end',
                 gap: '3',

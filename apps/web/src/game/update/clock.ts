@@ -54,7 +54,7 @@ import { advanceReveals } from '../reveal.ts'
 import { advanceSandbox, GUIDED, passedAll } from '@quorum/simulation/sandbox'
 import { alertText, money } from '@quorum/ui/game/format'
 import { churnOf } from '@quorum/simulation/churn'
-import { closed, withMail, resolvedExcept } from '../inbox.ts'
+import { closed, withMail, resolvedExcept, pruneStaleMail } from '../inbox.ts'
 import { formats } from '../../i18n/format.ts'
 import { has, zoned } from '@quorum/simulation/lookups'
 import { line, sampleOf } from '../telemetry.ts'
@@ -581,6 +581,14 @@ const tick = (model: Model, elapsedMs: number): UpdateResult => {
       next = raised
       commands.push(clear)
     }
+  }
+
+  next = {
+    ...next,
+    board: {
+      ...next.board,
+      inbox: pruneStaleMail(next.board.inbox, next.board.game, next.board.game.time),
+    },
   }
 
   const change = advanceChange(next.board, ledger, next.toastSeq + 1)

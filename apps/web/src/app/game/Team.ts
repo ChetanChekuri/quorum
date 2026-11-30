@@ -527,6 +527,14 @@ const attachDrag = (host: HTMLElement, offer: (message: DragMessage) => void): (
   let pointer: number | null = null
   let keyboard = false
   let keyboardTarget: Readonly<{ containerId: string; index: number }> | null = null
+  let last: Readonly<{
+    screenX: number
+    screenY: number
+    clientX: number
+    clientY: number
+  }> | null = null
+  let frame: number | null = null
+  let scroller: HTMLElement | null = null
   const handleOf = (target: EventTarget | null): HTMLElement | null => {
     const element = target instanceof Element ? target : null
     const handle = element?.closest<HTMLElement>('[data-sortable-id]') ?? null
@@ -545,6 +553,50 @@ const attachDrag = (host: HTMLElement, offer: (message: DragMessage) => void): (
     containers()
       .find((entry) => entry.getAttribute('data-droppable-id') === containerId)
       ?.querySelectorAll('[data-sortable-id]').length ?? 0
+  const scrollParentOf = (element: HTMLElement): HTMLElement | null => {
+    let current: HTMLElement | null = element
+    while (current !== null) {
+      const overflow = getComputedStyle(current).overflowY
+      if (/(auto|scroll)/.test(overflow) && current.scrollHeight > current.clientHeight)
+        return current
+      current = current.parentElement
+    }
+    return null
+  }
+  const stopScroll = () => {
+    if (frame !== null) cancelAnimationFrame(frame)
+    frame = null
+    last = null
+    scroller = null
+  }
+  const scrollStep = () => {
+    frame = null
+    if (pointer === null || last === null || scroller === null) return
+    const box = scroller.getBoundingClientRect()
+    if (last.clientX < box.left || last.clientX > box.right) return
+    const edge = 48
+    const top = last.clientY - box.top
+    const bottom = box.bottom - last.clientY
+    const depth = top < edge ? edge - top : bottom < edge ? edge - bottom : 0
+    if (depth <= 0) return
+    const step = Math.ceil(16 * (depth / edge))
+    const before = scroller.scrollTop
+    scroller.scrollTop += top < edge ? -step : step
+    if (scroller.scrollTop === before) return
+    offer({
+      _tag: 'MovedPointer',
+      screenX: last.screenX,
+      screenY: last.screenY,
+      clientX: last.clientX,
+      clientY: last.clientY,
+      maybeDropTarget: dropTargetAt(last.clientX, last.clientY),
+    })
+    frame = requestAnimationFrame(scrollStep)
+  }
+  const startScroll = () => {
+    if (frame === null && pointer !== null && last !== null)
+      frame = requestAnimationFrame(scrollStep)
+  }
   const moveTo = (target: Readonly<{ containerId: string; index: number }>) => {
     keyboardTarget = target
     offer({
@@ -564,6 +616,8 @@ const attachDrag = (host: HTMLElement, offer: (message: DragMessage) => void): (
     const containerId = containerOf(handle)
     if (containerId === '') return
     pointer = event.pointerId
+    last = null
+    scroller = scrollParentOf(host)
     offer({
       _tag: 'PressedDraggable',
       itemId,
@@ -575,6 +629,12 @@ const attachDrag = (host: HTMLElement, offer: (message: DragMessage) => void): (
   }
   const move = (event: PointerEvent) => {
     if (pointer === null || pointer !== event.pointerId) return
+    last = {
+      screenX: event.screenX,
+      screenY: event.screenY,
+      clientX: event.clientX,
+      clientY: event.clientY,
+    }
     offer({
       _tag: 'MovedPointer',
       screenX: event.screenX,
@@ -583,15 +643,18 @@ const attachDrag = (host: HTMLElement, offer: (message: DragMessage) => void): (
       clientY: event.clientY,
       maybeDropTarget: dropTargetAt(event.clientX, event.clientY),
     })
+    startScroll()
   }
   const up = (event: PointerEvent) => {
     if (pointer === null || pointer !== event.pointerId) return
     pointer = null
+    stopScroll()
     offer({ _tag: 'ReleasedPointer' })
   }
   const cancel = (event: PointerEvent) => {
     if (pointer === null || pointer !== event.pointerId) return
     pointer = null
+    stopScroll()
     offer({ _tag: 'CancelledDrag' })
   }
   const key = (event: KeyboardEvent) => {
@@ -654,7 +717,10 @@ const attachDrag = (host: HTMLElement, offer: (message: DragMessage) => void): (
   document.addEventListener('pointerup', up, { signal: events.signal })
   document.addEventListener('pointercancel', cancel, { signal: events.signal })
   document.addEventListener('keydown', key, { signal: events.signal })
-  return () => events.abort()
+  return () => {
+    stopScroll()
+    events.abort()
+  }
 }
 
 const TeamDrag = Mount.makeStream('TeamDrag', {}, (element: HTMLElement) =>

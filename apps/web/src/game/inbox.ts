@@ -405,6 +405,52 @@ export const staleAction = (
   }
 }
 
+/* The kinds whose target can leave the Game. Navigation and answers stay valid. */
+const TARGETED = new Set([
+  'raise',
+  'decline',
+  'approve',
+  'defer',
+  'patch',
+  'queue',
+  'first',
+  'rush',
+  'timeoff',
+  'payrise',
+  'resign',
+  'postmortem',
+  'postmortem-take',
+])
+
+/* A decision Mail whose every target has left the Game has nothing left to answer. */
+const staleMail = (game: Game, mail: Mail): boolean => {
+  if (mail.phase._tag !== 'Active') return false
+  const targeted = mail.actions.filter((action) => TARGETED.has(action.id.split(':')[0] ?? ''))
+  return (
+    targeted.length > 0 &&
+    targeted.every((action) => {
+      const [kind, target] = action.id.split(':')
+      return staleAction(game, kind, target ?? null, mail)
+    })
+  )
+}
+
+export const pruneStaleMail = (inbox: Inbox, game: Game, time: number): Inbox => {
+  let changed = false
+  const mail = inbox.mail.map((entry) => {
+    if (!staleMail(game, entry)) return entry
+    changed = true
+    return { ...entry, phase: { _tag: 'Resolved', at: time } as const }
+  })
+  if (!changed) return inbox
+  const peek = inbox.mail.find((entry) => entry.id === inbox.peek)
+  return {
+    ...inbox,
+    mail,
+    peek: peek !== undefined && staleMail(game, peek) ? null : inbox.peek,
+  }
+}
+
 export const updateInbox = (
   inbox: Inbox,
   message: InboxMessage,
