@@ -227,6 +227,7 @@ export const readSaveFile = (json: string): Result.Result<ReadSave, string> => {
   const file = objectOf(parsed)
   if (file === null) return Result.fail(NOT_COMPANY)
   const version = file['format']
+  if (typeof version !== 'number') return Result.fail(NOT_COMPANY)
   if (version !== SAVE_FORMAT && version !== SECOND_FORMAT && version !== FIRST_FORMAT)
     return Result.fail(
       `That save is version ${String(version)}; this build reads version ${SAVE_FORMAT}.`,

@@ -461,3 +461,12 @@ test('a format 2 Company save opens with an explicit incident state', () => {
     },
   })
 })
+
+test('a file without a format is not a Company file, and one from a newer build says so', () => {
+  expect(readSaveFile(JSON.stringify({ hello: 'world' }))).toMatchObject({
+    failure: 'The save is not a Company file.',
+  })
+  expect(readSaveFile(JSON.stringify({ format: SAVE_FORMAT + 1 }))).toMatchObject({
+    failure: `That save is version ${SAVE_FORMAT + 1}; this build reads version ${SAVE_FORMAT}.`,
+  })
+})
