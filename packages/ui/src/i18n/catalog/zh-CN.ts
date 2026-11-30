@@ -2251,6 +2251,12 @@ export const catalog: Catalog = {
       name: '拆出服务',
       blurb: '创建新服务，每个都有自己的技术栈、部署和爆炸半径，并把能力移入其中。',
     },
+    'rnd-roadmap': {
+      advice: '当 Team 空闲而 Study 进展缓慢，或补丁排在 Feature 后面等待时选择它。',
+      name: '研发路线图',
+      blurb:
+        'Autopilot 的规划不止于 Feature：空闲的产品团队会加速正在进行的 Study，新的安全补丁会排到 backlog 最前面。',
+    },
     'service-mesh': {
       advice: '当许多 Link 需要重试、熔断和指标，又不想写自定义代码时研究它。',
       blurb: '解锁服务网格：每条链路上的重试、熔断与指标。',

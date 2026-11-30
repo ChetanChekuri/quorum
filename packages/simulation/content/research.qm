@@ -1822,3 +1822,11 @@
   :era    seed
   :blurb  "Set up new Services, each with its own Stack, deploys, and blast radius, and move capabilities into them."
   :advice "Take it when one Monolith has outgrown its team and its blast radius.")
+
+(research rnd-roadmap
+  :name   "R&D roadmap"
+  :track  product
+  :cost   250
+  :era    pre-seed
+  :blurb  "The Autopilot plans past Features: an idle Product team boosts the running Study, and a new security patch goes to the top of the backlog."
+  :advice "Take it when Studies crawl while the Team sits idle, or patches wait behind Features.")

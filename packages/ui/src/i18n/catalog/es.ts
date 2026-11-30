@@ -3849,6 +3849,13 @@ export const catalog: Catalog = {
       blurb:
         'Configura Servicios nuevos, cada uno con su propio Stack, despliegues y radio de impacto, y mueve capacidades a ellos.',
     },
+    'rnd-roadmap': {
+      advice:
+        'Tómala cuando los Studies avanzan despacio mientras la Team está libre, o los parches esperan detrás de las Features.',
+      name: 'Hoja de ruta de I+D',
+      blurb:
+        'El Autopilot planifica más allá de las Features: un equipo de producto libre impulsa el Study en curso, y un parche de seguridad nuevo pasa al principio del backlog.',
+    },
     'service-mesh': {
       advice:
         'Tómala cuando muchos enlaces necesitan reintentos, breakers y métricas sin código propio.',

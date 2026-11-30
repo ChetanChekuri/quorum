@@ -280,6 +280,9 @@ about the ticket, its deadline, and the choice:
 - **Queue the patch** leaves it behind the product. The deadline runs either way.
 - **Open Team** shows the backlog it sits on.
 
+With [R&D roadmap](/research/rnd-roadmap) and the autopilot on, the autopilot answers Patch now for
+every ticket the player has not answered. A ticket the player queued stays where they put it.
+
 The Security advisory is a separate Mail from a separate sender. One tells the player what is
 exposed, and the other tells them who fixes it. The proposal thread closes when the ticket leaves the
 backlog, patched or exploited.

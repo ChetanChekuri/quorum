@@ -626,6 +626,12 @@ warehouse discount on hold, the Platform team stops running clusters, and the Se
 its desk. The boost follows the queue while the next Study is on a track the Team can boost. It clears
 when the track changes, the Team gets backlog work, the Team's kind changes, or the queue is empty.
 
+[R&D roadmap](/research/rnd-roadmap) hands the choice to the autopilot. With the autopilot on and
+no Feature or refactor for an idle Product team, it puts the team with the strongest boost on the
+running Study, and it takes the team off while the Study is stalled, so those Dev Hours reach the
+pool instead of a Study that cannot move. Specialist teams stay on their domain unless the player
+moves them, because their boost puts a domain effect on hold.
+
 An hour a Team would have spent on its domain can go into a Study instead. The trade is visible: the
 boost is strongest where the team's kind matches the Study's track, and a team that changes kind
 pays 3 days at half output, without its specialist effect, before it can boost the new track.
