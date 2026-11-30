@@ -76,6 +76,15 @@ export const BAR = css({
 
 export const TOOLS = css({ display: 'flex', alignItems: 'center', gap: '2px' })
 
+/* The install offer: a tool and its dismiss, no louder than the toolbar. */
+export const INSTALL = css({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '0',
+  '& > :last-child': { minWidth: '28px', paddingInline: '4px' },
+  animation: 'qm-fade 200ms var(--ease-out) 400ms both',
+})
+
 export const DOCK_TOOLS = cx(
   TOOLS,
   css({
@@ -183,6 +192,12 @@ export const STAGE = css({
     'calc(-1 * max(16px, env(safe-area-inset-left))) calc(-1 * max(16px, env(safe-area-inset-right)))',
   overflow: 'clip',
   containerType: 'size',
+  /* A column that slides off the left fades out instead of ending mid-word. */
+  '@media (min-width: 901px) and (min-aspect-ratio: 1 / 1)': {
+    '&:has(> .qm-world:not([data-depth="0"]))': {
+      maskImage: 'linear-gradient(to right, transparent, #000 64px)',
+    },
+  },
 })
 
 export const WORLD = cx(
@@ -214,17 +229,30 @@ export const WORLD = cx(
     /* A list that opens a further branch (Settings, Companies) is as narrow as
        the root, so it still shows beside the branch it opened. */
     '&:has(> .qm-page.is-list[data-depth="1"])': { '--w1': 'var(--col)' },
+    /* An open column and the column it grew from are centred as a pair, so
+       the parent reads whole beside it. When the pair is too wide, the open
+       column keeps to the right edge and the parent slides off the left. On
+       the root, the parent is the index, the root's last column. */
     '&[data-depth="1"]': {
-      transform: 'translateX(calc((100cqw - var(--w1)) / 2 - var(--root) - var(--gap)))',
+      transform:
+        'translateX(calc(min((100cqw - var(--w1) + var(--col) + var(--gap)) / 2, 100cqw - var(--pad) - var(--w1)) - var(--root) - var(--gap)))',
     },
     '&[data-depth="2"]': {
       transform:
-        'translateX(calc((100cqw - var(--leaf)) / 2 - var(--root) - 2 * var(--gap) - var(--w1)))',
+        'translateX(calc(min((100cqw - var(--leaf) + var(--w1) + var(--gap)) / 2, 100cqw - var(--pad) - var(--leaf)) - var(--root) - 2 * var(--gap) - var(--w1)))',
     },
     '@media (max-width: 900px), (max-aspect-ratio: 1 / 1)': { '--pad': '16px' },
-    /* Wide screens put the hero beside the menu, so the root is two columns. */
+    /* Wide screens put the hero beside the menu, so the root is two columns,
+       and a leaf gives up width so its parent still fits beside it. */
     '@media (min-width: 901px) and (min-aspect-ratio: 1 / 1)': {
       '--root': 'min(864px, 100cqw - 2 * var(--pad))',
+      '--leaf': 'clamp(480px, 100cqw - 2 * var(--pad) - var(--col) - var(--gap), 680px)',
+    },
+    /* Only the open column and its parent show; the root steps away. */
+    '&[data-depth="2"] > .qm-page[data-depth="0"]': {
+      opacity: '0',
+      visibility: 'hidden',
+      transition: 'opacity 160ms ease, visibility 0s 160ms',
     },
     '@media (prefers-reduced-motion: reduce)': {
       transition: 'none',
@@ -246,6 +274,18 @@ export const PAGE = cx(
     '&.is-list': { width: 'var(--col)' },
     '&.is-main': { left: '0', width: 'var(--root)' },
     '&:not(.is-active) .qm-hero-title': { opacity: '0.4', transition: 'opacity 200ms ease' },
+    /* Beside the hero, the index is the parent an open column needs; the
+       hero steps aside so the pair has the room. */
+    '@media (min-width: 901px) and (min-aspect-ratio: 1 / 1)': {
+      '&.is-main .qm-hero': {
+        transition: 'opacity 200ms ease, visibility 0s',
+      },
+      '&.is-main:not(.is-active) .qm-hero': {
+        opacity: '0',
+        visibility: 'hidden',
+        transition: 'opacity 160ms ease, visibility 0s 160ms',
+      },
+    },
     '&:not(.is-active) .qm-readout > :not(.is-open)': {
       opacity: '0.4',
       transition: 'opacity 200ms ease',
@@ -743,11 +783,15 @@ export const SUB = css({ display: 'flex', flexDirection: 'column', width: '100%'
 export const SUB_HEAD = cx(
   'qm-sub-head',
   css({
+    /* The way back docks on the wire's ring; the page's title sits under
+       it, with its figure on the same line. */
     display: 'grid',
-    gridTemplateColumns: 'auto minmax(0, 1fr) auto',
-    alignItems: 'center',
-    gap: '12px',
+    gridTemplateColumns: 'minmax(0, 1fr) auto',
+    alignItems: 'baseline',
+    columnGap: '12px',
     padding: '8px 0 14px',
+    '& > button': { gridColumn: '1 / -1', justifySelf: 'start' },
+    '& > h1': { paddingLeft: '8px' },
   }),
 )
 

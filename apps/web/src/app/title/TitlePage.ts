@@ -15,7 +15,7 @@ import {
 import { foundCompany } from '@quorum/simulation/founding'
 import { preseedGame } from '@quorum/simulation/company'
 import { solveFlow } from '@quorum/simulation/solve'
-import { ArrowUpRight, BookOpen, Coffee } from 'lucide'
+import { BookOpen, Coffee, Download, MessageSquare, X } from 'lucide'
 import { siGithub } from 'simple-icons'
 import { copyIn } from '../../i18n/messages.ts'
 import { refusalIn } from '../../i18n/refusal.ts'
@@ -23,11 +23,11 @@ import { Locale } from '../../i18n/index.ts'
 import { fileOf, fileFor, newSaveId, withFile, MAX_COMPANY_NAME, nameOr } from '../../game/saves.ts'
 import { Game } from '@quorum/simulation/state'
 import { savesOf } from '../../game/saves-machine.ts'
-import { pwaStep } from '../../game/pwa-machine.ts'
+import { pwaInstallable, pwaInstalled, pwaStep } from '../../game/pwa-machine.ts'
 import { step as confirmDeleteStep } from '../../game/confirm-delete-machine.ts'
 import { volumeIn } from '../../game/prefs-schema.ts'
 import { DISCLAIMER_URL, SOURCE_URL, WIKI_URL } from '../../platform/analytics.ts'
-import { watchPwa } from '../../platform/pwa.ts'
+import { browserFamilyOf, onIos, watchPwa } from '../../platform/pwa.ts'
 import * as S from '../../game/title-styles.ts'
 import { AppRoute } from '../routes.ts'
 import { icon } from '../ui/icon.ts'
@@ -88,7 +88,44 @@ const githubMark = <Msg>(h: H<Msg>): View.Content<Msg> =>
     .attr('aria-hidden', 'true')
     .children(h.path.attr('d', siGithub.path).children())
 
-const toolbar = (h: H<TitleMessage>, t: ReturnType<typeof copyIn>): View.Content<TitleMessage> => {
+/* A quiet offer to install, beside the toolbar rather than in the menu. A
+   browser that cannot prompt gets its own instructions as a notice. */
+const install = (
+  h: H<TitleMessage>,
+  t: ReturnType<typeof copyIn>,
+  model: TitleModel,
+): View.Content<TitleMessage> => {
+  if (pwaInstalled(model.pwa) || model.prefs.pwaPromptSeen) return h.span.children()
+  if (savesOf(model.saves).companies.length === 0) return h.span.children()
+  const help = onIos()
+    ? `${t.pwa.installHelp[browserFamilyOf()]} ${t.pwa.moveNote}`
+    : t.pwa.installHelp[browserFamilyOf()]
+  return h.div.class(S.INSTALL).children(
+    h.button
+      .class(cx(S.TOOL, 'is-wide'))
+      .attr('type', 'button')
+      .attr('title', pwaInstallable(model.pwa) ? t.pwa.installPrompt : help)
+      .on('click', () =>
+        pwaInstallable(model.pwa)
+          ? TitleMessage.PwaInstallChosen()
+          : TitleMessage.Noticed({ message: help }),
+      )
+      .children(icon(h, Download, S.ICON), h.span.children(t.pwa.installQuorum)),
+    h.button
+      .class(S.TOOL)
+      .attr('type', 'button')
+      .attr('aria-label', t.pwa.notNow)
+      .attr('title', t.pwa.notNow)
+      .on('click', () => TitleMessage.PwaPromptDismissed())
+      .children(icon(h, X, S.ICON)),
+  )
+}
+
+const toolbar = (
+  h: H<TitleMessage>,
+  t: ReturnType<typeof copyIn>,
+  model: TitleModel,
+): View.Content<TitleMessage> => {
   const release: string | undefined = import.meta.env.VITE_SENTRY_RELEASE
   const build = release === undefined || release === '' ? 'dev' : release.slice(0, 7)
   const tools: ReadonlyArray<View.Content<TitleMessage>> = [
@@ -108,8 +145,8 @@ const toolbar = (h: H<TitleMessage>, t: ReturnType<typeof copyIn>): View.Content
       .attr('aria-label', t.title.feedback)
       .attr('title', t.title.feedback)
       .children(
+        icon(h, MessageSquare, S.ICON),
         h.span.class(S.TOOL_LABEL).children(t.title.feedback),
-        icon(h, ArrowUpRight, S.ICON),
       ),
     h.a
       .class(S.TOOL)
@@ -129,7 +166,7 @@ const toolbar = (h: H<TitleMessage>, t: ReturnType<typeof copyIn>): View.Content
       .children(githubMark(h)),
   ]
   return h.header.class(S.BAR).children(
-    h.span.children(),
+    install(h, t, model),
     h.nav
       .class(S.TOOLS)
       .attr('aria-label', t.title.taskbar)
@@ -309,6 +346,9 @@ export const MenuDriver = Mount.make('TitleMenuDriver', {}, (element: HTMLElemen
     Effect.gen(function* () {
       yield* Effect.acquireRelease(
         Effect.sync(() => {
+          /* The line the mouse rests on. Hovering takes the highlight from a
+             keyboard-focused line, so the arrows carry on from here. */
+          let hovered: HTMLElement | null = null
           const onKeyDown = (event: KeyboardEvent) => {
             if (event.altKey || event.metaKey || event.ctrlKey || event.defaultPrevented) return
             const target = event.target instanceof HTMLElement ? event.target : null
@@ -323,7 +363,8 @@ export const MenuDriver = Mount.make('TitleMenuDriver', {}, (element: HTMLElemen
             const arrow = vertical || key === 'ArrowLeft' || key === 'ArrowRight'
             const active = target && target !== document.body ? target : null
             const stops = stopsOf(element, active)
-            const at = active ? stops.indexOf(active) : -1
+            const from = active ?? (hovered && stops.includes(hovered) ? hovered : null)
+            const at = from ? stops.indexOf(from) : -1
             const linear = (step: number) => {
               if (stops.length === 0) return
               event.preventDefault()
@@ -381,7 +422,14 @@ export const MenuDriver = Mount.make('TitleMenuDriver', {}, (element: HTMLElemen
 
             if (vertical) return linear(key === 'ArrowUp' ? -1 : 1)
 
-            if ((key === 'Enter' || key === ' ') && active === null) return linear(0)
+            if ((key === 'Enter' || key === ' ') && active === null) {
+              if (!from) return linear(0)
+              event.preventDefault()
+              event.stopPropagation()
+              from.focus({ preventScroll: true })
+              from.click()
+              return
+            }
 
             if (
               (key === 'Enter' || key === ' ') &&
@@ -424,9 +472,20 @@ export const MenuDriver = Mount.make('TitleMenuDriver', {}, (element: HTMLElemen
           const onPointerOver = (event: Event) => {
             if (!(event instanceof PointerEvent) || event.pointerType !== 'mouse') return
             const line = event.target instanceof Element ? event.target.closest(NAV) : null
-            if (!line) return
+            if (!(line instanceof HTMLElement)) return
             const from = event.relatedTarget instanceof Node ? event.relatedTarget : null
             if (from && line.contains(from)) return
+            if (line.closest(ACTIVE)) {
+              hovered = line
+              const focused = document.activeElement
+              if (
+                focused instanceof HTMLElement &&
+                focused !== line &&
+                focused.matches(NAV) &&
+                focused.closest(ACTIVE)
+              )
+                focused.blur()
+            }
             play('hover', pitchOf(line))
           }
           const onClick = (event: Event) => {
@@ -875,7 +934,11 @@ export const TitlePage = Html.component({
         h.div
           .class(S.FRAME)
           .onMount(MenuDriver({}))
-          .children(toolbar(h, t), screen(h, model, t, menu), dock(h, t, model.prefs.locale, page)),
+          .children(
+            toolbar(h, t, model),
+            screen(h, model, t, menu),
+            dock(h, t, model.prefs.locale, page),
+          ),
       ),
     )
   },

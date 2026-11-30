@@ -411,7 +411,13 @@ const readout = (
               h.span.class(S.READOUT_ERA).children(`${eraName} · ${clock(time)}`),
             ),
         ),
-      current === null ? null : progressBar(h, share, eraName),
+      current === null
+        ? null
+        : progressBar(
+            h,
+            share,
+            `${compact(current.users)} / ${compact(eraRaiseAt)} ${t.title.users}`,
+          ),
       current === null
         ? null
         : h.dl
@@ -447,41 +453,12 @@ const firstRun = (h: H<TitleMessage>, t: Messages, open: boolean) =>
       .children(h.span.children(t.title.startACompany), glyph(ChevronRight, h)),
   )
 
-const notices = (
-  model: TitleModel,
-  t: Messages,
-  h: H<TitleMessage>,
-): ReadonlyArray<View.Content<TitleMessage>> => {
-  if (pwaInstalled(model.pwa) || model.prefs.pwaPromptSeen) return []
-  if (savesOf(model.saves).companies.length === 0) return []
-  const installable = pwaInstallable(model.pwa)
-  const rows: Array<View.Content<TitleMessage>> = [
-    line(h, {
-      key: 'pwa-install',
-      label: t.pwa.installQuorum,
-      detail: installable ? t.pwa.installPrompt : t.pwa.installHelp[browserFamilyOf()],
-      figure: glyph(Download, h),
-      message: installable ? TitleMessage.PwaInstallChosen() : null,
-    }),
-  ]
-  if (onIos()) rows.push(note(h, t.pwa.moveNote))
-  rows.push(
-    line(h, {
-      key: 'pwa-not-now',
-      label: t.pwa.notNow,
-      message: TitleMessage.PwaPromptDismissed(),
-    }),
-  )
-  return [section(h, t.pwa.app, rows)]
-}
-
 const mainIndex = (
   h: H<TitleMessage>,
   model: TitleModel,
   t: Messages,
   current: MenuChoice,
 ): View.Content<TitleMessage> => {
-  const file = lastFile(model)
   const count = savesOf(model.saves).companies.length
   const passed = SANDBOX_IDS.filter((id) => model.passed.includes(id)).length
   const solved = CHALLENGES.filter((entry) => model.founder.completed.includes(entry.id)).length
@@ -493,16 +470,12 @@ const mainIndex = (
     open: current === menu,
   })
   const company = [
-    ...(file === null
-      ? []
-      : [
-          line(h, {
-            key: 'new',
-            label: t.title.newCompany,
-            ...to('found'),
-            hotkey: next(),
-          }),
-        ]),
+    line(h, {
+      key: 'new',
+      label: t.title.newCompany,
+      ...to('found'),
+      hotkey: next(),
+    }),
     line(h, {
       key: 'import',
       label: t.title.importACompany,
@@ -572,7 +545,6 @@ const mainIndex = (
     .class(S.INDEX)
     .attr('aria-label', t.title.mainMenu)
     .children(
-      ...notices(model, t, h),
       section(h, t.title.company, company),
       section(h, t.title.practice, practice),
       section(h, t.title.founder, founder),
@@ -1815,9 +1787,7 @@ export const fromOf = (model: TitleModel, page: Page): string | null =>
       : page === 'setting'
         ? `section-${model.settingsSection}`
         : page === 'found'
-          ? lastFile(model) === null
-            ? 'start'
-            : 'new'
+          ? 'new'
           : page
 
 export const pageTitle = (t: Messages, page: Page, model: TitleModel): string => {
