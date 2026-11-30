@@ -49,8 +49,15 @@ import { OFF_PATH_ALPHA } from './belt-view.ts'
 export const MIN_FIT_SCALE = 0.85
 export const MIN_FIT_SCALE_PHONE = 0.85
 
+/* Card art is a dozen blended layers over the same rectangle. Baking them into
+   one texture turns the per-frame cost into a single quad, and the texture is
+   only re-rendered when a card's content changes. */
+const ART_RESOLUTION = 2
+
 export class NodeView {
   readonly root = new Container()
+  private readonly art = new Container()
+  private artCached = false
   private readonly shadow = new Graphics()
   private readonly ring = new Graphics()
   private readonly frame = new Graphics()
@@ -142,15 +149,15 @@ export class NodeView {
     ])
       part.context.batchMode = 'batch'
     this.chipLayer.addChild(this.chip)
+    this.art.addChild(this.frame, this.slotPads, this.medal)
     this.root.addChild(
       this.shadow,
       this.ring,
-      this.frame,
+      this.art,
       this.chipLayer,
       this.holdFill,
       this.burst,
       this.ports,
-      this.medal,
       this.mark,
       this.titleShadow,
       this.title,
@@ -195,7 +202,6 @@ export class NodeView {
     this.foot.anchor.set(0, 0.5)
     if (layout.slots) {
       this.slotPads.context.batchMode = 'batch'
-      this.slotsLayer.addChild(this.slotPads)
       for (let index = 0; index < 3; index += 1) {
         const name = label(8, SANS, '600')
         const value = label(13, MONO, '700')
@@ -216,7 +222,7 @@ export class NodeView {
     this.rows.alpha = rows * full
     this.bars.alpha = full
     for (const part of [
-      this.frame,
+      this.art,
       this.title,
       this.grip,
       this.foot,
@@ -276,6 +282,15 @@ export class NodeView {
 
   leave(): void {
     this.leaving = 0
+  }
+
+  private refreshArt(): void {
+    if (this.artCached) {
+      this.art.updateCacheTexture()
+      return
+    }
+    this.artCached = true
+    this.art.cacheAsTexture({ resolution: ART_RESOLUTION, antialias: false })
   }
 
   private drawMarkRing(): void {
@@ -369,6 +384,8 @@ export class NodeView {
     this.lift += ((this.lifted ? 1 : 0) - this.lift) * follow(seconds, 20, still)
     this.hold += ((this.held ? 1 : 0) - this.hold) * follow(seconds, 32, still)
     this.shadow.alpha = this.lift
+    /* A shadow at zero alpha is invisible, but still costs a full-card fill. */
+    this.shadow.visible = this.lift > 0.002
     if (!still) scale *= 1 + 0.03 * this.lift - 0.02 * this.hold
     this.root.scale.set(still ? 1 : scale)
     const selection =
@@ -571,6 +588,7 @@ export class NodeView {
           width: 2.5,
           alpha: 0.55,
         })
+      this.refreshArt()
     }
     this.footed = Boolean(footer)
     if (footer) {
@@ -685,6 +703,7 @@ export class NodeView {
         value.style.fill = slot.empty ? (alert ?? colors.muted) : 0xffffff
         value.position.set(x + SLOT_W / 2, y + 27)
       })
+      this.refreshArt()
     }
     if (!this.shadowDrawn) {
       this.shadowDrawn = true
@@ -718,6 +737,7 @@ export class NodeView {
             .lineTo(sx - 3.5, sy + 3.5)
             .stroke({ color: status, width: 2.2, cap: 'round' })
       }
+      this.refreshArt()
     }
 
     paint(this.mark, COMPONENT_ICONS[node.type], colors.card)

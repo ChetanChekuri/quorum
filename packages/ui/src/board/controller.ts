@@ -67,6 +67,9 @@ const GLIDE_MAX_PX_PER_S = 2400
 const GLIDE_NEW_GESTURE_GAP_MS = 120
 const GLIDE_WHEEL_IDLE_MS = 32
 const GLIDE_STOPPED_PX_PER_S = 20
+/* A paused board shows the same frame every tick; keep drawing only while the
+   pause is fresh, an input is in flight, or a transition is still settling. */
+const PAUSED_SETTLE_MS = 600
 
 const isWebKit = (): boolean =>
   /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Android/.test(navigator.userAgent)
@@ -216,6 +219,7 @@ export class BoardController {
   destroyed = false
   stillSettled = false
   stillTimer: ReturnType<typeof setTimeout> | null = null
+  settleAt = 0
 
   constructor(
     readonly host: HTMLElement,
@@ -257,8 +261,31 @@ export class BoardController {
   }
 
   paint(): void {
-    if (!this.started || this.destroyed || this.state?.animate !== false) return
+    if (!this.started || this.destroyed) return
+    if (this.state?.animate !== false && this.app.ticker.started) return
     this.app.render()
+  }
+
+  /** Draws again after input, and restarts a paused board that stopped its ticker. */
+  wake(): void {
+    this.settleAt = performance.now()
+    if (!this.started || this.destroyed || !this.onScreen || this.state?.suspended === true) return
+    if (this.state?.animate === false) {
+      if (this.stillSettled) this.paint()
+      return
+    }
+    this.app.start()
+  }
+
+  private settle(): void {
+    const state = this.state
+    if (!state?.paused || state.animate === false) return
+    if (this.gesture._tag !== 'Idle' || this.hoverAim !== null || this.panSpeed !== 0) return
+    if (this.leaving.length > 0 || this.fresh.size > 0 || this.cuts.length > 0) return
+    if (this.retract !== null) return
+    if (performance.now() - this.settleAt < PAUSED_SETTLE_MS) return
+    this.app.stop()
+    this.paint()
   }
 
   async start(initial: BoardState | undefined): Promise<void> {
@@ -339,6 +366,7 @@ export class BoardController {
     if (opened && state.selected) this.reveal(state.selected)
     this.syncCards()
     this.syncGhost()
+    this.settleAt = performance.now()
     this.run()
   }
 
@@ -406,6 +434,7 @@ export class BoardController {
     this.app.renderer.resize(w, h)
     if (!this.fitted || this.fittedWidth === null || Math.abs(w - this.fittedWidth) > 32) this.fit()
     this.paint()
+    this.wake()
   }
 
   fit(): void {
@@ -1219,6 +1248,7 @@ export class BoardController {
   animate(seconds: number): void {
     this.glide(seconds)
     animate(this, seconds)
+    this.settle()
   }
 
   flushCursor(now: number): void {

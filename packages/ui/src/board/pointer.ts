@@ -7,6 +7,8 @@ export const bindPointer = (c: BoardController): void => {
   const { signal } = c.abort
   canvas.style.touchAction = 'none'
   canvas.addEventListener('contextmenu', (event) => event.preventDefault(), { signal })
+  for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel'])
+    canvas.addEventListener(type, () => c.wake(), { signal, passive: true })
 
   canvas.addEventListener(
     'pointerdown',
