@@ -54,7 +54,7 @@ Demand is your user count times the requests each user sends, shaped by the cloc
 \end{aligned}
 ```
 
-The daily cycle peaks in the evening and falls in the morning, like real
+The daily cycle peaks at an hour your Venture sets and falls away from it, like real
 [diurnal traffic](/glossary/diurnal-traffic). One sim second is one calendar minute, so a full day
 passes in 24 real minutes at normal speed. That forces a choice: size for the peak and pay for idle
 capacity at night, or let an [Autoscaler](/components/autoscaler) follow the curve. Your Venture sets

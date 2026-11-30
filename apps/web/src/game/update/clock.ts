@@ -18,6 +18,8 @@ import {
   stallFact,
   EASY_MODE_KEY,
   easyModeFact,
+  TEAM_INTRO_KEY,
+  teamIntroFact,
   disclosureFact,
   eventFact,
   eventMail,
@@ -683,6 +685,12 @@ const tick = (model: Model, elapsedMs: number): UpdateResult => {
     !next.board.inbox.mail.some((mail) => mail.key === EASY_MODE_KEY)
   )
     next = mailedTo(next, easyModeFact(game), game.time)
+  if (
+    !offCompany(next) &&
+    next.board.disclosure.revealed.includes('team') &&
+    !next.board.inbox.mail.some((mail) => mail.key === TEAM_INTRO_KEY)
+  )
+    next = mailedTo(next, teamIntroFact(game), game.time)
   if (!offCompany(next)) {
     const running = currentStudy(game.studies)
     const stall = running ? studyStall(game, ledger, running.id) : null

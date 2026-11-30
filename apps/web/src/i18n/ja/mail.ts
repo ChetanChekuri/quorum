@@ -3243,6 +3243,12 @@ ${String(v.from).split(' ')[0]}`,
 ${v.from}`,
       }),
     ],
+    teamIntro: [
+      (v) => ({
+        subject: `一人だけのチーム`,
+        body: `こんにちは。\n\n今のチームはあなた一人で、1日${v.hours} Dev Hoursぶんのコードを書けます。Featureはそれぞれ Dev Hours を消費するので、バックログは一人で片付けるより速く溜まります。\n\nボードのヘッダーにある Autopilot は、あなたが別の作業をしている間に次の Feature を選びます。採用すれば Dev Hours は増えますが、新しいエンジニアが慣れるまで時間がかかり、人が増えるほど調整も増えるので、増える量は一人ぶんより少なくなります。\n\n${v.from}`,
+      }),
+    ],
   },
   snippets: {
     patchTicket: (v) =>

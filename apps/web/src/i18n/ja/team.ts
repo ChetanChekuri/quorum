@@ -76,6 +76,8 @@ export const team: Messages['team'] = {
   chanceADeployShipsABug: 'デプロイがバグを出す確率',
   badDeploys: (p0) => `不正デプロイ${p0}%`,
   upNext: '次',
+  queueEmpty:
+    '追加した Feature は、エンジニアの手が空くまでここで待ちます。Autopilot はこの一覧から選びます。',
   inProgress: '進行中',
   shipping: '出荷中',
   live: '稼働中',

@@ -68,9 +68,11 @@
   (b2b-saas
     :name       "B2B SaaS"
     :legacy     1
+    :peak       12.5
+    :weekend    0.2
     :constraint (record (... no-constraint) :sla 4)
     :signature  "hot-shard"
-    :summary    "Evening peak; the default mix")
+    :summary    "Office-hours peak; the default mix")
   (consumer-social
     :name       "Consumer social"
     :weekend    1.15
@@ -260,8 +262,8 @@
     :summary    "Flat, bursty; API reads and webhooks dominate; no naive retries")
   (healthcare
     :name       "Healthcare"
-    :peak       14
-    :weekend    0.4
+    :peak       12.5
+    :weekend    0.3
     :shares     (mix
                   :page   11%
                   :read   19%
@@ -315,8 +317,8 @@
     :summary    "Flat and enormous; bids dominate; a request over 100 ms earns nothing")
   (government
     :name       "Government contract"
-    :peak       14
-    :weekend    0.2
+    :peak       12.5
+    :weekend    0.1
     :shares     (mix
                   :page   19.5%
                   :read   15%

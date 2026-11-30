@@ -3,6 +3,7 @@ import {
   CHURN_LETTERS,
   CVE_LETTERS,
   EASY_MODE,
+  TEAM_INTRO,
   EVENTS,
   HIRE,
   POSTMORTEM,
@@ -51,6 +52,7 @@ const letters: Readonly<Record<string, ReadonlyArray<Letter>>> = {
   postmortem: POSTMORTEM as unknown as ReadonlyArray<Letter>,
   stall: STALL as unknown as ReadonlyArray<Letter>,
   easy: EASY_MODE as unknown as ReadonlyArray<Letter>,
+  teamIntro: TEAM_INTRO as unknown as ReadonlyArray<Letter>,
 }
 
 export const mail = {

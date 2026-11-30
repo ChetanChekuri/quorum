@@ -92,6 +92,8 @@ export const team = {
   chanceADeployShipsABug: 'Chance a deploy ships a bug',
   badDeploys: (p0: string | number | null) => `${p0}% bad deploys`,
   upNext: 'Up next',
+  queueEmpty:
+    'Features you add wait here until an engineer is free. Autopilot picks from this list.',
   inProgress: 'In progress',
   shipping: 'Shipping',
   live: 'Live',

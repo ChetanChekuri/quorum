@@ -4469,6 +4469,12 @@ ${first(v.from)}`,
 ${v.from}`,
       }),
     ],
+    teamIntro: [
+      (v) => ({
+        subject: `只有一个人的团队`,
+        body: `你好，\n\n现在团队就是你一个人：每天 ${v.hours} 个开发工时的代码量。每个 Feature 都要消耗开发工时，所以待办积压得比一个人清得快。\n\n面板顶部的 Autopilot 会在你忙别的事时挑选下一个 Feature。招人能增加开发工时，但新工程师需要时间上手，多一个人也会增加协调成本，所以收益不及一个完整的人。\n\n${v.from}`,
+      }),
+    ],
   },
   snippets: {
     patchTicket: (v) =>

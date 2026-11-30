@@ -10,7 +10,7 @@ import { step } from '../src/step.ts'
 const loaded = (): Game => ({
   ...preseedGame(),
   features: { 'password-login': { _tag: 'Live', rollout: 1, adoption: 1, lift: null } },
-  users: 4_000,
+  users: 6_000,
   cash: 1e6,
   researched: [...preseedGame().researched, 'lang-node', 'node-cluster'],
   nextIncidentAt: Number.MAX_SAFE_INTEGER,

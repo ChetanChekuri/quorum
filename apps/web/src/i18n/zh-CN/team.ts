@@ -76,6 +76,7 @@ export const team: Messages['team'] = {
   chanceADeployShipsABug: '部署引入缺陷的概率',
   badDeploys: (p0) => `${p0}% 的部署存在问题`,
   upNext: '接下来',
+  queueEmpty: '你添加的 Feature 会在这里等待工程师空闲。Autopilot 从这个列表中挑选。',
   inProgress: '进行中',
   shipping: '发布中',
   live: '已上线',

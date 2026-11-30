@@ -47,7 +47,6 @@ import {
   CREDIT_CAP,
   HOME_REGION,
   CHALLENGE_TUNING,
-  DIURNAL_AMPLITUDE,
   FEATURES,
   FRAMEWORKS,
   OS_RAM,
@@ -68,7 +67,7 @@ import {
   type Tuning,
 } from './catalog.ts'
 import { newGame } from './company.ts'
-import { foundCompany } from './founding.ts'
+import { foundCompany, ventureOf } from './founding.ts'
 import type { Ledger } from './ledger.ts'
 import { has, isDown, maxSize, ramOf, researchReady, securityStaffed } from './lookups.ts'
 import { partsUnlocked } from './parts.ts'
@@ -86,7 +85,8 @@ import {
   startMirror,
   applyMirror,
 } from './mirror.ts'
-import { bottleneckOf, diurnal, solveFlow } from './solve.ts'
+import { bottleneckOf, solveFlow } from './solve.ts'
+import { ventureDiurnal } from './solve-demand.ts'
 import {
   Migration,
   activeIncident,
@@ -1287,7 +1287,8 @@ const look = (game: Game, tuning: Tuning, strategy: Strategy, boost = false): Ga
     for (let pass = 0; pass < PASSES; pass += 1) {
       const view = solveFlow(next)
       const atPeak = (id: string): number =>
-        (view.nodes[id]?.utilization ?? 0) * ((1 + DIURNAL_AMPLITUDE) / diurnal(next.time))
+        (view.nodes[id]?.utilization ?? 0) *
+        ((1 + ventureOf(next).amplitude) / ventureDiurnal(next))
       const busy = next.nodes
         .filter(
           (entry) =>

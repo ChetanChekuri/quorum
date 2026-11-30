@@ -1522,6 +1522,12 @@ ${from}`,
         body: `Hola,\n\nTu buscapersonas ha estado ocupado, y el tablero no espera a que lo leas.\n\nEl modo Fácil añade la pausa y un control de velocidad, para que puedas parar el reloj y pensar antes de la siguiente alerta. Puedes desactivarlo en los ajustes cuando quieras.\n\n${from}`,
       }),
     ],
+    teamIntro: [
+      ({ from, hours }) => ({
+        subject: `Tu Equipo de una persona`,
+        body: `Hola,\n\nAhora mismo el Equipo eres tú: ${hours} Horas de desarrollo de código al día. Cada Feature cuesta Horas de desarrollo, así que el backlog se llena más rápido de lo que una persona puede vaciarlo.\n\nEl Autopilot, en la cabecera del tablero, elige la siguiente Feature mientras estás ocupado. Una contratación suma Horas de desarrollo, pero un ingeniero nuevo tarda en ponerse al día y cada persona extra añade coordinación, así que la ganancia es menor que la de una persona completa.\n\n${from}`,
+      }),
+    ],
   },
   snippets: {
     patchTicket: (vars) =>

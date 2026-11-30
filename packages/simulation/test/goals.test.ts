@@ -37,7 +37,7 @@ const spilledDatabase = (): Game => {
 
 describe('Capacity Mail', () => {
   test('stays quiet while the Node is short of its limit', () => {
-    const game = serverAt(8_000, 'node')
+    const game = serverAt(14_000, 'node')
     const ledger = solveFlow(game)
     expect(ledger.nodes.server?.limit).toBe('cpu')
     expect(ledger.nodes.server?.utilization).toBeGreaterThan(0.55)
@@ -46,7 +46,7 @@ describe('Capacity Mail', () => {
   })
 
   test('names the limit once the Node reaches it', () => {
-    const game = serverAt(20_000, 'node')
+    const game = serverAt(24_000, 'node')
     const ledger = solveFlow(game)
     expect(ledger.nodes.server?.utilization).toBeGreaterThanOrEqual(1)
     const advice = nextAdvice(game, ledger)

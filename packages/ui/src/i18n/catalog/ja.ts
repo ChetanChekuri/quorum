@@ -558,7 +558,7 @@ export const catalog: Catalog = {
     hnsw: { name: 'HNSW' },
   },
   ventures: {
-    'b2b-saas': { name: 'B2B SaaS', summary: '夕方のピーク。既定のミックス' },
+    'b2b-saas': { name: 'B2B SaaS', summary: '勤務時間帯のピーク。既定のミックス' },
     'consumer-social': {
       name: 'コンシューマーSNS',
       summary: 'フィードと動画が中心。ユーザー2倍、1人あたりの価値は半分',

@@ -11,7 +11,9 @@ import type { MailMessage, MailVars, Snippet } from './mail-text.ts'
 import {
   COMPONENTS,
   CVE_DEFS,
+  DEV_HOURS_PER_DAY,
   FEATURES,
+  FOUNDER_OUTPUT,
   INCIDENTS,
   KINDS,
   LANGUAGES,
@@ -37,6 +39,7 @@ import {
   CVE_LETTERS,
   CVES,
   EASY_MODE,
+  TEAM_INTRO,
   EVENTS,
   HIRE,
   POSTMORTEM,
@@ -359,6 +362,18 @@ export const easyModeFact = (game: Game): Fact => {
   return fact(EASY_MODE_KEY, sender, write('easy', EASY_MODE, {}, sender, game, EASY_MODE_KEY), [
     { id: 'easy', label: 'Turn on Easy mode' },
   ])
+}
+
+export const TEAM_INTRO_KEY = 'team:intro'
+
+export const teamIntroFact = (game: Game): Fact => {
+  const sender = senderFor('mentor', game, TEAM_INTRO_KEY)
+  const hours = String(Math.round(DEV_HOURS_PER_DAY * FOUNDER_OUTPUT * 10) / 10)
+  return fact(
+    TEAM_INTRO_KEY,
+    sender,
+    write('teamIntro', TEAM_INTRO, { hours }, sender, game, TEAM_INTRO_KEY),
+  )
 }
 
 export const stallFact = (game: Game, id: ResearchId, stall: StudyStall): Fact => {

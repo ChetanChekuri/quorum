@@ -5108,9 +5108,23 @@ const board = (model: Model, h: H<Message>): Content => {
         t.team.upNext,
         queue.length,
         undefined,
-        queue.map((item) =>
-          backlogCard(game, item, game.backlog.indexOf(item), undefined, drag, h),
-        ),
+        queue.length === 0
+          ? [
+              h.p
+                .key('queue-empty')
+                .class(
+                  css({
+                    margin: '0',
+                    padding: '1.5',
+                    fontSize: 'type.12',
+                    color: 'mutedForeground',
+                  }),
+                )
+                .children(t.team.queueEmpty),
+            ]
+          : queue.map((item) =>
+              backlogCard(game, item, game.backlog.indexOf(item), undefined, drag, h),
+            ),
         h,
         {
           id: QUEUE,

@@ -26,6 +26,8 @@ import {
   PERK_IDS,
   VENTURES,
   VENTURE_IDS,
+  type RequestKind,
+  type VentureId,
 } from '@quorum/simulation/catalog'
 import { CHALLENGES, dailyDrill } from '@quorum/simulation/challenges'
 import { levelOf, perkPrice, foundingOf } from '@quorum/simulation/founder'
@@ -1565,6 +1567,15 @@ const companyStep = (
   ),
 ]
 
+const busiest = (t: Messages, id: VentureId): string => {
+  const shares = VENTURES[id].shares ?? ERAS[ERAS.length - 1]!.mix
+  return (Object.entries(shares) as Array<[RequestKind, number]>)
+    .toSorted((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([kind, share]) => `${t.catalog.kinds[kind].label} ${Math.round(share * 1000) / 10}%`)
+    .join(' · ')
+}
+
 const ventureStep = (
   h: H<TitleMessage>,
   model: TitleModel,
@@ -1581,7 +1592,7 @@ const ventureStep = (
           return tile(h, t, {
             key: id,
             label: def.name,
-            detail: def.summary,
+            detail: `${def.summary}. ${busiest(t, id)}`,
             figure: `×${def.legacy.toFixed(1)}`,
             pick: 'radio',
             checked: id === founding.venture,

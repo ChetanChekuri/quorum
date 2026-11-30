@@ -4414,6 +4414,12 @@ Le mode facile ajoute la pause et un réglage de la vitesse, pour arrêter l’h
 ${v.from}`,
       }),
     ],
+    teamIntro: [
+      (v) => ({
+        subject: `Votre Team d’une personne`,
+        body: `Bonjour,\n\nPour l’instant, la Team, c’est vous : ${v.hours} Dev Hours de code par jour. Chaque Feature coûte des Dev Hours, donc le backlog se remplit plus vite qu’une personne ne le vide.\n\nL’Autopilot, dans l’en-tête du tableau, choisit la Feature suivante pendant que vous êtes occupé. Une embauche ajoute des Dev Hours, mais un nouvel ingénieur monte en charge lentement et chaque personne de plus ajoute de la coordination, donc le gain est inférieur à une personne entière.\n\n${v.from}`,
+      }),
+    ],
   },
   snippets: {
     patchTicket: (v) =>

@@ -31,14 +31,12 @@ export const weekly = (time: number): number => {
 
 export const ventureDiurnal = (game: Game): number => {
   const venture = ventureOf(game)
-  if (venture.id === 'b2b-saas') return diurnal(game.time)
   const minute = calendarMinute(game.time) % 1440
   return 1 + venture.amplitude * cosTurns((minute - venture.peak * 60) / 1440)
 }
 
 export const ventureWeekly = (game: Game): number => {
   const venture = ventureOf(game)
-  if (venture.id === 'b2b-saas') return weekly(game.time)
   const day = Math.floor(calendarMinute(game.time) / 1440) % 7
   return day >= 5 ? venture.weekend : 1
 }
