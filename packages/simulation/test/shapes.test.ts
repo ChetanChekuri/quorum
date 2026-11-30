@@ -71,6 +71,15 @@ test('a Read Replica satisfies the shape that leads to consensus', () => {
   expect(shapeHolds(placed.success, solveFlow(placed.success), 'consensus')).toBe(true)
 })
 
+test('a Cache that already serves reads meets the Read replicas gate', () => {
+  const game = GUIDED.stampede.start()
+  const ledger = solveFlow(game)
+  const cache = game.nodes.find((node) => node.type === 'cache')!
+  expect(ledger.nodes[cache.id]?.inbound ?? 0).toBeGreaterThan(0)
+  expect(ledger.nodes.database?.workShare['q-read'] ?? 0).toBeLessThan(0.6)
+  expect(shapeHolds(game, ledger, 'replication')).toBe(true)
+})
+
 test('a second App Server meets the Pooler gate before the Database is under pressure', () => {
   const one = preseedGame()
   expect(shapeHolds(one, solveFlow(one), 'pooling')).toBe(false)

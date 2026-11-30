@@ -229,6 +229,8 @@ export const shapeValueOf = (id: ResearchId): number => {
   }
 }
 
+const OFFLOADS_READS: ReadonlySet<string> = new Set(['cache', 'search', 'cdn'])
+
 export const shapeCurrent = (game: Game, ledger: Ledger, id: ResearchId): number => {
   const shape = SHAPE[id]
   if (!shape) return 0
@@ -242,6 +244,9 @@ export const shapeCurrent = (game: Game, ledger: Ledger, id: ResearchId): number
         break
       case 'read-share':
         if (node.type === 'database') best = Math.max(best, entry.workShare['q-read'] ?? 0)
+        // A Cache, Search or CDN that serves traffic has already moved reads off the Database, so
+        // the Database's own share can no longer reach the gate. Count that as the gate met.
+        else if (OFFLOADS_READS.has(node.type) && entry.inbound > 0) best = shape.share
         break
       case 'cache-hit':
         if (node.type === 'cache') best = Math.max(best, entry.hitRatio ?? 0)
