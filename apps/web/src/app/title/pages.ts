@@ -271,6 +271,16 @@ const section = (
 const note = (h: H<TitleMessage>, text: string): View.Content<TitleMessage> =>
   h.p.key(`note-${text}`).class(S.NOTE).children(text)
 
+/* A passing notice, such as a failed import, announced once: in the column that has focus. */
+const notice = (
+  h: H<TitleMessage>,
+  model: TitleModel,
+  active: boolean,
+): View.Content<TitleMessage> | null =>
+  model.notice === null || !active
+    ? null
+    : h.p.key(`notice-${model.notice}`).class(S.NOTE).attr('role', 'status').children(model.notice)
+
 const clamp = (value: number): number => Math.min(100, Math.max(0, value))
 
 const progressBar = (
@@ -572,6 +582,7 @@ export const mainPage = (
   model: TitleModel,
   menu: MenuChoice,
   t: Messages,
+  active: boolean,
 ): View.Content<TitleMessage> => {
   const file = lastFile(model)
   return h.div
@@ -582,6 +593,7 @@ export const mainPage = (
         .children(
           h.h1.class(S.HERO_TITLE).children(wordmark(h)),
           file === null ? firstRun(h, t, menu === 'found') : readout(h, model, file, t),
+          notice(h, model, active),
         ),
       mainIndex(h, model, t, menu),
     )
@@ -1884,6 +1896,7 @@ export const subPage = (
   model: TitleModel,
   page: Exclude<Page, 'main'>,
   t: Messages,
+  active: boolean,
 ): View.Content<TitleMessage> => {
   const figure = pageFigure(model, page, t)
   const back =
@@ -1908,7 +1921,7 @@ export const subPage = (
     ),
     h.div.class(S.SUB_BODY).children(...pageBody(h, model, page, t)),
     page === 'found' ? foundFoot(h, model, t) : null,
-    model.notice === null ? null : note(h, model.notice),
+    notice(h, model, active),
   )
 }
 

@@ -1,5 +1,6 @@
 import { Router } from '@effect/ui'
-import { Story } from '@effect/ui/testing'
+import { HtmlScene } from '@effect/ui/html/testing'
+import { Locator, Story } from '@effect/ui/testing'
 import { newGame } from '@quorum/simulation/company'
 import { emptyFounder } from '@quorum/simulation/founder'
 import { Effect, Schema } from 'effect'
@@ -8,6 +9,8 @@ import { Prefs } from '../../game/prefs-schema.ts'
 import { fileFor, type SaveIndex } from '../../game/saves.ts'
 import { savesOf } from '../../game/saves-machine.ts'
 import {
+  ClearNotice,
+  ImportCompanyFile,
   LoadCompany,
   LoadFounder,
   LoadPassed,
@@ -17,7 +20,10 @@ import {
   WriteFounder,
 } from './commands.ts'
 import { TitleMessage } from './messages.ts'
-import { TitlePage } from './TitlePage.ts'
+import { MenuDriver, TitlePage } from './TitlePage.ts'
+import { TreeCamera } from './camera.ts'
+import { FocusFirst } from './pages.ts'
+import { WallClock } from './Splash.ts'
 import type { CurrentCompany } from './model.ts'
 import { AppRoute } from '../routes.ts'
 
@@ -141,6 +147,40 @@ it('loads the last played company before continuing into it', async () => {
 
         expect(story.model.current?.id).toBe(file.id)
         expect(savesOf(story.model.saves).lastPlayed).toBe(file.id)
+      }),
+    ),
+  )
+})
+
+it('shows why an import failed on the main menu, once', async () => {
+  await Effect.runPromise(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const scene = yield* HtmlScene.make(TitlePage, { menu: 'main' })
+        scene
+          .resolve(
+            LoadSaves,
+            TitleMessage.SavesLoaded({ index: { lastPlayed: null, companies: [] } }),
+          )
+          .resolve(
+            LoadFounder,
+            TitleMessage.FounderLoaded({ founder: emptyFounder(), today: '2026-11-27' }),
+          )
+          .resolve(LoadPrefs, TitleMessage.PrefsLoaded({ prefs: emptyPrefs() }))
+          .resolve(LoadPassed, TitleMessage.SandboxLoaded({ passed: [] }))
+          .expectMount(MenuDriver({}))
+          .expectMount(TreeCamera({}))
+          .expectMount(FocusFirst({}))
+          .expectMount(WallClock({ locale: 'en' }))
+          .click('Import a company')
+          .resolve(ImportCompanyFile, TitleMessage.ImportFailed({ message: 'That is not a save.' }))
+          .expect(Locator.attr('role', 'status'))
+          .toHaveCount(1)
+          .expect(Locator.attr('role', 'status'))
+          .toHaveText('That is not a save.')
+          .resolve(ClearNotice, TitleMessage.NoticeCleared({ message: 'That is not a save.' }))
+          .expect(Locator.attr('role', 'status'))
+          .toBeAbsent()
       }),
     ),
   )

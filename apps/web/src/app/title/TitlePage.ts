@@ -203,7 +203,11 @@ const column = (
     .attr('data-depth', `${depth}`)
     .attr('data-from', from === null ? undefined : from)
     .onMount(FocusFirst({}))
-    .children(page === 'main' ? mainPage(h, model, menu, t) : subPage(h, model, page, t))
+    .children(
+      page === 'main'
+        ? mainPage(h, model, menu, t, depth === last)
+        : subPage(h, model, page, t, depth === last),
+    )
 }
 
 const screen = (
@@ -300,7 +304,7 @@ const move = (to: HTMLElement | undefined) => {
   play('hover', pitchOf(to))
 }
 
-const MenuDriver = Mount.make('TitleMenuDriver', {}, (element: HTMLElement) =>
+export const MenuDriver = Mount.make('TitleMenuDriver', {}, (element: HTMLElement) =>
   Effect.scoped(
     Effect.gen(function* () {
       yield* Effect.acquireRelease(
