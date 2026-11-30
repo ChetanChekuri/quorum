@@ -26,27 +26,44 @@
   :type (array FeatureId)
   ["email-digests" "data-export" "notifications-center" "webhooks" "push-notifications"])
 
+; The last rows are small jobs a condition opens: a kind the Company serves, or an incident that is
+; on now.
 (table tasks
   :key      id
   :ids      task-ids
   :id-type  TaskId
   :keep-key
   :type     (record TaskId TaskDef)
-  [id                 name                          dh  research            effect  internal]
-  [add-index          "Add index"                    4  "query-analysis"    "Ends a Slow query and covers one query shape"  false]
-  [eager-loading      "Eager loading"               10  "eager-loading"     "ORM frameworks stop sending N+1 queries"  false]
-  [fix-leak           "Fix memory leak"             15  null                "No leaks until the next Feature ships"  false]
-  [session-state      "Drop session state"           8  "pooling"           "Transaction pooling stops breaking queries"  false]
-  [refactor           "Refactor"                    10  null                "Tech debt −20 points"  false]
-  [fix-bugs           "Fix migration bugs"           1  null                "The new Stack stops failing requests"  true]
-  [upgrade-cluster    "Upgrade clusters"            24  "containers"        "Every Kubernetes Cluster runs a supported version for a quarter"  false]
-  [runbook            "Write a runbook"             10  "runbooks"          "One incident kind resolves by itself, with no player action"  false]
-  [idempotency-keys   "Idempotency keys"            20  "idempotency-keys"  "A retried checkout never charges twice"  false]
-  [off-loop           "Move CPU work off the loop"  12  "worker-threads"    "Node.js and Python async send CPU-heavy kinds to worker threads"  false]
-  [timeouts-retries   "Add timeouts and retries"     8  "timeouts"          "Every Link out of an App Server or Worker gets a 5 s timeout and backoff retries"  false]
-  [graceful-shutdown  "Graceful shutdown"            6  null                "Deploys and scale-downs finish in-flight requests instead of failing them"  false]
-  [health-check       "Health check endpoint"        4  "health-checks"     "A Load Balancer can run deep health checks"  false]
-  [load-test          "Load test"                   15  null                "Shows every Node at twice the demand, for one calendar day"  false])
+  [id                 name                          dh  research            effect  internal  kind  ends  payload  queries]
+  [add-index          "Add index"                    4  "query-analysis"    "Ends a Slow query and covers one query shape"  false  null  []  (record)  (record)]
+  [eager-loading      "Eager loading"               10  "eager-loading"     "ORM frameworks stop sending N+1 queries"  false  null  []  (record)  (record)]
+  [fix-leak           "Fix memory leak"             15  null                "No leaks until the next Feature ships"  false  null  []  (record)  (record)]
+  [session-state      "Drop session state"           8  "pooling"           "Transaction pooling stops breaking queries"  false  null  []  (record)  (record)]
+  [refactor           "Refactor"                    10  null                "Tech debt −20 points"  false  null  []  (record)  (record)]
+  [fix-bugs           "Fix migration bugs"           1  null                "The new Stack stops failing requests"  true  null  []  (record)  (record)]
+  [upgrade-cluster    "Upgrade clusters"            24  "containers"        "Every Kubernetes Cluster runs a supported version for a quarter"  false  null  []  (record)  (record)]
+  [runbook            "Write a runbook"             10  "runbooks"          "One incident kind resolves by itself, with no player action"  false  null  []  (record)  (record)]
+  [idempotency-keys   "Idempotency keys"            20  "idempotency-keys"  "A retried checkout never charges twice"  false  null  []  (record)  (record)]
+  [off-loop           "Move CPU work off the loop"  12  "worker-threads"    "Node.js and Python async send CPU-heavy kinds to worker threads"  false  null  []  (record)  (record)]
+  [timeouts-retries   "Add timeouts and retries"     8  "timeouts"          "Every Link out of an App Server or Worker gets a 5 s timeout and backoff retries"  false  null  []  (record)  (record)]
+  [graceful-shutdown  "Graceful shutdown"            6  null                "Deploys and scale-downs finish in-flight requests instead of failing them"  false  null  []  (record)  (record)]
+  [health-check       "Health check endpoint"        4  "health-checks"     "A Load Balancer can run deep health checks"  false  null  []  (record)  (record)]
+  [load-test          "Load test"                   15  null                "Shows every Node at twice the demand, for one calendar day"  false  null  []  (record)  (record)]
+  [roll-back          "Roll back the deploy"         2  null                "Ends a Bad deploy: the last good build goes back out"  false  null  ["bad-deploy"]  (record)  (record)]
+  [renew-certificate  "Renew the certificate"        1  null                "Ends Certificate expired"  false  null  ["certificate"]  (record)  (record)]
+  [clear-logs         "Clear old logs"               2  null                "Ends Disk full: old log files are deleted"  false  null  ["disk-full"]  (record)  (record)]
+  [revert-config      "Revert the config"            1  null                "Ends a Bad config push"  false  null  ["config"]  (record)  (record)]
+  [fix-regex          "Rewrite the regex"            3  null                "Ends Regex backtracking"  false  null  ["regex"]  (record)  (record)]
+  [reset-opcache      "Reset OPcache"                1  null                "Ends Stale OPcache"  false  null  ["stale-opcache"]  (record)  (record)]
+  [purge-pages        "Purge the cached pages"       1  null                "Ends a Cached page leak"  false  null  ["page-leak"]  (record)  (record)]
+  [vacuum-tables      "Vacuum the tables"            4  null                "Ends Table bloat"  false  null  ["table-bloat"]  (record)  (record)]
+  [lazy-images        "Lazy-load images"             3  null                "Page views send 30% fewer bytes"  false  "page"  []  (:page 0.7)  (record)]
+  [select-columns     "Select only used columns"     4  null                "API reads send 25% fewer bytes"  false  "read"  []  (:read 0.75)  (record)]
+  [cache-search       "Cache popular searches"       6  null                "Search queries −30%"  false  "search"  []  (record)  (:q-search 0.7)]
+  [resize-uploads     "Resize images on upload"      6  null                "Uploads send 40% fewer bytes back"  false  "upload"  []  (:upload 0.6)  (record)]
+  [adaptive-bitrate   "Adaptive bitrate"            16  null                "Video sends 25% fewer bytes"  false  "media"  []  (:media 0.75)  (record)]
+  [limit-reports      "Limit report date ranges"     6  null                "Report scans −30%"  false  "report"  []  (record)  (:q-scan 0.7)]
+  [trim-feed          "Trim the feed page"           4  null                "Feeds send 30% fewer bytes"  false  "feed"  []  (:feed 0.7)  (record)])
 
 (def quarter-days 90)
 
@@ -54,7 +71,8 @@
   :type      const
   :satisfies (array TaskId)
   ["eager-loading" "fix-leak" "session-state" "idempotency-keys" "off-loop" "graceful-shutdown"
-   "health-check"])
+   "health-check" "lazy-images" "select-columns" "cache-search" "resize-uploads" "adaptive-bitrate"
+   "limit-reports" "trim-feed"])
 
 (records features
   :key      id

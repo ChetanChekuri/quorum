@@ -16,12 +16,15 @@ import {
   PAYING_SHARE,
   PLAN_PER_DAY,
   ROLLOUT_ALL,
+  TASKS,
+  TASK_IDS,
   leverGrowthTotal,
   leverMultiplier,
   type BackendKind,
   type FeatureDef,
   type FeatureId,
   type RequestKind,
+  type TaskId,
   type Tuning,
 } from './catalog.ts'
 import { ventureOf } from './founding.ts'
@@ -277,8 +280,19 @@ const leverValueFactor = (game: Game, kind: RequestKind): number => {
 export const valueFactor = (game: Game, kind: RequestKind): number =>
   baseValueFactor(game, kind) * leverValueFactor(game, kind)
 
+/* A shipped Engineering task that trims bytes or queries, such as Lazy-load images. */
+const taskFactor = (game: Game, of: (task: (typeof TASKS)[TaskId]) => number | undefined): number =>
+  TASK_IDS.reduce(
+    (factor, id) =>
+      game.services.some((service) => (service.fixes as ReadonlyArray<string>).includes(id))
+        ? factor * (of(TASKS[id]) ?? 1)
+        : factor,
+    1,
+  )
+
 export const payloadFactor = (game: Game, kind: RequestKind): number =>
-  product(game, (feature, exposure) => atExposure(feature.payload[kind] ?? 1, exposure))
+  product(game, (feature, exposure) => atExposure(feature.payload[kind] ?? 1, exposure)) *
+  taskFactor(game, (task) => task.payload[kind])
 
 export const subscriptionsOf = (game: Game): number => {
   const adopted = shipped(game).reduce(
@@ -289,7 +303,8 @@ export const subscriptionsOf = (game: Game): number => {
 }
 
 export const queryFactor = (game: Game, kind: BackendKind): number =>
-  product(game, (feature, exposure) => atExposure(feature.queries[kind] ?? 1, exposure))
+  product(game, (feature, exposure) => atExposure(feature.queries[kind] ?? 1, exposure)) *
+  taskFactor(game, (task) => task.queries[kind])
 
 export const adoptionSeconds = (tuning: Tuning = LIVE_TUNING): number =>
   (ADOPTION_DAYS * CALENDAR_DAY) / tuning.calendarPace

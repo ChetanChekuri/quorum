@@ -42,6 +42,7 @@ import {
 } from '../src/state.ts'
 import type { IncidentId } from '../src/catalog.ts'
 import { startIncident } from '../src/director.ts'
+import { payloadFactor } from '../src/features.ts'
 import type { Ledger } from '../src/ledger.ts'
 import {
   advanceTeam,
@@ -55,6 +56,8 @@ import {
   prioritizeItem,
   queueFeature,
   queueSpike,
+  queueTask,
+  taskRefusal,
   layoff,
   removeTeam,
   rushBugOf,
@@ -785,5 +788,42 @@ describe('the solve on the sim-time grid', () => {
 
   test('an incident that stops a Node is solved at every Step', () => {
     expect(ledgersDuring('instance')).toBe(50)
+  })
+})
+
+describe('condition tasks', () => {
+  const lasts = (game: Game, kind: IncidentId): number => {
+    let seconds = 0
+    while (activeIncident(game)?.kind === kind && seconds < 900) {
+      game = step(game, 1).game
+      seconds += 1
+    }
+    return seconds
+  }
+
+  test('an incident task opens only during its incident, and ends it once it ships', () => {
+    const base: Game = { ...preseedGame(), users: 5_000 }
+    expect(taskRefusal(base, 'clear-logs')).not.toBeNull()
+    const started = startIncident(base, solveFlow(base), 'disk-full', 0)
+    if (!started) throw new Error('no target for disk-full')
+    const alone = lasts(started.game, 'disk-full')
+    const fixed = lasts(Result.getOrThrow(queueTask(started.game, 'clear-logs')), 'disk-full')
+    expect(fixed).toBeLessThan(alone / 2)
+  })
+
+  test('a kind task trims bytes only for a kind the Company serves, after it ships', () => {
+    const game = preseedGame()
+    expect(taskRefusal(game, 'adaptive-bitrate')).not.toBeNull()
+    expect(taskRefusal(game, 'lazy-images')).toBeNull()
+    const shipped: Game = {
+      ...game,
+      services: game.services.map((service) => ({
+        ...service,
+        fixes: [...service.fixes, 'lazy-images'],
+      })),
+    }
+    expect(payloadFactor(shipped, 'page') / payloadFactor(game, 'page')).toBeCloseTo(0.7, 12)
+    expect(payloadFactor(shipped, 'read')).toBe(payloadFactor(game, 'read'))
+    expect(taskRefusal(shipped, 'lazy-images')).not.toBeNull()
   })
 })

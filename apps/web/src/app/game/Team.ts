@@ -6079,6 +6079,8 @@ const taskNeed = (t: Messages, game: Game, id: TaskId): string | null => {
   }
   if (id === 'refactor' && service.debt >= AUTO_REFACTOR / 2)
     return t.team.debtIs(Math.round(service.debt * 100))
+  if (incident && TASKS[id].ends.includes(incident))
+    return t.team.incidentOn(t.catalog.incidents[incident].name)
   if (id === 'add-index') {
     if (incident === 'slow-query') return t.team.slowQuery
     if (service.shapes > 0) return t.team.unindexed(service.shapes)
@@ -6264,8 +6266,15 @@ const work = (model: Model, h: H<Message>): Content => {
   const t = copy(h)
 
   const game = model.board.game
+  const queuedTask = (id: TaskId) => game.backlog.some((item) => item.ref === id)
+  /* A condition task shows only while its condition holds: its incident is on, or the Company
+     serves its kind. */
+  const incident = activeIncident(game)?.kind
   const tasks = TASK_IDS.filter((id) => {
     const def = localized(TASKS[id], t.catalog.tasks[id])
+    if (def.ends.length > 0 && !(incident && def.ends.includes(incident)) && !queuedTask(id))
+      return false
+    if (def.kind !== null && (mixOf(game)[def.kind] ?? 0) <= 0) return false
     return !def.internal && (def.research === null || has(game, def.research))
   })
   const features = FEATURE_IDS.filter((id) => FEATURES[id].era <= game.stage + 1)

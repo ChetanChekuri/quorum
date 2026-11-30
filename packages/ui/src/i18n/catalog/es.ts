@@ -677,6 +677,57 @@ export const catalog: Catalog = {
       name: 'Prueba de carga',
       effect: 'Muestra cada nodo con el doble de demanda durante un día de calendario',
     },
+    'roll-back': {
+      name: 'Revertir el despliegue',
+      effect: 'Acaba con un despliegue fallido: vuelve la última versión buena',
+    },
+    'renew-certificate': {
+      name: 'Renovar el certificado',
+      effect: 'Acaba con Certificado caducado',
+    },
+    'clear-logs': {
+      name: 'Borrar logs antiguos',
+      effect: 'Acaba con Disco lleno: se borran los logs antiguos',
+    },
+    'revert-config': {
+      name: 'Revertir la configuración',
+      effect: 'Acaba con un cambio de configuración erróneo',
+    },
+    'fix-regex': { name: 'Reescribir la regex', effect: 'Acaba con el backtracking de regex' },
+    'reset-opcache': { name: 'Reiniciar OPcache', effect: 'Acaba con OPcache obsoleto' },
+    'purge-pages': {
+      name: 'Purgar las páginas en caché',
+      effect: 'Acaba con una fuga de páginas en caché',
+    },
+    'vacuum-tables': {
+      name: 'Hacer vacuum de las tablas',
+      effect: 'Acaba con la hinchazón de tablas',
+    },
+    'lazy-images': {
+      name: 'Carga diferida de imágenes',
+      effect: 'Las páginas envían un 30% menos de bytes',
+    },
+    'select-columns': {
+      name: 'Seleccionar solo las columnas usadas',
+      effect: 'Las lecturas de API envían un 25% menos de bytes',
+    },
+    'cache-search': { name: 'Cachear búsquedas populares', effect: 'Consultas de búsqueda −30%' },
+    'resize-uploads': {
+      name: 'Redimensionar imágenes al subir',
+      effect: 'Las subidas devuelven un 40% menos de bytes',
+    },
+    'adaptive-bitrate': {
+      name: 'Bitrate adaptativo',
+      effect: 'El vídeo envía un 25% menos de bytes',
+    },
+    'limit-reports': {
+      name: 'Limitar rangos de fechas de informes',
+      effect: 'Escaneos de informes −30%',
+    },
+    'trim-feed': {
+      name: 'Recortar la página del feed',
+      effect: 'Los feeds envían un 30% menos de bytes',
+    },
   },
   vecIndexes: {
     exact: { name: 'Exacto' },

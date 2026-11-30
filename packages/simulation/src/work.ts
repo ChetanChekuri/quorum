@@ -487,6 +487,15 @@ export const taskRefusal = (game: Game, id: TaskId): Refusal | null => {
     return Refusal.NotAllowed({ reason: 'Every Link out of a server already has a policy.' })
   if (id === 'load-test' && game.time < game.loadTestUntil)
     return Refusal.NotAllowed({ reason: 'A load test is already running.' })
+  if (def.kind !== null && (mixOf(game)[def.kind] ?? 0) <= 0)
+    return Refusal.NotAllowed({
+      reason: `The Company does not serve ${KINDS[def.kind]?.label ?? def.kind}.`,
+    })
+  const incident = activeIncident(game)?.kind
+  if (def.ends.length > 0 && (incident === undefined || !def.ends.includes(incident)))
+    return Refusal.NotAllowed({
+      reason: `Only during ${def.ends.map((kind) => INCIDENTS[kind].name).join(' or ')}.`,
+    })
   return null
 }
 
@@ -1822,6 +1831,24 @@ const completed = (game: Game, item: WorkItem, tuning: Tuning): Game => {
         : after
       return withService(cleaned, { fixes: [...service.fixes, 'fix-leak'] })
     }
+    case 'roll-back':
+    case 'renew-certificate':
+    case 'clear-logs':
+    case 'revert-config':
+    case 'fix-regex':
+    case 'reset-opcache':
+    case 'purge-pages':
+    case 'vacuum-tables':
+      return TASKS[id].ends.includes(activeIncident(after)?.kind as IncidentId)
+        ? { ...after, incident: updateIncident(after.incident, { remaining: 0 }) }
+        : after
+    case 'lazy-images':
+    case 'select-columns':
+    case 'cache-search':
+    case 'resize-uploads':
+    case 'adaptive-bitrate':
+    case 'limit-reports':
+    case 'trim-feed':
     case 'eager-loading':
     case 'session-state':
     case 'idempotency-keys':

@@ -123,6 +123,7 @@ export const team: Messages['team'] = {
   unindexed: (n) =>
     n === 1 ? '1 forma de consulta no tiene índice' : `${n} formas de consulta no tienen índice`,
   slowQuery: 'Hay un incidente de consulta lenta',
+  incidentOn: (name) => `${name} está en curso`,
   engineering: 'Ingeniería',
   team: 'Equipo',
   sPayroll: (p0: string | number | null) => `${p0}/s de nómina`,

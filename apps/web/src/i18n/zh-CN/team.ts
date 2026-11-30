@@ -111,6 +111,7 @@ export const team: Messages['team'] = {
   debtIs: (percent) => `技术债 ${percent}%`,
   unindexed: (n) => `${n} 种查询形态没有索引`,
   slowQuery: '慢查询事故正在进行',
+  incidentOn: (name) => `${name}正在进行`,
   engineering: '工程',
   team: '团队',
   sPayroll: (p0) => `工资支出 ${p0}/秒`,

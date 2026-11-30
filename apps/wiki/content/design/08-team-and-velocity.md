@@ -627,6 +627,38 @@ The other four tasks:
 | Fix migration bugs | 1   | Queued by a migration: the new Stack stops failing requests.              |
 | Upgrade clusters   | 24  | Every Kubernetes Cluster runs a supported version for a calendar quarter. |
 
+### Condition tasks
+
+Real teams fill the gaps between big projects with small jobs that a live problem or a shipped
+kind makes worth doing. Quorum shows these only while their condition holds, so the list stays
+short.
+
+An **incident task** shows only while its incident is running, and ships the fix that ends it.
+
+| Task                   | DH  | Ends                |
+| ---------------------- | --- | ------------------- |
+| Roll back the deploy   | 2   | Bad deploy          |
+| Renew the certificate  | 1   | Certificate expired |
+| Clear old logs         | 2   | Disk full           |
+| Revert the config      | 1   | Bad config push     |
+| Rewrite the regex      | 3   | Regex backtracking  |
+| Reset OPcache          | 1   | Stale OPcache       |
+| Purge the cached pages | 1   | Cached page leak    |
+| Vacuum the tables      | 4   | Table bloat         |
+
+A **kind task** shows once the Company serves its Request kind. Each one is a fix: it trims that
+kind's bytes or queries for good.
+
+| Task                     | DH  | Kind     | Effect          |
+| ------------------------ | --- | -------- | --------------- |
+| Lazy-load images         | 3   | `page`   | Payload −30%    |
+| Select only used columns | 4   | `read`   | Payload −25%    |
+| Cache popular searches   | 6   | `search` | `q-search` −30% |
+| Resize images on upload  | 6   | `upload` | Payload −40%    |
+| Adaptive bitrate         | 16  | `media`  | Payload −25%    |
+| Limit report date ranges | 6   | `report` | `q-scan` −30%   |
+| Trim the feed page       | 4   | `feed`   | Payload −30%    |
+
 ## Spikes
 
 A **Spike** is a Team's time-boxed work on the running Study

@@ -3310,6 +3310,60 @@ export const catalog: Catalog = {
       name: 'Test de charge',
       effect: 'Montre chaque Nœud à deux fois la demande, pendant un jour calendaire',
     },
+    'roll-back': {
+      name: 'Annuler le déploiement',
+      effect: 'Met fin à un mauvais déploiement : la dernière bonne version repart',
+    },
+    'renew-certificate': {
+      name: 'Renouveler le certificat',
+      effect: 'Met fin à Certificat expiré',
+    },
+    'clear-logs': {
+      name: 'Effacer les vieux logs',
+      effect: 'Met fin à Disque plein : les vieux logs sont supprimés',
+    },
+    'revert-config': {
+      name: 'Annuler la configuration',
+      effect: 'Met fin à une mauvaise configuration poussée',
+    },
+    'fix-regex': { name: 'Réécrire la regex', effect: 'Met fin au backtracking de regex' },
+    'reset-opcache': { name: 'Réinitialiser OPcache', effect: 'Met fin à OPcache périmé' },
+    'purge-pages': {
+      name: 'Purger les pages en cache',
+      effect: 'Met fin à une fuite de page en cache',
+    },
+    'vacuum-tables': {
+      name: 'Faire un vacuum des tables',
+      effect: 'Met fin au gonflement des tables',
+    },
+    'lazy-images': {
+      name: 'Chargement différé des images',
+      effect: 'Les pages envoient 30% d’octets en moins',
+    },
+    'select-columns': {
+      name: 'Ne lire que les colonnes utiles',
+      effect: 'Les lectures API envoient 25% d’octets en moins',
+    },
+    'cache-search': {
+      name: 'Mettre en cache les recherches populaires',
+      effect: 'Requêtes de recherche −30%',
+    },
+    'resize-uploads': {
+      name: 'Redimensionner les images à l’envoi',
+      effect: 'Les envois renvoient 40% d’octets en moins',
+    },
+    'adaptive-bitrate': {
+      name: 'Débit adaptatif',
+      effect: 'La vidéo envoie 25% d’octets en moins',
+    },
+    'limit-reports': {
+      name: 'Limiter les plages de dates des rapports',
+      effect: 'Scans de rapports −30%',
+    },
+    'trim-feed': {
+      name: 'Alléger la page du fil',
+      effect: 'Les fils envoient 30% d’octets en moins',
+    },
   },
   vecIndexes: {
     exact: { name: 'Exact' },

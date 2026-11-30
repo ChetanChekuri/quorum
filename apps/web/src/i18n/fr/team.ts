@@ -119,6 +119,7 @@ export const team: Messages['team'] = {
   unindexed: (n) =>
     n === 1 ? '1 forme de requête n’a pas d’index' : `${n} formes de requête n’ont pas d’index`,
   slowQuery: 'Un incident de requête lente est en cours',
+  incidentOn: (name) => `${name} est en cours`,
   engineering: 'Ingénierie',
   team: 'Équipe',
   sPayroll: (p0) => `Salaires : ${p0}/s`,

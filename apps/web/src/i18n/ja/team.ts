@@ -112,6 +112,7 @@ export const team: Messages['team'] = {
   debtIs: (percent) => `技術的負債 ${percent}%`,
   unindexed: (n) => `${n}個のクエリ形状にインデックスがありません`,
   slowQuery: 'スロークエリのインシデントが発生中',
+  incidentOn: (name) => `${name}が発生中`,
   engineering: 'エンジニアリング',
   team: 'チーム',
   sPayroll: (p0) => `人件費${p0}/s`,

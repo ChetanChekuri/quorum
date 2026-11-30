@@ -128,6 +128,7 @@ export const team = {
   debtIs: (percent: string | number) => `Tech debt is ${percent}%`,
   unindexed: (n: number) => `${n} query ${n === 1 ? 'shape has' : 'shapes have'} no index`,
   slowQuery: 'A Slow query incident is running',
+  incidentOn: (name: string) => `${name} is running now`,
   engineering: 'Engineering',
   team: 'Team',
   sPayroll: (p0: string | number | null) => `${p0}/s payroll`,

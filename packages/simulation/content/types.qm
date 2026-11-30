@@ -225,7 +225,11 @@
       (dh number)
       (research (union ResearchId null))
       (effect string)
-      (internal boolean))))
+      (internal boolean)
+      (kind (union RequestKind null))
+      (ends (array IncidentId))
+      (payload (partial (record RequestKind number)))
+      (queries (partial (record BackendKind number))))))
 
 (type ResearchTeamKind (literal "product" "platform" "sre" "data" "security"))
 
