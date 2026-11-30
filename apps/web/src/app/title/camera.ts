@@ -220,6 +220,11 @@ export const TreeCamera = Mount.make('TreeCamera', {}, (element: HTMLElement) =>
             const key = open.dataset.memory ?? ''
             const fresh = key !== openKey
             openKey = key
+            /* The root menu sits in the middle of the stage whenever it fits. */
+            if (open.classList.contains('is-main') && r.fits) {
+              const middle = (element.clientHeight - (r.tail - r.head)) / 2 - r.head
+              return aim(middle, fresh ? 'open' : 'glide')
+            }
             if (!fresh) return aim(clampY(cameraY), 'glide')
             /* Every column hangs from the top, so a new one rests at the same
                height, its head one margin below the stage's top edge: the
