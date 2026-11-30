@@ -1,4 +1,5 @@
-import { causeOf, isDown, warmOf } from '@quorum/simulation/life'
+import { restored } from '@quorum/simulation/actions'
+import { isDown, warmOf } from '@quorum/simulation/life'
 import type { Ledger } from '@quorum/simulation/ledger'
 import type { Game } from '@quorum/simulation/state'
 import { priceOf, refundOf } from '@quorum/simulation/lookups'
@@ -62,23 +63,8 @@ export const pushUndo = (board: Board, entry: Undo): Pick<Board, 'undo' | 'redo'
 export const undoAvailable = (board: Board): boolean => board.undo.length > 0
 export const redoAvailable = (board: Board): boolean => board.redo.length > 0
 
-const restore = (game: Game, entry: Undo, cash: number): Game => ({
-  ...game,
-  nodes: entry.nodes.map((node) => {
-    const now = game.nodes.find((current) => current.id === node.id)
-    if (!now) return node
-    const failed = isDown(now.life) && causeOf(now.life) !== 'restart'
-    return {
-      ...node,
-      credits: now.credits,
-      leak: now.leak,
-      ...(failed ? { life: now.life, downAt: now.downAt } : {}),
-    }
-  }),
-  links: entry.links,
-  nextId: Math.max(entry.nextId, game.nextId),
-  cash: game.cash + cash,
-})
+const restore = (game: Game, entry: Undo, cash: number): Game =>
+  restored(game, entry.nodes, entry.links, entry.nextId, cash)
 
 const settledCash = (game: Game, entry: Undo): number => {
   const ids = new Set(entry.nodes.map((node) => node.id))

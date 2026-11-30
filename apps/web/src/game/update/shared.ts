@@ -380,10 +380,24 @@ export const reverse = (
   verb: 'Undid' | 'Redid',
 ): UpdateResult => {
   if (typeof reversal === 'string') return withToast(model, reasonIn(say(model), reversal), 'plain')
-  if (roomLive(model)) return withToast(model, say(model).room.notAvailable, 'warn')
   const challenge = boardChallenge(model.board)
   if (challenge && challenge._tag !== 'Building')
     return withToast(model, say(model).toasts.rebuildToChange, 'warn')
+  /* A Room runs the restore as an Intent; the browser keeps its own stacks. */
+  const intents: ReadonlyArray<Intent> | null = roomLive(model)
+    ? [
+        {
+          ns: 'actions',
+          name: 'restoreBoard',
+          args: [
+            reversal.game.nodes,
+            reversal.game.links,
+            reversal.game.nextId,
+            reversal.game.cash - model.board.game.cash,
+          ],
+        },
+      ]
+    : null
   const measured = beginChange(
     model.board,
     `${verb} ${reversal.label}`,
@@ -400,10 +414,15 @@ export const reverse = (
     },
   }
   const t = say(model).toasts
+  const sent =
+    intents === null
+      ? []
+      : [SendRoom.make({ message: { _tag: 'Intents', id: model.room.seq, intents } })]
   return withToast(
-    next,
+    intents === null ? next : { ...next, room: { ...next.room, seq: next.room.seq + 1 } },
     verb === 'Undid' ? t.undid(reversal.label) : t.redid(reversal.label),
     'plain',
+    sent,
   )
 }
 

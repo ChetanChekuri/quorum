@@ -1,4 +1,4 @@
-import { RUNNING, warming, withWarm } from './life.ts'
+import { RUNNING, causeOf, isDown as lifeDown, warming, withWarm } from './life.ts'
 import { PROMOTE_DATA_LOSS } from './generated/replica.ts'
 import { step as roundStep } from './era-round-machine.ts'
 import { step as moveStep } from './data-move-machine.ts'
@@ -1201,6 +1201,44 @@ export const replace = (game: Game, id: string): Action =>
           patch(paid, id, restarted(node)),
         ),
   )
+
+/* Undo and redo put a snapshot of the board back. A Node keeps the credits and
+   leak it has run up since, and one that went down for a failure stays down. */
+export const restored = (
+  game: Game,
+  nodes: ReadonlyArray<GameNode>,
+  links: Game['links'],
+  nextId: number,
+  cash: number,
+): Game => ({
+  ...game,
+  nodes: nodes.map((node) => {
+    const now = game.nodes.find((current) => current.id === node.id)
+    if (!now) return node
+    const failed = lifeDown(now.life) && causeOf(now.life) !== 'restart'
+    return {
+      ...node,
+      credits: now.credits,
+      leak: now.leak,
+      ...(failed ? { life: now.life, downAt: now.downAt } : {}),
+    }
+  }),
+  links,
+  nextId: Math.max(nextId, game.nextId),
+  cash: game.cash + cash,
+})
+
+/* A Room runs the same restore a browser does for its own undo and redo. */
+export const restoreBoard = (
+  game: Game,
+  nodes: ReadonlyArray<GameNode>,
+  links: Game['links'],
+  nextId: number,
+  cash: number,
+): Action =>
+  Number.isFinite(cash) && game.cash + cash >= 0
+    ? ok(restored(game, nodes, links, nextId, cash))
+    : notAllowed('Not enough Cash to undo that.')
 
 export const restartable = (node: GameNode): boolean => {
   const def = COMPONENTS[node.type]

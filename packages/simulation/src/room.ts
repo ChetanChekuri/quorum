@@ -100,6 +100,7 @@ const NOT_A_MOVE = [
   'offer',
   'raise',
   'restartable',
+  'restored',
   'rollRestore',
   'shortOfCash',
   'upgradeAll',

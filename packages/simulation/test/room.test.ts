@@ -33,6 +33,19 @@ describe('plans', () => {
     expect(planOf('hire', ['platform'])).toEqual({ ns: 'work', name: 'hire', args: ['platform'] })
   })
 
+  test('a restore of the board is a move a seat can make', () => {
+    const plan = planOf('restoreBoard', [game.nodes, game.links, game.nextId, -5])
+    expect(plan).not.toBeNull()
+    const applied = applyIntent(game, plan!)
+    expect(Result.isSuccess(applied)).toBe(true)
+    if (Result.isSuccess(applied)) expect(applied.success.cash).toBe(game.cash - 5)
+    expect(
+      Result.isFailure(
+        applyIntent(game, intent('restoreBoard', game.nodes, game.links, 1, -game.cash - 1)),
+      ),
+    ).toBe(true)
+  })
+
   test('an action only a vote may take has no plan', () => {
     expect(planOf('raise', [])).toBeNull()
     expect(planOf('decline', [])).toBeNull()
