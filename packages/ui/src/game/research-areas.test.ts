@@ -9,7 +9,7 @@ const views = areaTracks.flatMap((track) => [
 
 test('every item has a cell of its own in its track', () => {
   const seen = new Set<string>()
-  for (const layout of views.filter((view) => view.cell.w === 124)) {
+  for (const layout of views.filter((view) => view.cell.w === 132)) {
     for (const spot of layout.spots.values()) {
       const cell = `${layout.track}:${spot.x}:${spot.y}`
       expect(seen.has(cell), cell).toBe(false)

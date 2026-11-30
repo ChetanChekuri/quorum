@@ -157,7 +157,8 @@ const quiet = (model: Model, message: Message, after: Model): boolean =>
   QUIET.has(message._tag) ||
   (message._tag === 'DashboardChanged' &&
     (message.message._tag === 'Hovered' || message.message._tag === 'PostmortemChosen')) ||
-  (message._tag === 'ResearchChanged' && message.message._tag === 'SheetResized') ||
+  (message._tag === 'ResearchChanged' &&
+    (message.message._tag === 'SheetResized' || message.message._tag === 'SideResized')) ||
   ((message._tag === 'TeamChanged' || message._tag === 'ResearchChanged') &&
     message.message._tag === 'DragChanged' &&
     after.board.game === model.board.game)

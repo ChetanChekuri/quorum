@@ -249,11 +249,11 @@ const routed = (points: ReadonlyArray<Point>, radius: number): string => {
 /* A cell is wide enough for the longest word of a name in every locale, so no name breaks inside a
    word. The name is 20 narrower than its cell, which keeps it clear of the lines between cells. */
 const SIZES = {
-  wide: { cellW: 124, cellH: 78, head: 14, padX: 12, padBottom: 14, edge: 12, lane: 7 },
-  compact: { cellW: 112, cellH: 74, head: 10, padX: 6, padBottom: 10, edge: 8, lane: 5 },
+  wide: { cellW: 132, cellH: 88, head: 14, padX: 12, padBottom: 14, edge: 12, lane: 7 },
+  compact: { cellW: 120, cellH: 82, head: 10, padX: 6, padBottom: 10, edge: 8, lane: 5 },
 }
 /* The icon keeps its size when the text grows. */
-const ICON = 30
+const ICON = 34
 
 /* A track taller than this many rows wraps onto a second shelf to the right of the first, with
    its own Eras, so the tree grows sideways and stays as tall as the window. */

@@ -270,6 +270,7 @@ export const Research = Schema.Struct({
   poolsOpen: Schema.Boolean,
   drag: Drag.DragModel,
   sheetWidth: Schema.Finite,
+  sideWidth: Schema.Finite,
 })
 export type Research = typeof Research.Type
 

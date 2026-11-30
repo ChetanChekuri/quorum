@@ -77,6 +77,9 @@ import {
   SHEET_DEFAULT_WIDTH_PX,
   SHEET_MAX_WIDTH_PX,
   SHEET_MIN_WIDTH_PX,
+  SIDE_DEFAULT_WIDTH_PX,
+  SIDE_MAX_WIDTH_PX,
+  SIDE_MIN_WIDTH_PX,
   STUDY_QUEUE,
   queueIndex,
   speedFactorOf,
@@ -220,7 +223,7 @@ const insightChip = (
    Effect UI on the ported group badge. */
 const researchMark = (
   entry: ResearchDef,
-  size: 'sm' | 'lg',
+  size: 'sm' | 'md' | 'lg',
   muted: boolean,
   h: H<Message>,
 ): Content => {
@@ -235,10 +238,15 @@ const researchMark = (
                 width: '11',
                 height: '11',
               })
-            : css({
-                width: '7',
-                height: '7',
-              }),
+            : size === 'md'
+              ? css({
+                  width: '8',
+                  height: '8',
+                })
+              : css({
+                  width: '7',
+                  height: '7',
+                }),
           h,
           muted,
         )
@@ -252,10 +260,15 @@ const researchMark = (
                 width: '11',
                 height: '11',
               })
-            : css({
-                width: '7',
-                height: '7',
-              }),
+            : size === 'md'
+              ? css({
+                  width: '8',
+                  height: '8',
+                })
+              : css({
+                  width: '7',
+                  height: '7',
+                }),
           h,
           muted,
           colorOf(look),
@@ -977,7 +990,7 @@ const NODE = css({
   gap: '0.5',
   borderRadius: 'lg',
   paddingInline: '1',
-  paddingTop: '0.5',
+  paddingBlock: '2',
   textAlign: 'center',
 })
 const NODE_LIVE = css({
@@ -1031,7 +1044,6 @@ const nodeView = (
   left: number,
   top: number,
   width: number,
-  height: number,
   state: State,
   far: boolean,
   focused: boolean,
@@ -1053,7 +1065,7 @@ const nodeView = (
             state === 'owned' ? '' : cx(FOG, grey ? FOG_FAR : FOG_NEAR),
           ),
         )
-        .children(researchMark(entry, 'sm', grey || state === 'saving', h)),
+        .children(researchMark(entry, 'md', grey || state === 'saving', h)),
       state === 'saving'
         ? h.span
             .attr('data-study-share', String(Math.round(share * 100)))
@@ -1067,7 +1079,7 @@ const nodeView = (
               }),
             )
             .style({ clipPath: `inset(${Math.round((1 - share) * 100)}% 0 0 0)` })
-            .children(researchMark(entry, 'sm', false, h))
+            .children(researchMark(entry, 'md', false, h))
         : undefined,
       state === 'owned'
         ? h.span
@@ -1085,7 +1097,7 @@ const nodeView = (
         cx(
           css({
             maxWidth: '100%',
-            fontSize: 'type.10-5',
+            fontSize: 'type.11-5',
             lineHeight: '1.25',
             fontWeight: 'medium',
             lineClamp: 2,
@@ -1101,7 +1113,6 @@ const nodeView = (
     left: `${left}px`,
     top: `${top}px`,
     width: `${width}px`,
-    height: `${height}px`,
   }
   const shape = cx(NODE, far || dim ? css({ opacity: 0.4 }) : '')
   return far
@@ -1331,9 +1342,8 @@ const tree = (
         return lazyNode(entry.id, nodeView, [
           entry,
           spot.x - layout.cell.w / 2 + 6,
-          spot.y - layout.icon / 2 - 3,
+          spot.y - layout.icon / 2 - 8,
           layout.cell.w - 12,
-          layout.cell.h - 4,
           state,
           isFar(game, entry, state),
           open && entry.id === focus.id,
@@ -2625,17 +2635,34 @@ const sheetBounds = (panel: number): Readonly<{ min: number; max: number }> => (
   max: Math.max(SHEET_MIN_WIDTH_PX, Math.min(SHEET_MAX_WIDTH_PX, panel - TREE_MIN)),
 })
 
-const clampSheet = (width: number, panel: number): number => {
-  const { min, max } = sheetBounds(panel)
-  return Math.round(Math.max(min, Math.min(max, width)))
-}
+const sideBounds = (panel: number): Readonly<{ min: number; max: number }> => ({
+  min: SIDE_MIN_WIDTH_PX,
+  max: Math.max(SIDE_MIN_WIDTH_PX, Math.min(SIDE_MAX_WIDTH_PX, panel - TREE_MIN)),
+})
 
-const attachResize = (host: HTMLElement, offer: (width: number) => void): (() => void) => {
-  const sheet = host.parentElement
-  if (!sheet) return () => {}
+type Resizer = Readonly<{
+  /* The edge of the pane that holds the handle. Dragging the left edge left widens the pane. */
+  edge: 'left' | 'right'
+  bounds: (panel: number) => Readonly<{ min: number; max: number }>
+  initial: number
+}>
+
+const attachResize = (
+  host: HTMLElement,
+  offer: (width: number) => void,
+  { edge, bounds, initial }: Resizer,
+): (() => void) => {
+  const pane = host.parentElement
+  if (!pane) return () => {}
   const events = new AbortController()
+  /* How far the width grows for each pixel the pointer moves right. */
+  const grow = edge === 'left' ? -1 : 1
+  const clamp = (width: number, panel: number): number => {
+    const { min, max } = bounds(panel)
+    return Math.round(Math.max(min, Math.min(max, width)))
+  }
   let start: { id: number; x: number; width: number; panel: number } | null = null
-  const panelWidth = () => sheet.parentElement?.clientWidth ?? window.innerWidth
+  const panelWidth = () => pane.parentElement?.clientWidth ?? window.innerWidth
   const down = (event: PointerEvent) => {
     if (event.button !== 0) return
     event.preventDefault()
@@ -2643,14 +2670,14 @@ const attachResize = (host: HTMLElement, offer: (width: number) => void): (() =>
     start = {
       id: event.pointerId,
       x: event.clientX,
-      width: sheet.offsetWidth,
+      width: pane.offsetWidth,
       panel: panelWidth(),
     }
     host.dataset['resizing'] = ''
   }
   const move = (event: PointerEvent) => {
     if (!start || start.id !== event.pointerId) return
-    offer(clampSheet(start.width - (event.clientX - start.x), start.panel))
+    offer(clamp(start.width + grow * (event.clientX - start.x), start.panel))
   }
   const up = (event: PointerEvent) => {
     if (!start || start.id !== event.pointerId) return
@@ -2661,19 +2688,19 @@ const attachResize = (host: HTMLElement, offer: (width: number) => void): (() =>
   const key = (event: KeyboardEvent) => {
     const step = event.shiftKey ? 64 : 16
     const panel = panelWidth()
-    const width = sheet.offsetWidth
+    const width = pane.offsetWidth
     switch (event.key) {
       case 'ArrowLeft':
-        offer(clampSheet(width + step, panel))
+        offer(clamp(width - grow * step, panel))
         break
       case 'ArrowRight':
-        offer(clampSheet(width - step, panel))
+        offer(clamp(width + grow * step, panel))
         break
       case 'Home':
-        offer(sheetBounds(panel).max)
+        offer(bounds(panel).max)
         break
       case 'End':
-        offer(sheetBounds(panel).min)
+        offer(bounds(panel).min)
         break
       default:
         return
@@ -2684,30 +2711,44 @@ const attachResize = (host: HTMLElement, offer: (width: number) => void): (() =>
   host.addEventListener('pointermove', move, { signal: events.signal })
   host.addEventListener('pointerup', up, { signal: events.signal })
   host.addEventListener('pointercancel', up, { signal: events.signal })
-  host.addEventListener('dblclick', () => offer(clampSheet(SHEET_DEFAULT_WIDTH_PX, panelWidth())), {
+  host.addEventListener('dblclick', () => offer(clamp(initial, panelWidth())), {
     signal: events.signal,
   })
   host.addEventListener('keydown', key, { signal: events.signal })
   return () => events.abort()
 }
 
-const ResearchResize = Mount.makeStream('ResearchResize', {}, (element: HTMLElement) =>
-  Stream.callback<Message>((queue) =>
-    Effect.scoped(
-      Effect.gen(function* () {
-        const offer = (width: number) =>
-          Queue.offerUnsafe(
-            queue,
-            Message.ResearchChanged({ message: ResearchMessage.SheetResized({ width }) }),
+const resizeStream = (
+  name: string,
+  resizer: Resizer,
+  message: (width: number) => ResearchMessage,
+) =>
+  Mount.makeStream(name, {}, (element: HTMLElement) =>
+    Stream.callback<Message>((queue) =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const offer = (width: number) =>
+            Queue.offerUnsafe(queue, Message.ResearchChanged({ message: message(width) }))
+          yield* Effect.acquireRelease(
+            Effect.sync(() => attachResize(element, offer, resizer)),
+            (dispose) => Effect.sync(dispose),
           )
-        yield* Effect.acquireRelease(
-          Effect.sync(() => attachResize(element, offer)),
-          (dispose) => Effect.sync(dispose),
-        )
-        return yield* Effect.never
-      }),
+          return yield* Effect.never
+        }),
+      ),
     ),
-  ),
+  )
+
+const ResearchResize = resizeStream(
+  'ResearchResize',
+  { edge: 'left', bounds: sheetBounds, initial: SHEET_DEFAULT_WIDTH_PX },
+  (width) => ResearchMessage.SheetResized({ width }),
+)
+
+const SideResize = resizeStream(
+  'SideResize',
+  { edge: 'right', bounds: sideBounds, initial: SIDE_DEFAULT_WIDTH_PX },
+  (width) => ResearchMessage.SideResized({ width }),
 )
 
 const detail = (model: Model, entry: ResearchDef, h: H<Message>): Content => {
@@ -3418,7 +3459,10 @@ export const researchPanel = (
     .key('research')
     .attr('data-research-panel', '')
     .attr('data-exit', 'gesture')
-    .style({ '--sheet-w': open ? `${model.board.research.sheetWidth}px` : '0px' })
+    .style({
+      '--sheet-w': open ? `${model.board.research.sheetWidth}px` : '0px',
+      '--side-w': `${model.board.research.sideWidth}px`,
+    })
     .class(
       cx(
         css({
@@ -3457,7 +3501,7 @@ export const researchPanel = (
               css({
                 position: 'relative',
                 display: 'flex',
-                width: '64',
+                width: 'var(--side-w)',
                 flexShrink: '0',
                 flexDirection: 'column',
                 backgroundColor: 'card',
@@ -3533,6 +3577,59 @@ export const researchPanel = (
               trackList(model, focus, track, found, h),
               isPhone() ? undefined : queuePanel(model, open ? focus.id : null, h),
               model.board.research.poolsOpen ? poolList(model, h) : undefined,
+              h.div
+                .key('side-resize')
+                .attr('role', 'separator')
+                .attr('aria-orientation', 'vertical')
+                .attr('aria-label', t.research.resizePane)
+                .attr('title', t.research.resizePane)
+                .attr('aria-valuemin', String(SIDE_MIN_WIDTH_PX))
+                .attr('aria-valuemax', String(SIDE_MAX_WIDTH_PX))
+                .attr('aria-valuenow', String(Math.round(model.board.research.sideWidth)))
+                .attr('tabindex', '0')
+                .onMount(SideResize({}))
+                .class(
+                  cx(
+                    css({
+                      position: 'absolute',
+                      insetBlock: '0',
+                      right: '-1',
+                      zIndex: '10',
+                      width: '2',
+                      cursor: 'col-resize',
+                      touchAction: 'none',
+                      _focusVisible: {
+                        outlineWidth: '2px',
+                        outlineStyle: 'solid',
+                        outlineColor: 'primary',
+                      },
+                      _compact: { display: 'none' },
+                    }),
+                    'group',
+                  ),
+                )
+                .children(
+                  h.span
+                    .class(
+                      css({
+                        pointerEvents: 'none',
+                        position: 'absolute',
+                        insetBlock: '0',
+                        left: '0.5',
+                        width: '0.5',
+                        backgroundColor: 'transparent',
+                        transitionProperty: 'background-color',
+                        transitionDuration: 'fast',
+                        transitionTimingFunction: 'out',
+                        '.group:hover &': {
+                          backgroundColor:
+                            'color-mix(in oklab, var(--foreground) 20%, transparent)',
+                        },
+                        '.group[data-resizing] &': { backgroundColor: 'primaryStrong' },
+                      }),
+                    )
+                    .children(),
+                ),
             ),
           h.div
             .class(

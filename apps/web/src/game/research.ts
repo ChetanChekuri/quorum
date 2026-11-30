@@ -25,6 +25,7 @@ export const ResearchMessage = UiSchema.TaggedEnum({
   StudyCancelled: { id: ResearchId },
   PoolsToggled: {},
   SheetResized: { width: Schema.Finite },
+  SideResized: { width: Schema.Finite },
   LeverBuilt: { kind: LeverKindId },
   LeverRemoved: { kind: LeverKindId },
 })
@@ -44,6 +45,9 @@ export type ResearchOutMessage = typeof ResearchOutMessage.Type
 export const SHEET_MIN_WIDTH_PX = 280
 export const SHEET_MAX_WIDTH_PX = 640
 export const SHEET_DEFAULT_WIDTH_PX = 320
+export const SIDE_MIN_WIDTH_PX = 224
+export const SIDE_MAX_WIDTH_PX = 440
+export const SIDE_DEFAULT_WIDTH_PX = 272
 
 export const EMPTY_RESEARCH: Research = {
   focus: null,
@@ -54,6 +58,7 @@ export const EMPTY_RESEARCH: Research = {
   poolsOpen: false,
   drag: Drag.init(),
   sheetWidth: SHEET_DEFAULT_WIDTH_PX,
+  sideWidth: SIDE_DEFAULT_WIDTH_PX,
 }
 
 type ResearchReturn = UpdateReturnWithOutMessage<Research, ResearchMessage, ResearchOutMessage>
@@ -110,6 +115,12 @@ export const updateResearch = (research: Research, message: ResearchMessage): Re
     StudyCancelled: ({ id }) => out(research, ResearchOutMessage.Cancel({ id })),
     LeverBuilt: ({ kind }) => out(research, ResearchOutMessage.LeverUp({ kind })),
     LeverRemoved: ({ kind }) => out(research, ResearchOutMessage.LeverDown({ kind })),
+    SideResized: ({ width }) => ({
+      model: {
+        ...research,
+        sideWidth: Math.round(Math.max(SIDE_MIN_WIDTH_PX, Math.min(SIDE_MAX_WIDTH_PX, width))),
+      },
+    }),
     SheetResized: ({ width }) => ({
       model: {
         ...research,
