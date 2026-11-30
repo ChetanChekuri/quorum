@@ -331,8 +331,8 @@ A balance change passes when the Balanced bot meets its limits on seeds 1–5 (`
 
 ## Dominance
 
-Pillar 2 says no option strictly dominates another. Within each language, every runtime must beat
-each of its siblings by at least 10% on one reference score:
+Pillar 2 says no option should be a trap. Within each language, every runtime is meant to beat each
+of its siblings by at least 10% on one reference score:
 
 - Throughput on the real Ledger of a Pre-seed Design.
 - RAM per process.
@@ -348,6 +348,11 @@ each of its siblings by at least 10% on one reference score:
 Each language's frameworks follow the same rule: no framework is at least as good as a sibling on
 every score (CPU, memory, velocity, coordination, debt, background hours, per-kind CPU and value,
 startup, ORM, cacheability, native build, and the six axes) and better on one.
+
+The catalog keeps some options that sit closer than that on purpose, because the choice is fun and
+because a beginner needs a simple pick: Apache `mod_php` against PHP-FPM, Tomcat against virtual
+threads, Deno against Node.js, and the light frameworks against "No framework". They are flavour, not
+a ranking of real technology, and the card names the difference the Simulation reads.
 
 Across languages, BEAM holds the most realtime connections per GB, beating Go and Kestrel. The
 option sets are the 28 runtimes, each language's frameworks, the instance families (Burstable,

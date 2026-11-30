@@ -604,127 +604,159 @@ export const catalog: Catalog = {
   },
   frameworks: {
     none: {
+      blurb:
+        'Rapide à l’exécution, lent pour développer des fonctionnalités. Les frameworks légers coûtent un peu de CPU et accélèrent les fonctionnalités.',
       name: 'Sans framework',
-      blurb: 'Rapide à l’exécution, lent pour développer des fonctionnalités.',
     },
     jetzig: {
-      name: 'Jetzig',
       blurb:
-        'Routage par fichiers, templates, requêtes de base de données et tâches de fond dans une seule boîte : les fonctionnalités sortent vite. 1,3× le CPU et 25 Mo par processus, sur une chaîne d’outils jeune.',
+        'Routes par fichiers, templates, requêtes et jobs dans une seule boîte : 1,4× de vélocité pour 1,3× de CPU et 25 Mo, avec 15 % de coordination en moins et 20 % d’heures de fond en moins. Une toolchain jeune.',
+      name: 'Jetzig',
     },
     tokamak: {
-      name: 'Tokamak',
       blurb:
-        'Un conteneur d’injection de dépendances au-dessus de http.zig : le câblage explicite réduit la coordination et la dette technique. 1,05× le CPU et 5 Mo par processus, avec un petit écosystème.',
+        'Injection de dépendances explicite : 1,2× de vélocité pour 1,05× de CPU et 5 Mo, avec 30 % de coordination en moins et 10 % de dette en moins. Un petit écosystème.',
+      name: 'Tokamak',
     },
     servant: {
-      name: 'Servant',
       blurb:
-        'Le type de l’API est le contrat : le routage, les clients et la documentation en découlent, donc les équipes se coordonnent moins et dérivent moins. 1,0× le CPU et 2 Mo par processus, avec une courbe d’apprentissage au niveau des types.',
+        'Le type d’API est le contrat : 1,1× de vélocité sans CPU supplémentaire et 2 Mo, avec 30 % de coordination en moins et 20 % de dette en moins. Une courbe d’apprentissage des types.',
+      name: 'Servant',
     },
     ihp: {
-      name: 'IHP',
       blurb:
-        'Tout est inclus : génération de code, constructeur de requêtes typé et file de tâches intégrée. Les fonctionnalités sortent vite à 1,3× le CPU et 40 Mo par processus, sur une chaîne d’outils basée sur Nix.',
+        'Tout inclus : génération de code, constructeur de requêtes typé et file de jobs, pour 1,4× de vélocité à 1,3× de CPU et 40 Mo, avec 10 % de coordination en moins et 20 % d’heures de fond en moins. Une toolchain basée sur Nix.',
+      name: 'IHP',
     },
     laravel: {
-      name: 'Laravel',
       blurb:
-        "Livre des fonctionnalités vite, et le travail d'arrière-plan coûte 20 % d'heures de dev en moins. 1,8× le CPU (1,1× en mode worker), et Eloquent fait 3 requêtes de lecture là où 1 suffirait.",
+        'Le plus rapide pour livrer du PHP : 1,45× de vélocité pour 1,8× de CPU (1,1× en mode worker) et 20 % d’heures de fond en moins. Eloquent fait 3 requêtes de lecture là où 1 suffirait ; Symfony coûte moins de CPU et se construit plus lentement.',
+      name: 'Laravel',
     },
     rails: {
-      name: 'Rails',
       blurb:
-        'Expédie les fonctionnalités rapidement, les pages vues rapportent 20 % de plus. 1,5× CPU et requêtes N+1.',
+        'Tout inclus : 1,5× de vélocité pour 1,5× de CPU et 70 Mo, des pages qui rapportent 20 % de plus et des requêtes N+1 d’Active Record. Sinatra est plus léger et plus lent à construire.',
+      name: 'Rails',
     },
     express: {
-      name: 'Express',
       blurb:
-        'Minimal et partout. 1,1× le CPU, et la prolifération des middlewares fait croître la dette technique 10 % plus vite.',
+        'Minimal et partout : 1,2× de vélocité pour 1,1× de CPU et 10 Mo, et l’enchevêtrement de middleware fait croître la dette 10 % plus vite. NestJS ajoute la structure ; Next.js ajoute le rendu.',
+      name: 'Express',
     },
     django: {
-      name: 'Django',
       blurb:
-        "Livre des fonctionnalités vite, et les outils internes coûtent 30 % d'heures de dev en moins grâce au site d'administration. 1,4× le CPU et des requêtes N+1.",
+        'Tout inclus : 1,4× de vélocité pour 1,4× de CPU et 30 Mo, avec N+1 d’ORM et des outils internes à −30 % d’heures. FastAPI est async et moins gourmand en CPU, sans admin.',
+      name: 'Django',
     },
     symfony: {
+      blurb:
+        'Structure stricte : 1,25× de vélocité pour 1,5× de CPU, avec 30 % de coordination en moins et une dette 30 % plus lente. Laravel livre plus vite ; Symfony garde un gros code moins cher.',
       name: 'Symfony',
-      blurb:
-        'Structure stricte : 30 % de coordination en moins et une dette technique 30 % plus lente. 1,5× le CPU et aucune requête N+1.',
     },
-    sinatra: { name: 'Sinatra', blurb: 'Léger. CPU ×1,1.' },
-    flask: { name: 'Flask', blurb: 'Léger. CPU ×1,1.' },
-    gin: { name: 'Gin', blurb: 'Un routeur léger. CPU ×1,05.' },
+    sinatra: {
+      blurb:
+        'Un routeur minimal : CPU ×1,1 et 5 Mo pour des fonctionnalités 10 % plus rapides. Ni ORM ni structure.',
+      name: 'Sinatra',
+    },
+    flask: {
+      blurb:
+        'Un petit noyau avec les extensions que vous choisissez : CPU ×1,1 et 10 Mo pour des fonctionnalités 10 % plus rapides. Ni ORM ni admin avant de les ajouter.',
+      name: 'Flask',
+    },
+    gin: {
+      blurb:
+        'Du routage seulement : CPU ×1,05 et 5 Mo pour des fonctionnalités 10 % plus rapides que net/http. Apportez votre ORM et votre auth.',
+      name: 'Gin',
+    },
     'spring-boot': {
+      blurb:
+        'Structure pour grandes équipes : 1,1× de vélocité pour 1,3× de CPU, 200 Mo et 15 s de démarrage en plus, avec 30 % de coordination en moins. Quarkus coûte moins de CPU et de mémoire, et se construit plus lentement.',
       name: 'Spring Boot',
-      blurb:
-        'Structure pour les grandes équipes : 30 % de coordination en moins. 1,3× le CPU, 200 Mo de plus et 15 s de plus au démarrage.',
     },
-    aspnet: { name: 'ASP.NET Core', blurb: 'Rapide et complet. CPU ×1,05.' },
-    phoenix: { name: 'Phoenix', blurb: 'Les pages LiveView gagnent 30 % de plus. 1,1 × CPU.' },
-    axum: { name: 'Axum', blurb: 'Construit sur Tokio et Tower. Pas de CPU supplémentaire.' },
-    actix: { name: 'Actix Web', blurb: 'Parmi les plus rapides des benchmarks. 0,95 × CPU.' },
-    fastapi: {
-      name: 'FastAPI',
+    aspnet: {
       blurb:
-        'Validation avec Pydantic et le meilleur écosystème pour relier les modèles : les requêtes `ai` rapportent 15 % de plus. 1,15× le CPU, uniquement sur un serveur ASGI. 10 Mo.',
+        'Le choix par défaut en C# : CPU ×1,05 et 20 Mo pour des fonctionnalités 15 % plus rapides, avec DI, auth et configuration inclus.',
+      name: 'ASP.NET Core',
+    },
+    phoenix: {
+      blurb:
+        'Des canaux pour le temps réel et des pages LiveView 30 % plus rentables : 1,3× de vélocité pour 1,1× de CPU et 20 Mo. Chaque utilisateur connecté tient un processus BEAM.',
+      name: 'Phoenix',
+    },
+    axum: {
+      blurb:
+        'Un routeur et des extracteurs typés sur Tokio : aucun surcoût CPU et 2 Mo pour des fonctionnalités 15 % plus rapides.',
+      name: 'Axum',
+    },
+    actix: {
+      blurb:
+        'Le serveur Rust le plus rapide ici : CPU ×0,95 et 2 Mo, pour des fonctionnalités 10 % plus lentes qu’avec Axum.',
+      name: 'Actix Web',
+    },
+    fastapi: {
+      blurb:
+        'Validation avec Pydantic sur ASGI : 1,3× de vélocité pour 1,15× de CPU et 10 Mo, et des requêtes `ai` 15 % plus rentables. Django donne l’ORM et l’admin pour plus de CPU.',
+      name: 'FastAPI',
     },
     fastify: {
-      name: 'Fastify',
       blurb:
-        'Sérialisation basée sur des schémas : les lectures coûtent 20 % de CPU en moins. Aucun surcoût propre. 5 Mo.',
+        'La sérialisation par schéma fait coûter 20 % de CPU en moins aux lectures : 1,15× de vélocité sans surcoût propre et 5 Mo. Hono est plus petit ; Express a l’écosystème.',
+      name: 'Fastify',
     },
     nextjs: {
-      name: 'Next.js',
       blurb:
-        'Rendu côté serveur et régénération statique incrémentale : les pages rapportent 50 % de plus, pour 1,6× leur CPU, et un CDN peut en servir 40 %. 30 Mo par processus.',
+        'Rendu serveur et régénération statique incrémentale : 1,35× de vélocité et 30 Mo, valeur de `page` ×1,5 à 1,6× leur CPU, et un CDN peut répondre 40 % des pages. Le framework Node le plus lourd.',
+      name: 'Next.js',
     },
     nestjs: {
-      name: 'NestJS',
       blurb:
-        'Structure pour les grandes équipes : 30 % de coordination en moins. 1,3× le CPU et 20 Mo par processus.',
+        'Structure pour grandes équipes : 1,3× de vélocité pour 1,3× de CPU et 20 Mo, avec 30 % de coordination en moins. Express est moins cher et plus souple.',
+      name: 'NestJS',
     },
     fiber: {
-      name: 'Fiber',
       blurb:
-        'Une API de style Express sur fasthttp : aucun surcoût CPU et pas de HTTP/2. 5 Mo par processus.',
+        'Une API façon Express sur fasthttp : 1,15× de vélocité sans CPU supplémentaire et 5 Mo, sans HTTP/2. Gin est l’alternative à API standard.',
+      name: 'Fiber',
     },
     quarkus: {
-      name: 'Quarkus',
       blurb:
-        'Conçu pour les images natives : un build GraalVM prend moitié moins de temps. 1,1× le CPU et 100 Mo par processus.',
+        'Pensé pour les images natives : 1,05× de vélocité pour 1,1× de CPU et 100 Mo, et il divise par deux un build GraalVM. Spring Boot a la structure.',
+      name: 'Quarkus',
     },
     hono: {
+      blurb:
+        'Un routeur sur les standards du Web : aucun surcoût CPU et 2 Mo pour des fonctionnalités 10 % plus rapides. Le plus proche de Sans framework.',
       name: 'Hono',
-      blurb: 'Un petit routeur sur les standards du Web : aucun surcoût CPU. 2 Mo par processus.',
     },
     elysia: {
-      name: 'Elysia',
       blurb:
-        'Conçu pour Bun, avec des types vérifiés du serveur au client : la dette technique croît 15 % moins vite. Aucun surcoût CPU. 5 Mo par processus.',
+        'Pensé pour Bun, avec des types vérifiés du serveur au client : 1,25× de vélocité sans surcoût CPU et 5 Mo, et la dette croît 15 % plus lentement. Il faut Bun.',
+      name: 'Elysia',
     },
     koa: {
-      name: 'Koa',
       blurb:
-        'Le successeur d’Express, bâti sur les fonctions async : 1,05× le CPU. 5 Mo par processus.',
+        'Des fonctions async et peu d’autre chose : CPU ×1,05 et 5 Mo pour des fonctionnalités 15 % plus rapides.',
+      name: 'Koa',
     },
     adonis: {
-      name: 'AdonisJS',
       blurb:
-        'Les idées de Laravel sur Node.js : livre vite des fonctionnalités. 1,4× le CPU, 25 Mo par processus, et l’ORM Lucid fait des requêtes N+1.',
+        'Les idées de Laravel sur Node.js : 1,4× de vélocité pour 1,4× de CPU et 25 Mo, et l’ORM Lucid fait des requêtes N+1.',
+      name: 'AdonisJS',
     },
     codeigniter: {
+      blurb:
+        'Un petit framework PHP qui ne gêne pas : CPU ×1,1 et 4 Mo pour des fonctionnalités 10 % plus rapides.',
       name: 'CodeIgniter',
-      blurb: 'Un petit framework PHP qui ne gêne pas : 1,1× le CPU. 4 Mo par processus.',
     },
     sanic: {
+      blurb:
+        'Async depuis la base : 1,2× de vélocité pour 1,05× de CPU et 10 Mo. Flask coûte moins cher à l’exécution et se construit plus lentement.',
       name: 'Sanic',
-      blurb: 'Asynchrone de bout en bout : 1,05× le CPU. 10 Mo par processus.',
     },
     rocket: {
-      name: 'Rocket',
       blurb:
-        'Un routage typé avec peu de code répétitif : le plus rapide à écrire en Rust. 1,05× le CPU. 3 Mo par processus.',
+        'Un routage typé avec peu de code répétitif : CPU ×1,05 et 3 Mo pour des fonctionnalités 30 % plus rapides.',
+      name: 'Rocket',
     },
   },
   glossary: {
@@ -2971,142 +3003,142 @@ export const catalog: Catalog = {
   runtimes: {
     mod_php: {
       blurb:
-        "Apache démarre un processus par requête en vol, jusqu'à 150. Chaque processus intègre PHP, donc RAM s'épuise plus tôt.",
+        "Gratuit au départ. Apache lance un processus par requête en cours, jusqu'à 150, à 60 Mo chacun. Dans le jeu, il tourne à la vitesse de PHP-FPM : l'amélioration achète de la RAM et le contrôle du pool, pas du débit.",
       name: 'Apache mod_php',
     },
     php_fpm: {
       blurb:
-        "Un pool fixe de processus PHP derrière NGINX. Chaque demande d'attente détient un processus. Rien partagé : pas de fuite.",
+        "Le même CPU qu'Apache pour 40 Mo par worker, dans un pool que vous dimensionnez, avec les modes static, dynamic ou ondemand. Le même rien partagé, et pas de connexions temps réel.",
       name: 'PHP-FPM',
     },
     php_worker: {
       blurb:
-        'FrankenPHP, RoadRunner ou Octane : l’application démarre une fois, donc la surcharge du framework par requête disparaît. Perd le « rien de partagé » : les fuites mémoire et le mélange d’état redeviennent possibles.',
+        'FrankenPHP, RoadRunner ou Octane : l’app démarre une fois, donc un framework lourd coûte 1,1× le CPU par requête au lieu de 1,8×. La même vitesse de 0,15× que les autres serveurs PHP, sans le rien partagé : l’état peut fuir et la mémoire peut fuir entre les requêtes.',
       name: 'PHP en mode worker',
     },
     swoole: {
       blurb:
-        "Des coroutines sur une boucle d'événements, des E/S asynchrones comme Node.js et aucun surcoût de framework par requête. Les extensions bloquantes figent la boucle. Tient des connexions temps réel à 20 Ko chacune.",
+        'Le seul serveur PHP qui tient des connexions temps réel, à 20 Ko chacune. Une boucle d’événements comme Node.js à la même vitesse de 0,15×, sans surcoût de framework par requête, et une extension bloquante arrête toutes les requêtes.',
       name: 'Swoole',
     },
     puma: {
       blurb:
-        'Un processus par cœur, 5 threads chacun. Les threads se chevauchent en attente ; le GVL conserve CPU sur un seul cœur.',
+        'Cinq threads par processus, et le GVL garde le CPU sur un seul cœur. L’attente se recouvre, et une connexion temps réel coûte 100 Ko. La même vitesse et 180 Mo qu’Unicorn et Falcon : la différence, ce sont les threads.',
       name: 'Puma',
     },
     unicorn: {
       blurb:
-        'Un processus Rails par emplacement : simple et robuste, et gourmand en mémoire. Une requête en attente immobilise tout un processus, donc il refuse les connexions temps réel.',
+        'Un processus par requête : le pool est donc la limite, et une requête en attente occupe tout son processus. La même vitesse et 180 Mo que Puma, et il refuse les connexions temps réel.',
       name: 'Unicorn',
     },
     falcon: {
       blurb:
-        'Les fibres tiennent de nombreuses connexions inactives par processus. Une gem bloquante fige la boucle. 100 Ko par connexion.',
+        'Des fibres : beaucoup de connexions inactives par processus, sans thread par requête. La même vitesse et 180 Mo que Puma, à 100 Ko par connexion, et une gem qui bloque arrête la boucle.',
       name: 'Falcon',
     },
     node: {
       blurb:
-        "Une boucle d'événement. L'attente ne coûte rien, mais elle utilise un cœur et une requête lente bloque les autres.",
+        'Une boucle d’événement sur un seul cœur : vitesse 0,7, 80 Mo et 20 Ko par connexion temps réel. Attendre est gratuit, mais une requête gourmande en CPU bloque toutes les autres. Deno la fait tourner 10 % plus lentement ; Bun, 20 % plus vite.',
       name: 'Node.js',
     },
     node_cluster: {
       blurb:
-        "Une boucle d'événement par cœur. Utilise chaque noyau ; la mémoire et les connexions augmentent avec les cœurs.",
+        'Une boucle d’événement par cœur dans une seule carte : tous les cœurs, avec la mémoire et les connexions qui augmentent avec eux. Ajouter des copies répartit le même travail entre les cartes.',
       name: 'Node.js cluster',
     },
     bun: {
       blurb:
-        "Une boucle d'événements plus rapide avec un démarrage instantané : il s'adapte et se déploie mieux que Node.js. 60 Mo et aucun démarrage. Moins mature : un paquet qui fonctionne sur Node.js peut y casser.",
+        'Une boucle d’événement plus rapide au démarrage instantané : vitesse 0,85 et 60 Mo, donc elle monte en charge et se déploie mieux que Node.js. Moins mature : un paquet qui marche sur Node.js peut casser dessus.',
       name: 'Bun',
     },
     deno: {
       blurb:
-        'Les permissions bloquent la plupart des attaques de chaîne d’approvisionnement, au prix de 10 % de vélocité : moins de paquets sont compatibles. La même boucle d’événements que Node.js.',
+        'La boucle de Node avec un bac à sable de permissions : la seconde réponse à un incident de chaîne d’approvisionnement, au prix de 10 % de vélocité et de moins de paquets compatibles.',
       name: 'Deno',
     },
     gunicorn: {
       blurb:
-        'Un pool de processus de synchronisation, une requête chacun. Comme PHP-FPM avec plus de mémoire par processus.',
+        'Une requête par processus dans un pool que vous dimensionnez : vitesse 0,2, 120 Mo par processus et aucune connexion temps réel. Une requête lente remplit le pool pendant que le CPU dort. Uvicorn et gevent attendent sans tenir de processus.',
       name: 'Gunicorn',
     },
     gevent: {
       blurb:
-        "Les threads verts tiennent de nombreuses attentes d'E/S par processus : une base lente ne bloque plus un worker. Le monkey patching peut casser une bibliothèque. 30 Ko par connexion.",
+        'Des threads verts qui attendent sans tenir de processus : la même vitesse 0,2 et 120 Mo que Gunicorn, à 30 Ko par connexion. Le monkey patching peut casser une bibliothèque.',
       name: 'Gunicorn avec gevent',
     },
     uvicorn: {
       blurb:
-        'Asynchrone comme Node.js, avec un CPU plus lent : un appel bloquant bloque la boucle. Tient les connexions temps réel aux 30 Ko du design chacune.',
+        'Une boucle d’événement avec un GIL : la même vitesse 0,2 et 120 Mo que Gunicorn, à 30 Ko par connexion. Un appel bloquant arrête la boucle.',
       name: 'Uvicorn ASGI',
     },
     python_ft: {
       blurb:
-        "De vrais threads parallèles sur chaque cœur, 10 % plus lents par thread, et un thread par connexion n'est pas bon marché. Les extensions C pas encore prêtes coûtent des heures de dev. 8 threads et 100 Ko par connexion.",
+        'Des threads sans GIL : tous les cœurs depuis un processus de 120 Mo, à 10 % plus lent par thread et 100 Ko par connexion. Les extensions C pas prêtes coûtent des heures de développement.',
       name: 'CPython à threads libres',
     },
     pypy: {
       blurb:
-        "Trois fois le CPU Python pur de Gunicorn, après un échauffement JIT. Un faible support des extensions C signifie aucun bonus d'écosystème ML. 200 Mo par worker.",
+        'Un JIT pour le Python pur : trois fois le CPU de Gunicorn après 15 s de chauffe, à 200 Mo par processus. Pas de bonus ML, et les extensions C sont mal prises en charge.',
       name: 'PyPy',
     },
     go: {
       blurb:
-        "Goroutines sur chaque cœur. L'attente coûte quelques Ko, pas un processus. GC prend CPU lorsque le tas est plein.",
+        'Des goroutines sur chaque cœur : vitesse 1,0, 30 Mo, 10 Ko par connexion et une pause GC de 1 ms. Une panique dans une goroutine de fond tue quand même le processus.',
       name: 'Go net/http',
     },
     fasthttp: {
       blurb:
-        'Un quart plus rapide que net/http au prix de 10 % de vélocité : l’API n’est pas standard, certains middlewares ne fonctionnent pas, et il n’y a pas de HTTP/2.',
+        'Un quart de CPU de plus que net/http pour 10 % de vélocité en moins : vitesse 1,25 à 30 Mo, avec une API non standard, pas de HTTP/2 et du middleware qui ne marche pas.',
       name: 'fasthttp',
     },
     tomcat: {
       blurb:
-        'Un JVM, 200 threads sur chaque noyau. Démarre à une vitesse de 30 % et chauffe pendant 30 s. Chaque requête en attente contient un thread.',
+        'Un JVM, 200 threads sur chaque cœur, qui démarre à 30 % et chauffe 30 s. Une requête en attente occupe un thread et 1 Mo. Les threads virtuels sont la même machine et la même vitesse, avec 10 Ko par connexion au lieu de 1 Mo.',
       name: 'Tomcat',
     },
     java_virtual: {
       blurb:
-        'L’attente n’immobilise plus un thread de plateforme, donc une base lente n’ajoute que de la latence. Les appels natifs (JNI) épinglent encore un porteur, et la JVM chauffe toujours 30 s. Les connexions temps réel coûtent 10 Ko.',
+        'L’attente n’immobilise plus un thread de plateforme : la même vitesse 1,1 à chaud et les mêmes 500 Mo que Tomcat, avec 10 Ko par connexion temps réel au lieu de 1 Mo. Les appels natifs épinglent encore un porteur, et la JVM chauffe toujours 30 s.',
       name: 'Threads virtuels Java',
     },
     webflux: {
       blurb:
-        'Très forte concurrence sur une boucle par processus, et 20 % plus lent à écrire et à déboguer. Un appel bloquant fige la boucle, et la JVM chauffe toujours. 400 Mo.',
+        'Une boucle d’événement sur la JVM : vitesse 1,1 à chaud en 100 Mo au lieu des 500 de Tomcat, pour 20 % de vélocité en moins. Un appel bloquant l’arrête ; les threads virtuels en 500 Mo sont l’autre façon d’attendre à moindre coût.',
       name: 'Spring WebFlux',
     },
     graal: {
       blurb:
-        'Démarre en moins de 100 ms sans échauffement, avec 60 % de la mémoire de la JVM et 0,80× sa vitesse, pour des builds trois fois plus longs. Un thread par connexion, comme Tomcat. Idéal pour les Fonctions serverless.',
+        'Une image native : pas de chauffe, vitesse 0,8 et 200 Mo au lieu des 500 de Tomcat, avec des builds trois fois plus longs. Un thread par connexion, et le serveur Java pour les Serverless Functions.',
       name: 'Image native GraalVM',
     },
     kestrel: {
       blurb:
-        '.NET asynchrone sur chaque cœur. L’attente n’immobilise aucun thread. La montée en régime du JIT est plus courte que sur la JVM.',
+        'Async sur chaque cœur : vitesse 1,1, 150 Mo et une chauffe plus courte que la JVM, avec des pauses GC de 15 ms. Native AOT échange 20 % de vitesse contre un démarrage instantané.',
       name: 'Kestrel',
     },
     native_aot: {
       blurb:
-        'Pas de JIT : il démarre à pleine vitesse, et plus petit : 100 Mo. 0,90× la vitesse, et les bibliothèques à réflexion lourde demandent des heures de dev.',
+        'Pas de JIT : démarrage instantané à vitesse 0,9 et 100 Mo au lieu des 150 de Kestrel, et les bibliothèques à forte réflexion coûtent des heures de développement.',
       name: 'Native AOT',
     },
     beam: {
       blurb:
-        "Processus préemptifs sur chaque cœur. Aucune requête n'en bloque une autre et chaque processus collecte ses propres déchets. CPU lent.",
+        'Des processus préemptifs sur chaque cœur : vitesse 0,45, 100 Mo et 5 Ko par connexion, et aucune requête n’en bloque une autre. Le serveur temps réel le moins cher, et le CPU le plus lent.',
       name: 'BEAM',
     },
     tokio: {
       blurb:
-        'Tâches asynchrones sur chaque cœur, pas de GC, peu de mémoire. Une tâche lourde CPU bloque un thread de travail.',
+        'Des tâches async sur chaque cœur : vitesse 1,4, 10 Mo, 5 Ko par connexion, pas de GC. Une tâche gourmande en CPU bloque un thread de travail, et le langage coûte 40 % de vélocité.',
       name: 'Tokio',
     },
     zig: {
       blurb:
-        'Du code natif avec des allocateurs explicites, sans GC. Un serveur de 64 threads utilise tous les cœurs, mais chaque requête en attente occupe un thread. L’état persistant peut fuir.',
+        'Du code natif sans GC et 64 threads OS : vitesse 1,3 et 24 Mo, à 256 Ko par connexion car une requête en attente tient un thread. La mémoire manuelle fuit encore.',
       name: 'Serveur Zig multithread',
     },
     warp: {
       blurb:
-        'Warp répartit des threads GHC légers sur les cœurs. Des spécialistes productifs, mais une compilation et un recrutement plus lents. Les attentes d’E/S n’occupent aucun thread système ; le GC du tas partagé ajoute des pauses et un coût CPU.',
+        'Des threads GHC sur chaque cœur : vitesse 0,85, 80 Mo, 16 Ko par connexion et des pauses GC sur un tas partagé. Des spécialistes productifs, avec des builds plus lents et des recrutements plus rares.',
       name: 'Haskell (GHC + Warp)',
     },
   },

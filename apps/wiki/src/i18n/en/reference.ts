@@ -269,7 +269,7 @@ export const reference = {
     aliases: ['stack', 'language', 'framework'],
     entityAlias: 'framework',
     intro:
-      'Each App Server runs one Stack. The language sets how fast the team writes code and what it costs to hire. The runtime sets how the server handles many requests at once. The framework adds speed of work, and costs CPU and memory on each request.',
+      'Each App Server runs one Stack. The language sets how fast the team writes code and what it costs to hire. The runtime sets how the server handles many requests at once. The framework adds speed of work, and costs CPU and memory on each request. A few options sit closer to each other in the game than their real counterparts do: they are here for flavour and for the puzzle, not as a ranking of real technology.',
     axes: {
       throughput: 'Throughput',
       tail: 'Tail latency',

@@ -22,6 +22,18 @@ Both added the second language for one kind of work while the team was small.
 requests and it deploys by copying files. Node.js is fast on I/O, but one CPU-heavy request stalls the
 whole process. The Simulation models the reasons, so the player learns where each choice wins.
 
+### Flavour, not a benchmark
+
+Some options sit closer to each other in the Simulation than their real counterparts do, and a few are
+there because the choice is fun to make. Apache `mod_php` and PHP-FPM run at the same 0.15× CPU speed,
+so the upgrade buys 40 MB a process instead of 60 MB, a pool you size, and the pool modes. Tomcat and
+Java virtual threads share 500 MB, the same warm speed and the same 30 s warmup, and differ in waiting
+slots and in realtime memory: 10 KB a connection against 1 MB.
+Deno trails Node.js by 10% velocity for its permission sandbox. The light frameworks such as Sinatra,
+Flask, Gin and Hono are close cousins of "No framework". None of this is a ranking of real
+technology: the Tradeoff card names the numbers the Simulation reads, and the game compresses or
+bends them on purpose.
+
 ## The six axes
 
 Every Stack choice moves along these axes. The Tradeoff card shows all six as a radar chart, plus

@@ -437,111 +437,148 @@ export const catalog: Catalog = {
     'usage-pricing': { name: '按用量计费', effect: '导出、写入、AI 请求和 Webhook 的收入增加 15%' },
   },
   frameworks: {
-    none: { name: '无框架', blurb: '运行快，功能开发慢。' },
+    none: {
+      blurb: '运行快，功能开发慢。轻量框架用一点 CPU 换取更快的功能开发。',
+      name: '无框架',
+    },
     jetzig: {
-      name: 'Jetzig',
       blurb:
-        '文件路由、模板、数据库查询和后台任务一应俱全：功能交付快。CPU 1.3×，每个进程 25 MB，工具链较年轻。',
+        '文件路由、模板、查询和任务装在一处：速度 1.4×，代价是 CPU 1.3× 和 25 MB，协调少 15%、后台工时少 20%。工具链还年轻。',
+      name: 'Jetzig',
     },
     tokamak: {
-      name: 'Tokamak',
       blurb:
-        '基于 http.zig 的依赖注入容器：显式接线减少协调和技术债。CPU 1.05×，每个进程 5 MB，生态较小。',
+        '显式依赖注入：速度 1.2×，代价是 CPU 1.05× 和 5 MB，协调少 30%、技术债慢 10%。生态很小。',
+      name: 'Tokamak',
     },
     servant: {
-      name: 'Servant',
       blurb:
-        'API 类型就是契约：路由、客户端和文档都由它推导，团队协调更少、偏移更少。CPU 1.0×，每个进程 2 MB，但有类型层面的学习曲线。',
+        'API 类型就是契约：速度 1.1×，没有额外 CPU、2 MB，协调少 30%、技术债慢 20%。有类型层面的学习曲线。',
+      name: 'Servant',
     },
     ihp: {
-      name: 'IHP',
       blurb:
-        '开箱即用：代码生成、类型安全查询构建器和内置任务队列。CPU 1.3×，每个进程 40 MB，功能交付快，但基于 Nix 工具链。',
+        '全家桶：代码生成、类型化查询构建器和任务队列，速度 1.4×，代价是 CPU 1.3× 和 40 MB，协调少 10%、后台工时少 20%。基于 Nix 的工具链。',
+      name: 'IHP',
     },
     laravel: {
-      name: 'Laravel',
       blurb:
-        '功能交付快，后台工作少花 20% 的开发工时。CPU 1.8×（worker 模式下 1.1×），Eloquent 一次读取会发出 3 条查询。',
+        '交付 PHP 最快的方式：速度 1.45×，代价是 CPU 1.8×（worker 模式 1.1×），后台开发时间少 20%。Eloquent 把一次读取做成三次；Symfony 的 CPU 更便宜，但开发更慢。',
+      name: 'Laravel',
     },
     rails: {
+      blurb:
+        '全家桶：速度 1.5×，代价是 CPU 1.5× 和 70 MB，页面价值高 20%，Active Record 有 N+1。Sinatra 更轻，开发更慢。',
       name: 'Rails',
-      blurb: '功能上线快，页面访问收入增加 20%。CPU 消耗为 1.5 倍，并有 N+1 查询。',
     },
-    express: { name: 'Express', blurb: '精简且无处不在。CPU 1.1×，中间件泛滥让技术债增长快 10%。' },
+    express: {
+      blurb:
+        '最小且无处不在：速度 1.2×，代价是 CPU 1.1× 和 10 MB，中间件蔓延让技术债快 10%。NestJS 给结构，Next.js 给渲染。',
+      name: 'Express',
+    },
     django: {
+      blurb:
+        '全家桶：速度 1.4×，代价是 CPU 1.4× 和 30 MB，ORM 有 N+1，内部工具省 30% 开发时间。FastAPI 是 async、CPU 更便宜，但没有管理后台。',
       name: 'Django',
-      blurb: '功能交付快，借助管理站点，内部工具少花 30% 的开发工时。CPU 1.4×，并有 N+1 查询。',
     },
     symfony: {
-      name: 'Symfony',
-      blurb: '结构严谨：协调成本少 30%，技术债增长慢 30%。CPU 1.5×，没有 N+1 查询。',
-    },
-    sinatra: { name: 'Sinatra', blurb: '轻量。CPU 消耗为 1.1 倍。' },
-    flask: { name: 'Flask', blurb: '轻量。CPU 消耗为 1.1 倍。' },
-    gin: { name: 'Gin', blurb: '轻量路由器。CPU 消耗为 1.05 倍。' },
-    'spring-boot': {
-      name: 'Spring Boot',
-      blurb: '为大团队提供结构：协调成本少 30%。CPU 1.3×，多 200 MB，启动多 15 秒。',
-    },
-    aspnet: { name: 'ASP.NET Core', blurb: '快速且功能齐全。CPU 消耗为 1.05 倍。' },
-    phoenix: { name: 'Phoenix', blurb: 'LiveView 页面收入增加 30%。CPU 消耗为 1.1 倍。' },
-    axum: { name: 'Axum', blurb: '基于 Tokio 和 Tower。不增加 CPU 消耗。' },
-    actix: { name: 'Actix Web', blurb: '基准测试中速度名列前茅。CPU 消耗为 0.95 倍。' },
-    fastapi: {
-      name: 'FastAPI',
       blurb:
-        '使用 Pydantic 校验，并拥有最好的模型胶水生态：`ai` 请求多赚 15%。CPU 1.15×，且仅限 ASGI 服务器。10 MB。',
+        '严格结构：速度 1.25×，代价是 CPU 1.5×，协调少 30%、技术债慢 30%。Laravel 交付更快；Symfony 让大代码库更便宜。',
+      name: 'Symfony',
+    },
+    sinatra: {
+      blurb: '薄路由：CPU 1.1×、5 MB，功能开发快 10%。没有 ORM，也没有结构。',
+      name: 'Sinatra',
+    },
+    flask: {
+      blurb: '自选扩展的小核心：CPU 1.1×、10 MB，功能开发快 10%。ORM 和管理后台要自己加。',
+      name: 'Flask',
+    },
+    gin: {
+      blurb: '只做路由：CPU 1.05×、5 MB，功能开发比 net/http 快 10%。ORM 和鉴权自己带。',
+      name: 'Gin',
+    },
+    'spring-boot': {
+      blurb:
+        '给大团队的结构：速度 1.1×，代价是 CPU 1.3×、200 MB 和多 15 秒启动，协调少 30%。Quarkus 的 CPU 和内存更便宜，开发更慢。',
+      name: 'Spring Boot',
+    },
+    aspnet: {
+      blurb: 'C# 的默认选择：CPU 1.05×、20 MB，功能开发快 15%，自带依赖注入、鉴权和配置。',
+      name: 'ASP.NET Core',
+    },
+    phoenix: {
+      blurb:
+        '实时通道和值钱 30% 的 LiveView：速度 1.3×，代价是 CPU 1.1× 和 20 MB。每个在线用户占一个 BEAM 进程。',
+      name: 'Phoenix',
+    },
+    axum: {
+      blurb: 'Tokio 上的路由和类型化提取器：没有 CPU 开销，2 MB，功能开发快 15%。',
+      name: 'Axum',
+    },
+    actix: {
+      blurb: '这里最快的 Rust 服务器：CPU 0.95×、2 MB，功能开发比 Axum 慢 10%。',
+      name: 'Actix Web',
+    },
+    fastapi: {
+      blurb:
+        'ASGI 上的 Pydantic 校验：速度 1.3×，代价是 CPU 1.15× 和 10 MB，`ai` 请求值钱 15%。Django 用更多 CPU 给你 ORM 和管理后台。',
+      name: 'FastAPI',
     },
     fastify: {
+      blurb:
+        '基于 schema 的序列化让读取少花 20% CPU：速度 1.15×，自身没有开销、5 MB。Hono 更小；Express 有生态。',
       name: 'Fastify',
-      blurb: '基于模式的序列化：读取少用 20% 的 CPU。自身没有开销。5 MB。',
     },
     nextjs: {
-      name: 'Next.js',
       blurb:
-        '服务端渲染和增量静态再生：页面多赚 50%，CPU 为 1.6×，CDN 可应答其中 40%。每个进程 30 MB。',
+        '服务端渲染和增量静态再生：速度 1.35× 和 30 MB，`page` 价值 1.5×、CPU 1.6×，CDN 能回答 40% 的页面。最重的 Node 框架。',
+      name: 'Next.js',
     },
     nestjs: {
+      blurb:
+        '给大团队的结构：速度 1.3×，代价是 CPU 1.3× 和 20 MB，协调少 30%。Express 更便宜也更松散。',
       name: 'NestJS',
-      blurb: '为大团队提供结构：协调成本少 30%。CPU 1.3×，每个进程 20 MB。',
     },
     fiber: {
+      blurb:
+        'fasthttp 上的 Express 风格 API：速度 1.15×，没有额外 CPU、5 MB，没有 HTTP/2。Gin 是标准 API 的替代。',
       name: 'Fiber',
-      blurb: '基于 fasthttp 的 Express 风格 API：没有 CPU 开销，不支持 HTTP/2。每个进程 5 MB。',
     },
     quarkus: {
+      blurb:
+        '为原生镜像而生：速度 1.05×，代价是 CPU 1.1× 和 100 MB，还把 GraalVM 构建减半。Spring Boot 有结构。',
       name: 'Quarkus',
-      blurb: '为原生镜像而生：GraalVM 构建时间减半。CPU 1.1×，每个进程 100 MB。',
     },
     hono: {
+      blurb: '基于 Web 标准的路由：没有 CPU 开销，2 MB，功能开发快 10%。最接近无框架的选择。',
       name: 'Hono',
-      blurb: '基于 Web 标准的小型路由：没有 CPU 开销。每个进程 2 MB。',
     },
     elysia: {
-      name: 'Elysia',
       blurb:
-        '为 Bun 而生，类型从服务端检查到客户端：技术债增长慢 15%。没有 CPU 开销。每个进程 5 MB。',
+        '为 Bun 而生，从服务端到客户端都有类型检查：速度 1.25×，没有 CPU 开销、5 MB，技术债慢 15%。需要 Bun。',
+      name: 'Elysia',
     },
     koa: {
+      blurb: 'async 函数，几乎没有别的：CPU 1.05×、5 MB，功能开发快 15%。',
       name: 'Koa',
-      blurb: 'Express 的继任者，基于 async 函数：CPU 1.05×。每个进程 5 MB。',
     },
     adonis: {
-      name: 'AdonisJS',
       blurb:
-        'Laravel 的理念搬到 Node.js：功能交付快。CPU 1.4×，每个进程 25 MB，Lucid ORM 会产生 N+1 查询。',
+        'Laravel 的想法搬到 Node.js：速度 1.4×，代价是 CPU 1.4× 和 25 MB，Lucid ORM 会产生 N+1 查询。',
+      name: 'AdonisJS',
     },
     codeigniter: {
+      blurb: '不碍事的小型 PHP 框架：CPU 1.1×、4 MB，功能开发快 10%。',
       name: 'CodeIgniter',
-      blurb: '不碍事的小型 PHP 框架：CPU 1.1×。每个进程 4 MB。',
     },
     sanic: {
+      blurb: '从底层就是 async：速度 1.2×，代价是 CPU 1.05× 和 10 MB。Flask 运行更便宜，开发更慢。',
       name: 'Sanic',
-      blurb: '从底层起就是异步：CPU 1.05×。每个进程 10 MB。',
     },
     rocket: {
+      blurb: '类型安全的路由，样板代码少：CPU 1.05×、3 MB，功能开发快 30%。',
       name: 'Rocket',
-      blurb: '类型安全的路由，样板代码少：Rust 中写起来最快。CPU 1.05×。每个进程 3 MB。',
     },
   },
   glossary: {
@@ -2447,135 +2484,142 @@ export const catalog: Catalog = {
   runtimes: {
     mod_php: {
       blurb:
-        'Apache 为每个正在处理的请求启动一个进程，最多 150 个。每个进程都内嵌 PHP，因此内存很快就会耗尽。',
+        '开局免费。Apache 为每个进行中的请求运行一个进程，最多 150 个，每个 60 MB。在游戏里它的速度和 PHP-FPM 相同：升级买到的是内存和连接池控制，而不是吞吐。',
       name: 'Apache mod_php',
     },
     php_fpm: {
       blurb:
-        'NGINX 后方固定数量的 PHP 工作进程。每个等待中的请求占用一个工作进程。请求间不共享状态：没有内存泄漏。',
+        '与 Apache 相同的 CPU，每个工作进程 40 MB，连接池大小由你设定，并有 static、dynamic、ondemand 三种模式。同样是无共享，并且不能承载实时连接。',
       name: 'PHP-FPM',
     },
     php_worker: {
       blurb:
-        'FrankenPHP、RoadRunner 或 Octane：应用只启动一次，框架的每请求开销随之消失。失去“无共享”，内存泄漏与状态串扰重新可能出现。',
+        'FrankenPHP、RoadRunner 或 Octane：应用只启动一次，所以重型框架的每请求 CPU 从 1.8× 降到 1.1×。与其他 PHP 服务器相同的 0.15× 速度，但失去了无共享：状态可能串味，内存可能在请求间泄漏。',
       name: 'PHP worker 模式',
     },
     swoole: {
       blurb:
-        '事件循环上的协程，像 Node.js 一样异步 I/O，每个请求没有框架开销。阻塞扩展会卡住循环。可承载实时连接，每个 20 KB。',
+        '唯一能承载实时连接的 PHP 服务器，每个 20 KB。像 Node.js 一样的事件循环，同样是 0.15× 速度，没有每请求的框架开销，而阻塞的扩展会让所有请求卡住。',
       name: 'Swoole',
     },
     puma: {
       blurb:
-        '每个核心一个进程，每个进程 5 个线程。线程可交叠等待；GVL 将 CPU 执行限制在单个核心上。',
+        '每个进程五个线程，GVL 让 CPU 留在一个核心上。等待可以重叠，实时连接每个 100 KB。与 Unicorn 和 Falcon 相同的速度和 180 MB，区别在线程。',
       name: 'Puma',
     },
     unicorn: {
       blurb:
-        '每个槽位一个 Rails 进程：简单可靠，但吃内存。一个等待中的请求就占住整个进程，因此拒绝实时连接。',
+        '每个请求一个进程，所以连接池就是上限，等待中的请求占住整个进程。与 Puma 相同的速度和 180 MB，并且不能承载实时连接。',
       name: '独角兽',
     },
     falcon: {
-      blurb: '纤程让每个进程可持有大量空闲连接。阻塞的 gem 会卡住循环。每个连接 100 KB。',
+      blurb:
+        '纤程：每个进程持有大量空闲连接，不需要每请求一个线程。与 Puma 相同的速度和 180 MB，每个连接 100 KB，阻塞的 gem 会卡住事件循环。',
       name: 'Falcon',
     },
     node: {
-      blurb: '单个事件循环。等待没有额外开销，但只使用一个核心，一个慢请求就会拖住所有其他请求。',
+      blurb:
+        '一个核心上一个事件循环：速度 0.7、80 MB、每个实时连接 20 KB。等待免费，但一个吃 CPU 的请求会卡住其他所有请求。Deno 慢 10%，Bun 快 20%。',
       name: 'Node.js',
     },
     node_cluster: {
-      blurb: '每个核心一个事件循环。用上所有核心，内存和连接数也随核心数增加。',
+      blurb:
+        '一张卡上每个核心一个事件循环：用上所有核心，内存和连接随核心数增加。增加副本可以把同样的工作分到多张卡。',
       name: 'Node.js 集群',
     },
     bun: {
       blurb:
-        '更快的事件循环，启动即时，因此比 Node.js 更适合自动扩缩和部署。60 MB，无启动时间。不够成熟：在 Node.js 上能用的包可能在它上面出错。',
+        '更快的事件循环，启动瞬间完成：速度 0.85、60 MB，所以自动扩缩和部署都比 Node.js 好。不够成熟：能在 Node.js 上跑的包可能在它上面坏掉。',
       name: 'Bun',
     },
     deno: {
       blurb:
-        '权限机制挡住大多数供应链攻击，代价是功能开发慢 10%：兼容的软件包更少。事件循环与 Node.js 相同。',
+        '带权限沙箱的 Node 事件循环：供应链事件的第二种答案，代价是功能开发慢 10%、兼容包更少。',
       name: 'Deno',
     },
     gunicorn: {
-      blurb: '一组同步工作进程，每个处理一个请求。类似 PHP-FPM，但每个工作进程消耗更多内存。',
+      blurb:
+        '自定大小的连接池，一个工作进程处理一个请求：速度 0.2、每工作进程 120 MB，不能承载实时连接。慢查询会在 CPU 空闲时占满连接池。Uvicorn 和 gevent 等待时不占用工作进程。',
       name: 'Gunicorn',
     },
     gevent: {
       blurb:
-        '绿色线程让每个进程可同时等待大量 I/O，因此慢数据库不再占住 worker。猴子补丁可能让某个库出错。每个连接 30 KB。',
+        '等待时不占用工作进程的绿色线程：和 Gunicorn 一样的速度 0.2、120 MB，每个连接 30 KB。猴子补丁可能弄坏某个库。',
       name: 'Gunicorn 配 gevent',
     },
     uvicorn: {
       blurb:
-        '像 Node.js 一样异步，但 CPU 更慢：阻塞调用会卡住循环。按设计的每个连接 30 KB 保持实时连接。',
+        '带 GIL 的事件循环：和 Gunicorn 一样的速度 0.2、120 MB，每个连接 30 KB。阻塞调用会卡住循环。',
       name: 'Uvicorn ASGI',
     },
     python_ft: {
       blurb:
-        '每个核心上都是真正的并行线程，每线程慢 10%，每个连接一个线程并不便宜。尚未就绪的 C 扩展会花费开发工时。8 个线程，每个连接 100 KB。',
+        '没有 GIL 的线程：一个 120 MB 的进程用上所有核心，每线程慢 10%，每个连接 100 KB。没准备好的 C 扩展要花开发时间。',
       name: '自由线程 CPython',
     },
     pypy: {
       blurb:
-        '纯 Python 的 CPU 性能是 Gunicorn 的三倍，需要 JIT 预热。对 C 扩展支持差，因此没有 ML 生态加成。每个 worker 200 MB。',
+        '纯 Python 的 JIT：预热 15 秒后是 Gunicorn 的三倍 CPU 速度，每工作进程 200 MB。没有 ML 加成，C 扩展支持很差。',
       name: 'PyPy',
     },
     go: {
       blurb:
-        'Goroutine 分布于所有核心。等待只需几 KB 内存，不占用工作进程。堆满时，GC 会消耗 CPU。',
+        '所有核心上的 goroutine：速度 1.0、30 MB、每个连接 10 KB、GC 停顿 1 ms。后台 goroutine 里的 panic 仍会让进程崩溃。',
       name: 'Go net/http',
     },
     fasthttp: {
       blurb:
-        '比 net/http 快四分之一，代价是功能开发慢 10%：API 非标准，部分中间件不可用，也没有 HTTP/2。',
+        '比 net/http 多用四分之一 CPU，功能开发慢 10%：速度 1.25、30 MB，API 不标准、没有 HTTP/2，还有些中间件不能用。',
       name: 'fasthttp',
     },
     tomcat: {
       blurb:
-        '一个 JVM，200 个线程在所有核心上运行。启动时只有 30% 的速度，需预热 30 秒。每个等待中的请求占用一个线程。',
+        '一个 JVM，所有核心上 200 个线程，启动时只有 30% 速度，需预热 30 秒。等待中的请求占用一个线程和 1 MB。虚拟线程是同一台机器、同样的速度，每个连接 10 KB 而不是 1 MB。',
       name: 'Tomcat',
     },
     java_virtual: {
       blurb:
-        '等待不再占住平台线程，慢数据库只增加延迟。原生 (JNI) 调用仍会钉住载体线程，JVM 仍要预热 30 秒。实时连接每个 10 KB。',
+        '等待不再占住平台线程：与 Tomcat 相同的 1.1 温态速度和 500 MB，实时连接每个 10 KB 而不是 1 MB。原生调用仍会钉住载体线程，JVM 仍要预热 30 秒。',
       name: 'Java 虚拟线程',
     },
     webflux: {
       blurb:
-        '每个进程一个循环即可实现极高并发，但构建和调试慢 20%。阻塞调用会卡住循环，JVM 仍需预热。400 MB。',
+        'JVM 上的事件循环：用 100 MB 而不是 Tomcat 的 500 MB 拿到 1.1 的温态速度，代价是功能开发慢 20%。阻塞调用会卡住它；500 MB 的虚拟线程是另一种便宜的等待方式。',
       name: 'Spring WebFlux',
     },
     graal: {
       blurb:
-        '启动时间不到 100 毫秒，无需预热，内存为 JVM 的 60%，速度为其 0.80×，构建时间为三倍。每个连接一个线程，与 Tomcat 相同。非常适合无服务器函数。',
+        '原生镜像：没有预热，速度 0.8、200 MB 而不是 Tomcat 的 500 MB，构建时间是三倍。每个连接一个线程，是 Serverless Functions 的 Java 服务器。',
       name: 'GraalVM 原生镜像',
     },
     kestrel: {
-      blurb: '.NET 在所有核心上异步运行。等待不占用线程，JIT 预热比 JVM 更短。',
+      blurb:
+        '所有核心上的 async：速度 1.1、150 MB，预热比 JVM 短，GC 停顿 15 ms。Native AOT 用 20% 速度换瞬间启动。',
       name: 'Kestrel',
     },
     native_aot: {
       blurb:
-        '没有 JIT，因此一启动就是全速，而且更小：100 MB。速度为 0.90×，大量使用反射的库需要开发工时。',
+        '没有 JIT：速度 0.9、100 MB 而不是 Kestrel 的 150 MB，瞬间启动，反射多的库要花开发时间。',
       name: 'Native AOT',
     },
     beam: {
-      blurb: '抢占式进程分布于所有核心。请求之间互不阻塞，每个进程单独回收垃圾。CPU 运算较慢。',
+      blurb:
+        '所有核心上的抢占式进程：速度 0.45、100 MB、每个连接 5 KB，任何请求都卡不住另一个。最便宜的实时服务器，也是最慢的 CPU。',
       name: 'BEAM',
     },
     tokio: {
-      blurb: '异步任务分布于所有核心，无 GC，内存开销小。CPU 密集任务会阻塞一个工作线程。',
+      blurb:
+        '所有核心上的 async 任务：速度 1.4、10 MB、每个连接 5 KB、没有 GC。吃 CPU 的任务会堵住一个工作线程，语言本身还吃掉 40% 的功能开发速度。',
       name: 'Tokio',
     },
     zig: {
       blurb:
-        '使用显式分配器的原生代码，无 GC。64 线程服务器使用所有核心，但每个等待中的请求占用一个线程。持久状态仍可能泄漏内存。',
+        '没有 GC 的原生代码和 64 个 OS 线程：速度 1.3、24 MB，等待中的请求占一个线程，所以每个连接 256 KB。手动内存仍会泄漏。',
       name: 'Zig 多线程服务器',
     },
     warp: {
       blurb:
-        'Warp 在多个核心上运行轻量 GHC 线程。专家开发效率高，但编译和招聘较慢。I/O 等待不占用系统线程；共享堆 GC 会带来暂停和 CPU 开销。',
+        '所有核心上的 GHC 线程：速度 0.85、80 MB、每个连接 16 KB，共享堆有 GC 停顿。专家很高效，但构建慢、招人难。',
       name: 'Haskell（GHC + Warp）',
     },
   },

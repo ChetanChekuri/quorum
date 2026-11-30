@@ -60,7 +60,7 @@
     :connectionKB   null
     :hotReload      true
     :research       null
-    :blurb          "Apache starts a process per request in flight, up to 150. Every process embeds PHP, so RAM runs out early.")
+    :blurb          "Free from the start. Apache runs a process per request in flight, up to 150, at 60 MB each. In the game it runs at PHP-FPM's speed: the upgrade buys RAM and pool control, not throughput.")
   (php_fpm
     :axes           (:throughput 2 :tail 4 :memory 3 :velocity 4 :resilience 5 :operability 4)
     :glossary       [process-per-request shared-nothing]
@@ -78,7 +78,7 @@
     :connectionKB   null
     :hotReload      true
     :research       "php-fpm"
-    :blurb          "A fixed pool of PHP workers behind NGINX. Each waiting request holds a worker. Shared nothing: no leaks.")
+    :blurb          "The same CPU as Apache for 40 MB a worker, in a pool you size, with static, dynamic or on-demand modes. The same shared nothing, and no realtime connections.")
   (php_worker
     :axes           (:throughput 3 :tail 3 :memory 2 :velocity 5 :resilience 2 :operability 4)
     :glossary       [process-per-request tech-debt]
@@ -95,7 +95,7 @@
     :connectionKB   null
     :hotReload      true
     :research       "php-worker-mode"
-    :blurb          "FrankenPHP, RoadRunner or Octane: the app boots once, so the framework’s per-request overhead goes. Loses shared nothing, so memory leaks and state bleed become possible."
+    :blurb          "FrankenPHP, RoadRunner or Octane: the app boots once, so a heavy framework costs 1.1× CPU per request instead of 1.8×. The same 0.15× speed as the other PHP servers, minus shared nothing: state can bleed and memory can leak between requests."
     :overheadFactor 0)
   (swoole
     :axes           (:throughput 4 :tail 3 :memory 3 :velocity 4 :resilience 3 :operability 3)
@@ -113,7 +113,7 @@
     :connectionKB   20
     :hotReload      true
     :research       "swoole"
-    :blurb          "Coroutines on an event loop, async I/O like Node.js, and no framework overhead per request. Blocking extensions stall the loop. Holds realtime connections at 20 KB each."
+    :blurb          "The only PHP server that holds realtime connections, at 20 KB each. An event loop like Node.js at the same 0.15× speed, with no framework overhead per request, and a blocking extension stalls every request."
     :overheadFactor 0)
   (puma
     :axes           (:throughput 3 :tail 3 :memory 2 :velocity 4 :resilience 4 :operability 2)
@@ -130,7 +130,7 @@
     :warmup         15
     :connectionKB   100
     :research       "lang-ruby"
-    :blurb          "One process per core, 5 threads each. Threads overlap waits; the GVL keeps CPU on one core.")
+    :blurb          "Five threads per process, and the GVL keeps CPU on one core. Waiting overlaps, and a realtime connection costs 100 KB. The same speed and 180 MB as Unicorn and Falcon: the threads are the difference.")
   (unicorn
     :axes           (:throughput 2 :tail 3 :memory 1 :velocity 5 :resilience 5 :operability 4)
     :glossary       [process-per-request shared-nothing]
@@ -146,7 +146,7 @@
     :warmup         15
     :connectionKB   null
     :research       "lang-ruby"
-    :blurb          "A Rails process per slot: simple and robust, and memory-heavy. One waiting request holds a whole process, so it refuses realtime connections.")
+    :blurb          "One process per request, so the pool is the limit and a waiting request holds its whole process. The same speed and 180 MB as Puma, and it refuses realtime connections.")
   (falcon
     :axes           (:throughput 4 :tail 4 :memory 2 :velocity 4 :resilience 4 :operability 1)
     :glossary       [event-loop async-io]
@@ -162,7 +162,7 @@
     :blocking       "loop"
     :connectionKB   100
     :research       "falcon"
-    :blurb          "Fibers hold many idle connections per process. A gem that blocks stalls the loop. 100 KB per connection.")
+    :blurb          "Fibers: many idle connections per process, with no thread per request. The same speed and 180 MB as Puma, at 100 KB a connection, and a blocking gem stalls the loop.")
   (node
     :axes           (:throughput 4 :tail 2 :memory 4 :velocity 4 :resilience 2 :operability 4)
     :glossary       [event-loop blast-radius]
@@ -178,7 +178,7 @@
     :blocking       "loop"
     :connectionKB   20
     :research       "lang-node"
-    :blurb          "One event loop. Waiting costs nothing, but it uses one core, and one slow request stalls every other.")
+    :blurb          "One event loop on one core: 0.7 speed, 80 MB, 20 KB a realtime connection. Waiting is free, but one CPU-heavy request stalls every other. Deno runs it 10% slower; Bun runs it 20% faster.")
   (node_cluster
     :axes           (:throughput 5 :tail 2 :memory 3 :velocity 4 :resilience 3 :operability 4)
     :glossary       [event-loop vertical-and-horizontal-scaling]
@@ -194,7 +194,7 @@
     :blocking       "loop"
     :connectionKB   20
     :research       "node-cluster"
-    :blurb          "One event loop per core. Uses every core; memory and connections grow with the cores.")
+    :blurb          "One event loop per core in one card: every core, with memory and connections growing with the cores. Adding copies spreads the same work across cards.")
   (bun
     :axes           (:throughput 5 :tail 2 :memory 3 :velocity 4 :resilience 2 :operability 5)
     :glossary       [event-loop cold-start]
@@ -210,7 +210,7 @@
     :blocking       "loop"
     :connectionKB   20
     :research       "bun"
-    :blurb          "A faster event loop with an instant start, so it autoscales and deploys better than Node.js. 60 MB and no startup. Less mature: a package that works on Node.js can break on it.")
+    :blurb          "A faster event loop with an instant start: 0.85 speed and 60 MB, so it autoscales and deploys better than Node.js. Less mature: a package that works on Node.js can break on it.")
   (deno
     :axes           (:throughput 5 :tail 3 :memory 4 :velocity 3 :resilience 3 :operability 4)
     :glossary       [event-loop dependency-scanning]
@@ -226,7 +226,7 @@
     :blocking       "loop"
     :connectionKB   20
     :research       "deno"
-    :blurb          "Permissions block most supply-chain attacks, at 10% slower feature work: fewer packages are compatible. The same event loop as Node.js."
+    :blurb          "Node's loop with a permission sandbox: the second answer to a Supply-chain incident, at 10% slower feature work and fewer compatible packages."
     :velocity       0.9)
   (gunicorn
     :axes           (:throughput 2 :tail 4 :memory 2 :velocity 5 :resilience 5 :operability 3)
@@ -243,7 +243,7 @@
     :warmup         15
     :connectionKB   null
     :research       "lang-python"
-    :blurb          "A pool of sync workers, one request each. Like PHP-FPM with more memory per worker.")
+    :blurb          "One request per worker in a pool you size: 0.2 speed, 120 MB a worker, and no realtime connections. A slow query fills the pool while the CPU sits idle. Uvicorn and gevent wait without holding a worker.")
   (gevent
     :axes           (:throughput 4 :tail 4 :memory 3 :velocity 4 :resilience 3 :operability 2)
     :glossary       [green-threads gil-global-interpreter-lock]
@@ -258,7 +258,7 @@
     :warmup         15
     :connectionKB   30
     :research       "gevent"
-    :blurb          "Green threads hold many I/O waits per process, so a slow database stops holding a worker. Monkey patching can break a library. 30 KB per connection.")
+    :blurb          "Green threads that wait without holding a worker: the same 0.2 speed and 120 MB as Gunicorn, at 30 KB a connection. Monkey patching can break a library.")
   (uvicorn
     :axes           (:throughput 3 :tail 2 :memory 4 :velocity 4 :resilience 3 :operability 3)
     :glossary       [event-loop async-io gil-global-interpreter-lock]
@@ -274,7 +274,7 @@
     :blocking       "loop"
     :connectionKB   30
     :research       "asgi"
-    :blurb          "Async like Node.js, with slower CPU: a blocking call stalls the loop. Holds realtime connections at the design’s 30 KB each.")
+    :blurb          "An event loop with a GIL: the same 0.2 speed and 120 MB as Gunicorn, at 30 KB a connection. A blocking call stalls the loop.")
   (python_ft
     :axes           (:throughput 5 :tail 5 :memory 3 :velocity 3 :resilience 4 :operability 2)
     :glossary       [thread-pool gil-global-interpreter-lock]
@@ -291,7 +291,7 @@
     :parallel       true
     :connectionKB   100
     :research       "free-threading"
-    :blurb          "Real parallel threads on every core, 10% slower per thread, and a thread per connection is not cheap. C extensions that are not ready cost Dev Hours. 8 threads and 100 KB per connection.")
+    :blurb          "Threads without a GIL: every core from one 120 MB process, at 10% slower per thread and 100 KB a connection. C extensions that are not ready cost Dev Hours.")
   (pypy
     :axes           (:throughput 3 :tail 3 :memory 1 :velocity 5 :resilience 5 :operability 3)
     :glossary       [process-per-request jit-warmup]
@@ -307,7 +307,7 @@
     :warmup         15
     :connectionKB   null
     :research       "pypy"
-    :blurb          "Three times the pure-Python CPU of Gunicorn, after a JIT warmup. Poor C-extension support means no ML ecosystem bonus. 200 MB per worker.")
+    :blurb          "A JIT for pure Python: three times Gunicorn's CPU speed after a 15 s warmup, at 200 MB a worker. No ML bonus, and C extensions are poorly supported.")
   (go
     :axes           (:throughput 4 :tail 4 :memory 5 :velocity 3 :resilience 4 :operability 5)
     :glossary       [green-threads gc-pause]
@@ -324,7 +324,7 @@
     :gc             (:pauseMs 1 :cpu 0.25)
     :connectionKB   10
     :research       "lang-go"
-    :blurb          "Goroutines on every core. Waiting costs a few KB, not a worker. GC takes CPU when the heap is full.")
+    :blurb          "Goroutines on every core: 1.0 speed, 30 MB, 10 KB a connection, and a 1 ms GC pause. A panic in a background goroutine still crashes the process.")
   (fasthttp
     :axes           (:throughput 5 :tail 4 :memory 5 :velocity 2 :resilience 4 :operability 1)
     :glossary       [green-threads http2-and-http3]
@@ -341,7 +341,7 @@
     :gc             (:pauseMs 1 :cpu 0.25)
     :connectionKB   10
     :research       "fasthttp"
-    :blurb          "A quarter faster than net/http at 10% slower feature work: the API is not standard, some middleware does not work, and there is no HTTP/2."
+    :blurb          "A quarter more CPU than net/http for 10% slower features: 1.25 speed at 30 MB, with a non-standard API, no HTTP/2 and some middleware that does not work."
     :velocity       0.9)
   (tomcat
     :axes           (:throughput 5 :tail 3 :memory 1 :velocity 2 :resilience 4 :operability 4)
@@ -360,7 +360,7 @@
     :gc             (:pauseMs 30 :cpu 0.12)
     :connectionKB   1_024
     :research       "lang-java"
-    :blurb          "One JVM, 200 threads on every core. Starts at 30% speed and warms for 30 s. Each waiting request holds a thread.")
+    :blurb          "One JVM, 200 threads on every core, starting at 30% speed and warming for 30 s. A waiting request holds a thread and 1 MB. Virtual threads are the same box and speed, with 10 KB a connection instead of 1 MB.")
   (java_virtual
     :axes           (:throughput 4 :tail 5 :memory 1 :velocity 2 :resilience 4 :operability 4)
     :glossary       [green-threads jit-warmup gc-pause]
@@ -377,7 +377,7 @@
     :gc             (:pauseMs 30 :cpu 0.12)
     :connectionKB   10
     :research       "virtual-threads"
-    :blurb          "Waiting no longer holds a platform thread, so a slow database only adds latency. Native (JNI) calls still pin a carrier, and the JVM still warms for 30 s. Realtime connections cost 10 KB.")
+    :blurb          "Waiting no longer holds a platform thread: the same 1.1 warm speed and 500 MB as Tomcat, with 10 KB a realtime connection instead of 1 MB. Native calls still pin a carrier, and the JVM still warms for 30 s.")
   (webflux
     :axes           (:throughput 5 :tail 3 :memory 5 :velocity 2 :resilience 3 :operability 3)
     :glossary       [event-loop jit-warmup gc-pause]
@@ -394,7 +394,7 @@
     :gc             (:pauseMs 30 :cpu 0.12)
     :connectionKB   10
     :research       "webflux"
-    :blurb          "Very high concurrency on one loop per process, and 20% slower to build and debug. A blocking call stalls the loop, and the JVM still warms up. 400 MB."
+    :blurb          "An event loop on the JVM: 1.1 warm speed in 100 MB instead of Tomcat's 500, for 20% slower features. A blocking call stalls it; virtual threads in 500 MB are the other way to wait cheaply."
     :velocity       0.8)
   (graal
     :axes           (:throughput 4 :tail 5 :memory 3 :velocity 2 :resilience 4 :operability 3)
@@ -413,7 +413,7 @@
     :gc             (:pauseMs 30 :cpu 0.12)
     :connectionKB   1_024
     :research       "graal-native"
-    :blurb          "Starts in under 100 ms with no warmup at 60% of the JVM’s memory and 0.80× its speed, with builds three times as long. A thread per connection, like Tomcat. Great for Serverless Functions."
+    :blurb          "A native image: no warmup at 0.8 speed and 200 MB instead of Tomcat's 500, with builds three times as long. A thread per connection, and the Java server for Serverless Functions."
     :build          3)
   (kestrel
     :axes           (:throughput 5 :tail 4 :memory 3 :velocity 3 :resilience 4 :operability 3)
@@ -431,7 +431,7 @@
     :gc             (:pauseMs 15 :cpu 0.1)
     :connectionKB   10
     :research       "lang-csharp"
-    :blurb          ".NET async on every core. Waiting holds no thread. A shorter JIT warmup than the JVM.")
+    :blurb          "Async on every core: 1.1 speed, 150 MB and a shorter warmup than the JVM, with 15 ms GC pauses. Native AOT trades 20% speed for an instant start.")
   (native_aot
     :axes           (:throughput 3 :tail 5 :memory 4 :velocity 3 :resilience 4 :operability 3)
     :glossary       [cold-start async-io]
@@ -448,7 +448,7 @@
     :gc             (:pauseMs 15 :cpu 0.1)
     :connectionKB   10
     :research       "native-aot"
-    :blurb          "No JIT, so it starts at full speed, and smaller: 100 MB. 0.90× the speed, and reflection-heavy libraries need Dev Hours.")
+    :blurb          "No JIT: instant start at 0.9 speed and 100 MB instead of Kestrel's 150, and reflection-heavy libraries need Dev Hours.")
   (beam
     :axes           (:throughput 2 :tail 5 :memory 4 :velocity 4 :resilience 5 :operability 3)
     :glossary       [green-threads blast-radius]
@@ -465,7 +465,7 @@
     :connectionKB   5
     :hotReload      true
     :research       "lang-elixir"
-    :blurb          "Preemptive processes on every core. No request stalls another, and each process collects its own garbage. Slow CPU.")
+    :blurb          "Preemptive processes on every core: 0.45 speed, 100 MB and 5 KB a connection, and no request can stall another. The cheapest realtime server, and the slowest CPU.")
   (tokio
     :axes           (:throughput 5 :tail 4 :memory 5 :velocity 1 :resilience 4 :operability 4)
     :glossary       [async-io event-loop]
@@ -482,7 +482,7 @@
     :blocking       "worker"
     :connectionKB   5
     :research       "lang-rust"
-    :blurb          "Async tasks on every core, no GC, little memory. A CPU-heavy task blocks one worker thread.")
+    :blurb          "Async tasks on every core: 1.4 speed, 10 MB, 5 KB a connection, no GC. A CPU-heavy task blocks one worker, and the language costs 40% of feature velocity.")
   (zig
     :axes           (:throughput 5 :tail 4 :memory 4 :velocity 2 :resilience 2 :operability 2)
     :glossary       [thread-pool blast-radius]
@@ -499,7 +499,7 @@
     :parallel       true
     :connectionKB   256
     :research       "lang-zig"
-    :blurb          "Native code with explicit allocators and no GC. A 64-thread server uses every core, but each waiting request holds a thread. Persistent state can leak.")
+    :blurb          "Native code with no GC and 64 OS threads: 1.3 speed and 24 MB, at 256 KB a connection because a waiting request holds a thread. Manual memory still leaks.")
   (warp
     :axes           (:throughput 4 :tail 3 :memory 3 :velocity 4 :resilience 4 :operability 1)
     :glossary       [green-threads gc-pause]
@@ -516,7 +516,7 @@
     :gc             (:pauseMs 12 :cpu 0.15)
     :connectionKB   16
     :research       "lang-haskell"
-    :blurb          "Warp runs lightweight GHC threads across cores. Productive specialists, but slower builds and hiring. I/O waits hold no OS thread; shared-heap GC adds pauses and CPU cost."))
+    :blurb          "GHC threads across cores: 0.85 speed, 80 MB, 16 KB a connection, and shared-heap GC pauses. Productive specialists, with slower builds and rarer hires."))
 
 (constants apache
   (max-workers 150)
@@ -582,7 +582,7 @@
     :overhead 1
     :velocity 0.8
     :memoryMb 0
-    :blurb    "Fast to run, slow to build features.")
+    :blurb    "Fast to run, slow to build features. The light frameworks cost a little CPU for faster features.")
   (jetzig
     :axes         (:throughput 3 :tail 4 :memory 3 :velocity 5 :resilience 3 :operability 2)
     :glossary     []
@@ -591,7 +591,7 @@
     :overhead     1.3
     :velocity     1.4
     :memoryMb     25
-    :blurb        "File-based routes, templates, database queries and background jobs in one box: features ship fast. 1.3× CPU and 25 MB per process, on a young toolchain."
+    :blurb        "File routes, templates, queries and jobs in one box: 1.4× velocity for 1.3× CPU and 25 MB, with 15% less coordination and 20% fewer background hours. A young toolchain."
     :coordination 0.85
     :workerHours  0.8)
   (tokamak
@@ -602,7 +602,7 @@
     :overhead     1.05
     :velocity     1.2
     :memoryMb     5
-    :blurb        "A dependency-injection container over http.zig: explicit wiring cuts coordination and tech debt. 1.05× CPU and 5 MB per process, with a small ecosystem."
+    :blurb        "Explicit dependency injection: 1.2× velocity for 1.05× CPU and 5 MB, with 30% less coordination and 10% slower debt. A small ecosystem."
     :coordination 0.7
     :debt         0.9)
   (servant
@@ -613,7 +613,7 @@
     :overhead     1
     :velocity     1.1
     :memoryMb     2
-    :blurb        "The API type is the contract: routing, clients and docs follow from it, so teams coordinate less and drift less. 1.0× CPU and 2 MB per process, with a type-level learning curve."
+    :blurb        "The API type is the contract: 1.1× velocity for no extra CPU and 2 MB, with 30% less coordination and 20% slower debt. A type-level learning curve."
     :coordination 0.7
     :debt         0.8)
   (ihp
@@ -624,7 +624,7 @@
     :overhead     1.3
     :velocity     1.4
     :memoryMb     40
-    :blurb        "Batteries included: code generation, a type-safe query builder and a built-in job queue. Features ship fast at 1.3× CPU and 40 MB per process, on a Nix-based toolchain."
+    :blurb        "Batteries included: code generation, a typed query builder and a job queue, for 1.4× velocity at 1.3× CPU and 40 MB, with 10% less coordination and 20% fewer background hours. A Nix-based toolchain."
     :coordination 0.9
     :workerHours  0.8)
   (laravel
@@ -636,7 +636,7 @@
     :velocity       1.45
     :memoryMb       10
     :orm            true
-    :blurb          "Ships features fast, and background work costs 20% fewer Dev Hours. 1.8× CPU (1.1× in worker mode), and Eloquent makes 3 read queries where 1 would do."
+    :blurb          "The fastest way to ship PHP: 1.45× velocity for 1.8× CPU (1.1× in worker mode) and 20% fewer background Dev Hours. Eloquent makes 3 read queries where 1 would do; Symfony is cheaper on CPU and slower to build with."
     :workerHours    0.8
     :workerOverhead 1.1)
   (rails
@@ -649,7 +649,7 @@
     :memoryMb 70
     :orm      true
     :value    (:page 1.2)
-    :blurb    "Ships features fast, page views earn 20% more. 1.5× CPU and N+1 queries.")
+    :blurb    "Batteries included: 1.5× velocity for 1.5× CPU and 70 MB, page views worth 20% more, and Active Record N+1 queries. Sinatra is lighter and slower to build with.")
   (express
     :axes     (:throughput 4 :tail 4 :memory 4 :velocity 3 :resilience 2 :operability 4)
     :glossary [tech-debt]
@@ -658,7 +658,7 @@
     :overhead 1.1
     :velocity 1.2
     :memoryMb 10
-    :blurb    "Minimal and everywhere. 1.1× CPU, and middleware sprawl grows tech debt 10% faster."
+    :blurb    "Minimal and everywhere: 1.2× velocity for 1.1× CPU and 10 MB, and middleware sprawl grows debt 10% faster. NestJS adds structure; Next.js adds rendering."
     :debt     1.1)
   (django
     :axes          (:throughput 3 :tail 3 :memory 3 :velocity 5 :resilience 3 :operability 3)
@@ -669,7 +669,7 @@
     :velocity      1.4
     :memoryMb      30
     :orm           true
-    :blurb         "Ships features fast, and internal tools cost 30% fewer Dev Hours with the admin site. 1.4× CPU and N+1 queries."
+    :blurb         "Batteries included: 1.4× velocity for 1.4× CPU and 30 MB, with ORM N+1 and internal tools at −30% Dev Hours. FastAPI is async and cheaper on CPU, with no admin site."
     :internalTools 0.7)
   (symfony
     :axes         (:throughput 3 :tail 3 :memory 4 :velocity 4 :resilience 4 :operability 3)
@@ -679,7 +679,7 @@
     :overhead     1.5
     :velocity     1.25
     :memoryMb     10
-    :blurb        "Strict structure: 30% less coordination and 30% slower tech debt. 1.5× CPU and no N+1 queries."
+    :blurb        "Strict structure: 1.25× velocity for 1.5× CPU, with 30% less coordination and 30% slower tech debt. Laravel ships features faster; Symfony keeps a large codebase cheaper."
     :coordination 0.7
     :debt         0.7)
   (sinatra
@@ -690,7 +690,7 @@
     :overhead 1.1
     :velocity 1.1
     :memoryMb 5
-    :blurb    "Light. 1.1× CPU.")
+    :blurb    "A thin router: 1.1× CPU and 5 MB for 10% faster features. No ORM, no structure.")
   (flask
     :axes     (:throughput 4 :tail 4 :memory 4 :velocity 3 :resilience 3 :operability 4)
     :glossary []
@@ -699,7 +699,7 @@
     :overhead 1.1
     :velocity 1.1
     :memoryMb 10
-    :blurb    "Light. 1.1× CPU.")
+    :blurb    "A small core with extensions you pick: 1.1× CPU and 10 MB for 10% faster features. No ORM or admin until you add them.")
   (gin
     :axes     (:throughput 4 :tail 4 :memory 4 :velocity 3 :resilience 3 :operability 4)
     :glossary []
@@ -708,7 +708,7 @@
     :overhead 1.05
     :velocity 1.1
     :memoryMb 5
-    :blurb    "A light router. 1.05× CPU.")
+    :blurb    "Routing only: 1.05× CPU and 5 MB for 10% faster features than net/http. Bring your own ORM and auth.")
   (spring-boot
     :axes           (:throughput 3 :tail 3 :memory 2 :velocity 4 :resilience 4 :operability 3)
     :glossary       [cold-start]
@@ -718,7 +718,7 @@
     :velocity       1.1
     :memoryMb       200
     :startupSeconds 15
-    :blurb          "Structure for large teams: 30% less coordination. 1.3× CPU, 200 MB more, and 15 s more to start."
+    :blurb          "Structure for large teams: 1.1× velocity for 1.3× CPU, 200 MB and 15 s more startup, with 30% less coordination. Quarkus is cheaper on CPU and memory, and slower to build with."
     :coordination   0.7)
   (aspnet
     :axes     (:throughput 4 :tail 4 :memory 4 :velocity 4 :resilience 3 :operability 3)
@@ -728,7 +728,7 @@
     :overhead 1.05
     :velocity 1.15
     :memoryMb 20
-    :blurb    "Fast and complete. 1.05× CPU.")
+    :blurb    "The C# default: 1.05× CPU and 20 MB for 15% faster features, with DI, auth and config built in.")
   (phoenix
     :axes     (:throughput 3 :tail 4 :memory 4 :velocity 5 :resilience 4 :operability 3)
     :glossary []
@@ -738,7 +738,7 @@
     :velocity 1.3
     :memoryMb 20
     :value    (:page 1.3)
-    :blurb    "LiveView pages earn 30% more. 1.1× CPU.")
+    :blurb    "Channels for realtime and LiveView pages worth 30% more: 1.3× velocity for 1.1× CPU and 20 MB. Each connected user holds a BEAM process.")
   (axum
     :axes     (:throughput 4 :tail 4 :memory 5 :velocity 3 :resilience 4 :operability 4)
     :glossary []
@@ -747,7 +747,7 @@
     :overhead 1
     :velocity 1.15
     :memoryMb 2
-    :blurb    "Built on Tokio and Tower. No extra CPU.")
+    :blurb    "A router and typed extractors on Tokio: no CPU overhead and 2 MB for 15% faster features.")
   (actix
     :axes     (:throughput 5 :tail 4 :memory 5 :velocity 2 :resilience 3 :operability 4)
     :glossary []
@@ -756,7 +756,7 @@
     :overhead 0.95
     :velocity 1.1
     :memoryMb 2
-    :blurb    "Among the fastest in benchmarks. 0.95× CPU.")
+    :blurb    "The fastest Rust server here: 0.95× CPU and 2 MB, for 10% slower features than Axum.")
   (fastapi
     :axes     (:throughput 3 :tail 2 :memory 4 :velocity 5 :resilience 3 :operability 3)
     :glossary [model-inference]
@@ -766,7 +766,7 @@
     :velocity 1.3
     :memoryMb 10
     :value    (:ai 1.15)
-    :blurb    "Validation with Pydantic, and the best ecosystem for model glue: `ai` requests earn 15% more. 1.15× CPU, and only on an ASGI server. 10 MB."
+    :blurb    "Validation with Pydantic on ASGI: 1.3× velocity for 1.15× CPU and 10 MB, and `ai` requests worth 15% more. Django gives you the ORM and admin for more CPU."
     :asgi     true)
   (fastify
     :axes     (:throughput 4 :tail 4 :memory 4 :velocity 4 :resilience 2 :operability 3)
@@ -776,7 +776,7 @@
     :overhead 1
     :velocity 1.15
     :memoryMb 5
-    :blurb    "Schema-based serialization: reads cost 20% less CPU. No overhead of its own. 5 MB."
+    :blurb    "Schema serialization makes reads cost 20% less CPU: 1.15× velocity for no overhead of its own and 5 MB. Hono is smaller; Express has the ecosystem."
     :cpu      (:read 0.8))
   (nextjs
     :axes      (:throughput 3 :tail 3 :memory 4 :velocity 4 :resilience 2 :operability 4)
@@ -787,7 +787,7 @@
     :velocity  1.35
     :memoryMb  30
     :value     (:page 1.5)
-    :blurb     "Server rendering and incremental static regeneration: pages earn 50% more, at 1.6× their CPU, and a CDN can answer 40% of them. 30 MB per process."
+    :blurb     "Server rendering and incremental static regeneration: 1.35× velocity and 30 MB, `page` value ×1.5 at 1.6× their CPU, and a CDN can answer 40% of pages. The heaviest Node framework."
     :cpu       (:page 1.6)
     :cacheable 0.4)
   (nestjs
@@ -798,7 +798,7 @@
     :overhead     1.3
     :velocity     1.3
     :memoryMb     20
-    :blurb        "Structure for large teams: 30% less coordination. 1.3× CPU and 20 MB per process."
+    :blurb        "Structure for large teams: 1.3× velocity for 1.3× CPU and 20 MB, with 30% less coordination. Express is cheaper and looser."
     :coordination 0.7)
   (fiber
     :axes     (:throughput 5 :tail 4 :memory 4 :velocity 4 :resilience 3 :operability 3)
@@ -808,7 +808,7 @@
     :overhead 1
     :velocity 1.15
     :memoryMb 5
-    :blurb    "An Express-style API on fasthttp: no CPU overhead, and no HTTP/2. 5 MB per process.")
+    :blurb    "An Express-style API on fasthttp: 1.15× velocity for no extra CPU and 5 MB, with no HTTP/2. Gin is the standard-API alternative.")
   (quarkus
     :axes        (:throughput 4 :tail 4 :memory 2 :velocity 4 :resilience 3 :operability 3)
     :glossary    [cold-start]
@@ -817,7 +817,7 @@
     :overhead    1.1
     :velocity    1.05
     :memoryMb    100
-    :blurb       "Built for native images: a GraalVM build takes half the time. 1.1× CPU and 100 MB per process."
+    :blurb       "Built for native images: 1.05× velocity for 1.1× CPU and 100 MB, and it halves a GraalVM build. Spring Boot has the structure."
     :nativeBuild 0.5)
   (hono
     :axes     (:throughput 5 :tail 4 :memory 5 :velocity 3 :resilience 2 :operability 5)
@@ -827,7 +827,7 @@
     :overhead 1
     :velocity 1.1
     :memoryMb 2
-    :blurb    "A small router on Web Standards: no CPU overhead. 2 MB per process.")
+    :blurb    "A router on Web Standards: no CPU overhead and 2 MB for 10% faster features. The closest framework to No framework.")
   (elysia
     :axes     (:throughput 5 :tail 4 :memory 4 :velocity 4 :resilience 2 :operability 3)
     :glossary [tech-debt]
@@ -836,7 +836,7 @@
     :overhead 1
     :velocity 1.25
     :memoryMb 5
-    :blurb    "Built for Bun, with types checked from server to client: tech debt grows 15% slower. No CPU overhead. 5 MB per process."
+    :blurb    "Built for Bun, with types checked from server to client: 1.25× velocity for no CPU overhead and 5 MB, and debt grows 15% slower. It needs Bun."
     :debt     0.85)
   (koa
     :axes     (:throughput 4 :tail 4 :memory 5 :velocity 3 :resilience 3 :operability 4)
@@ -846,7 +846,7 @@
     :overhead 1.05
     :velocity 1.15
     :memoryMb 5
-    :blurb    "Express’s successor, built on async functions: 1.05× CPU. 5 MB per process.")
+    :blurb    "Async functions and little else: 1.05× CPU and 5 MB for 15% faster features.")
   (adonis
     :axes     (:throughput 3 :tail 3 :memory 3 :velocity 5 :resilience 3 :operability 3)
     :glossary [n1-query]
@@ -856,7 +856,7 @@
     :velocity 1.4
     :memoryMb 25
     :orm      true
-    :blurb    "Laravel’s ideas on Node.js: ships features fast. 1.4× CPU, 25 MB per process, and the Lucid ORM makes N+1 queries.")
+    :blurb    "Laravel's ideas on Node.js: 1.4× velocity for 1.4× CPU and 25 MB, and the Lucid ORM makes N+1 queries.")
   (codeigniter
     :axes     (:throughput 4 :tail 4 :memory 5 :velocity 3 :resilience 3 :operability 4)
     :glossary []
@@ -865,7 +865,7 @@
     :overhead 1.1
     :velocity 1.1
     :memoryMb 4
-    :blurb    "A small PHP framework that stays out of the way: 1.1× CPU. 4 MB per process.")
+    :blurb    "A small PHP framework that stays out of the way: 1.1× CPU and 4 MB for 10% faster features.")
   (sanic
     :axes     (:throughput 4 :tail 3 :memory 4 :velocity 4 :resilience 3 :operability 3)
     :glossary []
@@ -874,7 +874,7 @@
     :overhead 1.05
     :velocity 1.2
     :memoryMb 10
-    :blurb    "Async from the ground up: 1.05× CPU. 10 MB per process.")
+    :blurb    "Async from the ground up: 1.2× velocity for 1.05× CPU and 10 MB. Flask is cheaper to run and slower to build with.")
   (rocket
     :axes     (:throughput 4 :tail 4 :memory 5 :velocity 4 :resilience 4 :operability 3)
     :glossary []
@@ -883,7 +883,7 @@
     :overhead 1.05
     :velocity 1.3
     :memoryMb 3
-    :blurb    "Type-safe routing with little boilerplate: Rust’s quickest to write in. 1.05× CPU. 3 MB per process."))
+    :blurb    "Type-safe routing with little boilerplate: 1.05× CPU and 3 MB for 30% faster features."))
 
 (table collectors
   :key id
