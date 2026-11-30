@@ -42,6 +42,27 @@
           ?.setAttribute('content', theme === 'dark' ? '#141517' : '#f1f2f4')
       })()
     </script>
+    <script>
+      /* A stored page can name hashed assets that a deploy has removed. Reload once
+         so it never renders without its styles or scripts; the flag stops a loop. */
+      addEventListener(
+        'error',
+        (event) => {
+          const target = event.target
+          const url =
+            target instanceof HTMLScriptElement
+              ? target.src
+              : target instanceof HTMLLinkElement && target.rel === 'stylesheet'
+                ? target.href
+                : ''
+          if (url === '' || !new URL(url).pathname.startsWith('/assets/')) return
+          if (sessionStorage.getItem('quorum-chunk-reload') !== null) return
+          sessionStorage.setItem('quorum-chunk-reload', '1')
+          location.reload()
+        },
+        true,
+      )
+    </script>
   </head>
   <body>
     <div id="app"><!--app-html--></div>
