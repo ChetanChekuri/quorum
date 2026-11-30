@@ -108,7 +108,8 @@ export const sampleNode = (game: Game, node: GameNode, ledger: Ledger): NodeSamp
   return {
     time: game.time,
     inbound: own.inbound,
-    capacity: own.capacity,
+    /* A source such as Users has no ceiling; a sample has to encode as JSON. */
+    capacity: Number.isFinite(own.capacity) ? own.capacity : Number.MAX_VALUE,
     utilization: own.utilization,
     traffic: own.traffic,
     sources: into.map((link) => {
