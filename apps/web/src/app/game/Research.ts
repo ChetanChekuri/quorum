@@ -3334,6 +3334,36 @@ const shortPool = (game: Game) => {
 
 /* The button that shows the Insight pools. A dot marks it while the running Study is short of a
    pool. */
+/* Phones only: the keyboard's Esc is the way out everywhere else. */
+const closeButton = (h: H<Message>): Content => {
+  const t = copy(h)
+  return h.button
+    .key('research-close')
+    .attr('type', 'button')
+    .attr('data-research-close', '')
+    .attr('aria-label', t.hud.close)
+    .attr('title', t.hud.close)
+    .on('click', () => Message.PanelClosed())
+    .class(
+      cx(
+        css({
+          display: 'none',
+          flexShrink: '0',
+          cursor: 'pointer',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: '8',
+          height: '8',
+          borderRadius: 'md',
+          color: 'mutedForeground',
+          _compact: { display: 'inline-flex' },
+        }),
+        'press',
+      ),
+    )
+    .children(icon(h, X, css({ width: '4', height: '4' })))
+}
+
 const poolsButton = (model: Model, h: H<Message>): Content => {
   const t = copy(h)
   const open = model.board.research.poolsOpen
@@ -3563,6 +3593,7 @@ export const researchPanel = (
                           }),
                         )
                         .children(t.research.research),
+                      closeButton(h),
                       poolsButton(model, h),
                     ),
                   searchBox(model, focus, found, h),
