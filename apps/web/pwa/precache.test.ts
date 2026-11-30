@@ -213,7 +213,7 @@ test('a first install claims the page without navigating it', async () => {
   }
 })
 
-test('a navigation reads the network first and updates the stored shell', async () => {
+test('a navigation serves the stored shell and refreshes it behind the page', async () => {
   const source = serviceWorkerSource('abc123', ['/'])
   const listeners: Record<string, (event: unknown) => void> = {}
   const stored = new Map<string, Response>([['/', new Response('<html>old</html>')]])
@@ -241,13 +241,13 @@ test('a navigation reads the network first and updates the stored shell', async 
     respondWith: (promise: Promise<Response>) => (answered = promise),
   })
   const response = await answered
-  expect(await response.text()).toBe('<html>new</html>')
-  expect(asked).toEqual({ url: 'https://play.example/company', cache: 'no-cache' })
+  expect(await response.text()).toBe('<html>old</html>')
   await new Promise((resolve) => setTimeout(resolve, 0))
+  expect(asked).toEqual({ url: 'https://play.example/company', cache: 'no-cache' })
   expect(await stored.get('/')?.text()).toBe('<html>new</html>')
 })
 
-test('a navigation falls back to the stored shell when the network fails', async () => {
+test('a navigation serves the stored shell even when the network fails', async () => {
   const source = serviceWorkerSource('abc123', ['/'])
   const listeners: Record<string, (event: unknown) => void> = {}
   const cachesStub = {
@@ -269,6 +269,34 @@ test('a navigation falls back to the stored shell when the network fails', async
     respondWith: (promise: Promise<Response>) => (answered = promise),
   })
   expect(await (await answered).text()).toBe('<html>cached</html>')
+})
+
+test('a navigation with no stored shell reads the network and stores it', async () => {
+  const source = serviceWorkerSource('abc123', ['/'])
+  const listeners: Record<string, (event: unknown) => void> = {}
+  const stored = new Map<string, Response>()
+  const cachesStub = {
+    match: async () => undefined,
+    open: async () => ({
+      put: async (key: string, value: Response) => void stored.set(key, value),
+    }),
+  }
+  const fetchStub = async () => new Response('<html>first</html>')
+  const scope = {
+    addEventListener: (type: string, listener: (event: unknown) => void) => {
+      listeners[type] = listener
+    },
+    location: { origin: 'https://play.example' },
+  }
+  new Function('self', 'caches', 'fetch', source)(scope, cachesStub, fetchStub)
+  let answered: Promise<Response> = Promise.resolve(new Response())
+  listeners.fetch({
+    request: { method: 'GET', mode: 'navigate', url: 'https://play.example/' },
+    respondWith: (promise: Promise<Response>) => (answered = promise),
+  })
+  expect(await (await answered).text()).toBe('<html>first</html>')
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  expect(await stored.get('/')?.text()).toBe('<html>first</html>')
 })
 
 test('the worker caches the shell at / and strips redirects from what it stores', async () => {

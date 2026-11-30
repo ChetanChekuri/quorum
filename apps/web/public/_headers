@@ -6,7 +6,8 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' https://ampcode.com; style-src 'self' 'unsafe-inline' https://ampcode.com; font-src 'self'; img-src 'self' data: blob: https://ampcode.com; connect-src 'self' https://*.ingest.sentry.io https://*.sentry.io https://ampcode.com wss://playquorum.dev; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'; frame-src https://ampcode.com; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; upgrade-insecure-requests
-  Cache-Control: public, max-age=0, must-revalidate
+  # A deployed shell can name hashed scripts that are gone; a failed script reloads it once.
+  Cache-Control: public, max-age=60, stale-while-revalidate=86400
   Document-Policy: js-profiling
 
 /assets/*

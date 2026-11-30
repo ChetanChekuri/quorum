@@ -114,9 +114,14 @@ self.addEventListener('fetch', function (event) {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      refreshShell(request).catch(function () {
-        return caches.match('/', { ignoreVary: true }).then(function (shell) {
-          return shell || Response.error()
+      caches.match('/', { ignoreVary: true }).then(function (shell) {
+        /* The stored shell paints at once; the refresh lands for the next visit. */
+        if (shell) {
+          refreshShell(request).catch(function () {})
+          return shell
+        }
+        return refreshShell(request).catch(function () {
+          return Response.error()
         })
       }),
     )
