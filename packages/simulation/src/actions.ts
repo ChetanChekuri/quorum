@@ -434,21 +434,23 @@ export const sell = (game: Game, id: string): Action =>
   withNode(game, id, (node) =>
     COMPONENTS[node.type].fixed
       ? notAllowed(`${COMPONENTS[node.type].name} stays.`)
-      : game.mirrors.some(
-            (mirror) => isApplying(mirror.sync) && Object.values(mirror.nodes).includes(id),
-          )
-        ? notAllowed('An Apply is landing.')
-        : ok(
-            cancelMoves(
-              {
-                ...game,
-                cash: game.cash + refundOf(game, node) - owedOf(game, node),
-                nodes: game.nodes.filter((entry) => entry.id !== id),
-                links: game.links.filter((link) => link.from !== id && link.to !== id),
-              },
-              id,
+      : node.type === 'auth' && !game.sandbox
+        ? notAllowed('Move auth in-house to retire the Auth Provider. Queue it from its Inspector.')
+        : game.mirrors.some(
+              (mirror) => isApplying(mirror.sync) && Object.values(mirror.nodes).includes(id),
+            )
+          ? notAllowed('An Apply is landing.')
+          : ok(
+              cancelMoves(
+                {
+                  ...game,
+                  cash: game.cash + refundOf(game, node) - owedOf(game, node),
+                  nodes: game.nodes.filter((entry) => entry.id !== id),
+                  links: game.links.filter((link) => link.from !== id && link.to !== id),
+                },
+                id,
+              ),
             ),
-          ),
   )
 
 export const move = (game: Game, id: string, x: number, y: number): Game =>

@@ -2395,7 +2395,7 @@ export const inspector = (h: H<Message>, model: Model, ledger: Ledger): View.Con
                 ),
               ]
             : []),
-          ...(def.fixed
+          ...(def.fixed || (node.type === 'auth' && !game.sandbox)
             ? []
             : [
                 button(

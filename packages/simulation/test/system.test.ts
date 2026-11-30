@@ -497,6 +497,16 @@ describe('the Team, the Studies and the Mirrors', () => {
     expect(Result.isSuccess(Actions.sell(settled, 'copy'))).toBe(true)
   })
 
+  test('the Auth Provider leaves only through the in-house move, outside the sandbox', () => {
+    const base = teamStart()
+    const open = { ...base, researched: closure(['auth-provider']), sandbox: true }
+    const sandbox = take(open, Actions.place(open, 'auth', 880, 700))
+    const auth = sandbox.nodes.find((node) => node.type === 'auth')!
+    const placed = { ...sandbox, sandbox: false }
+    expect(Result.isFailure(Actions.sell(placed, auth.id))).toBe(true)
+    expect(Result.isSuccess(Actions.sell(sandbox, auth.id))).toBe(true)
+  })
+
   test('random moves keep every engineer, item and Study single, and every machine on its edges', () => {
     fc.assert(
       fc.property(fc.array(teamMove, { minLength: 10, maxLength: 60 }), (moves) => {
