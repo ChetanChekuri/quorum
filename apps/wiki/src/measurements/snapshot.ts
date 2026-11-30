@@ -3,13 +3,13 @@
  * `packages/simulation/src/pacing.ts`. Do not edit: change the Simulation or the measurement and
  * run the script again.
  *
- * Taken at Simulation version 06bbf984 on 2026-11-30.
+ * Taken at Simulation version 0b4f446a on 2026-11-30.
  */
 
 import type { Measurements } from './measure.ts'
 
 export const SNAPSHOT: Measurements = {
-  version: '06bbf984',
+  version: '0b4f446a',
   takenOn: '2026-11-30',
   pacing: [
     {
