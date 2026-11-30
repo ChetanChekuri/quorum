@@ -92,9 +92,11 @@ export class BeltView {
     this.bodyWidth = width
     this.body.clear()
     for (const piece of pieces) traceOf(this.body, piece)
-    this.body.stroke({ color: rail, width: width + 2, join: 'round', alpha: 0.9 })
+    /* The route is already smoothed, so a miter join draws the same bends as a
+       round one, without a fan of triangles at every point. */
+    this.body.stroke({ color: rail, width: width + 2, join: 'miter', alpha: 0.9 })
     for (const piece of pieces) traceOf(this.body, piece)
-    this.body.stroke({ color: body, width, join: 'round' })
+    this.body.stroke({ color: body, width, join: 'miter' })
   }
 }
 
