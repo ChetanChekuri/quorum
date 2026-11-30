@@ -336,43 +336,68 @@ DH are engineer-hours, so sizes come from how long real teams take. The sizes fo
 Basecamp's _Shape Up_: a small batch is one engineer for one to two weeks, and a big batch is two
 engineers for six weeks. A week is 40 DH.
 
-| Feature              | Era      | Requires                         | Size                  | DH    | Win effect on users and money                 | Effect on load                                     |
-| -------------------- | -------- | -------------------------------- | --------------------- | ----- | --------------------------------------------- | -------------------------------------------------- |
-| Landing page         | Garage   | None                             | 1 day                 | 8     | Market +20%                                   | `page` +10%                                        |
-| Signup flow          | Garage   | None                             | 2 days                | 16    | Growth +15%                                   | Unlocks `write` early at a low share               |
-| Pagination           | Garage   | None                             | Half a day            | 4     | None                                          | `read` payload −50%, adds an unindexed query shape |
-| Password login       | Pre-seed | Signup flow                      | 1 week                | 40    | Required for paid plans                       | Unlocks `login`                                    |
-| Paid plans           | Pre-seed | Password login                   | 2 weeks               | 80    | `write` value +30%                            | None                                               |
-| Email digests        | Pre-seed | Signup flow, a Queue             | 1 week                | 40    | Churn −10%                                    | `job` demand ×2: a burst through the Queue         |
-| Search filters       | Seed     | None                             | 1 week                | 40    | `search` value +25%                           | `q-search` cost +40%                               |
-| Profile photos       | Seed     | Password login                   | 1 week                | 40    | Growth +10%                                   | Unlocks `upload`                                   |
-| Public API           | Seed     | Password login                   | 4 weeks               | 160   | Market +25%                                   | `read` +30%, bursty clients, bots                  |
-| Infinite scroll      | Seed     | Pagination                       | 3 days                | 24    | `read` value +10%, time in app +25%           | `read` +40%                                        |
-| Video                | Series A | Profile photos                   | 2 engineers, 6 weeks  | 480   | Market +40%                                   | Unlocks `media`                                    |
-| Chat                 | Series A | Password login                   | 2 engineers, 6 weeks  | 480   | Churn −20%                                    | Unlocks `rt`                                       |
-| Checkout             | Series A | Paid plans                       | 2 engineers, 4 weeks  | 320   | Unlocks `buy`                                 | `q-tx`, Payment Provider dependency                |
-| Notifications center | Series A | Chat                             | 2 weeks               | 80    | Growth +10%                                   | `rt` +20%                                          |
-| Mobile app           | Series A | Public API                       | 2 engineers, 3 months | 960   | Market +60%                                   | `read` +50%                                        |
-| Data export          | Series B | None                             | 2 weeks               | 80    | Enterprise plans: `write` value +20%          | Unlocks `job`                                      |
-| Dashboards           | Series B | None                             | 2 engineers, 6 weeks  | 480   | Enterprise plans: Market +10%                 | Unlocks `report`                                   |
-| AI assistant         | Series B | None                             | 2 engineers, 6 weeks  | 480   | Unlocks `ai`                                  | GPU or LLM API dependency                          |
-| Recommendations      | Series B | Video, Data export               | 2 engineers, 6 weeks  | 480   | `media` and `job` usage +30%                  | Batch `job` and a model                            |
-| Audit log            | Series B | Password login                   | 3 weeks               | 120   | Market +10%: enterprises can buy              | `q-write` +20%                                     |
-| Activity feed        | Series C | None                             | 2 engineers, 6 weeks  | 480   | Market +50%                                   | Unlocks `feed`                                     |
-| Webhooks             | Series C | Public API                       | 3 weeks               | 120   | Market +20% (integrations)                    | Unlocks `hook`                                     |
-| Push notifications   | Series C | Mobile app, Notifications center | 2 weeks               | 80    | Growth +15%, churn +5% if over-sent           | Unlocks `push`                                     |
-| Localization         | Series C | None                             | 2 engineers, 6 weeks  | 480   | Market +40% outside North America             | More regions matter                                |
-| Offline mode         | Series C | Mobile app                       | 2 engineers, 6 weeks  | 480   | Churn −10%                                    | Sync bursts on reconnect                           |
-| Single sign-on       | Pre-IPO  | Password login                   | 6 weeks               | 240   | Enterprise market +10%                        | `login` moves to SAML or OIDC                      |
-| Data residency       | Pre-IPO  | An open EU region                | 3 engineers, 3 months | 1,440 | Required for the EU market                    | EU data stays in an EU region                      |
-| Status page          | Pre-IPO  | None                             | 2 days                | 16    | Churn −10%                                    | None                                               |
-| Usage-based pricing  | Public   | Paid plans                       | 2 engineers, 6 weeks  | 480   | `job`, `write`, `ai` and `hook` requests +15% | Metering `job` and `q-write`                       |
-
-The largest Feature after Data residency is Mobile app at 960 DH. Data residency, at 1,440 DH, is
-larger still, but it needs an open EU region, checked when it is queued, rather than another
-Feature. From the Pre-IPO Era on, a Company with the EU region open cannot grow it without Data
-residency: the Region's share of the market reads zero until it ships. Earlier Eras, and every Era
-before regions split, are unaffected.
+| Feature                    | Era      | Requires                         | Size                 | DH  | Win effect on users and money             | Effect on load                                     |
+| -------------------------- | -------- | -------------------------------- | -------------------- | --- | ----------------------------------------- | -------------------------------------------------- |
+| Landing page               | Garage   | None                             | 1 day                | 8   | Market +20%                               | `page` +10%                                        |
+| Signup flow                | Garage   | None                             | 2 days               | 16  | Growth +15%                               | Unlocks `write` early at a low share               |
+| Pagination                 | Garage   | None                             | Half a day           | 4   | None                                      | `read` payload −50%, adds an unindexed query shape |
+| Password login             | Pre-seed | Signup flow                      | 1 week               | 40  | Required for paid plans                   | Unlocks `login`                                    |
+| Password reset             | Pre-seed | Password login                   | 1 day                | 8   | Churn −3%                                 | None                                               |
+| Paid plans                 | Pre-seed | Password login                   | 6 days               | 48  | `write` value +15%                        | None                                               |
+| Plan limits and upgrades   | Pre-seed | Paid plans                       | 4 days               | 32  | `write` value +13%                        | None                                               |
+| Invite teammates           | Pre-seed | Signup flow                      | 2 days               | 16  | Growth +8%                                | `write` +5%                                        |
+| Email digests              | Pre-seed | Signup flow, a Queue             | 1 week               | 40  | Churn −10%                                | `job` demand ×2: a burst through the Queue         |
+| Search filters             | Seed     | None                             | 1 week               | 40  | `search` value +25%                       | `q-search` cost +40%                               |
+| Saved searches             | Seed     | Search filters                   | 2 days               | 16  | `search` value +10%                       | None                                               |
+| Profile photos             | Seed     | Password login                   | 1 week               | 40  | Growth +10%                               | Unlocks `upload`                                   |
+| Two-factor login           | Seed     | Password login                   | 3 days               | 24  | Market +3%                                | `login` +10%                                       |
+| Public API                 | Seed     | Password login                   | 8 days               | 64  | Market +10%                               | `read` +15%, bursty clients, bots                  |
+| API docs                   | Seed     | Public API                       | 4 days               | 32  | Market +7%                                | None                                               |
+| Client SDKs                | Seed     | API docs                         | 8 days               | 64  | Market +6%                                | `read` +13%                                        |
+| Infinite scroll            | Seed     | Pagination                       | 3 days               | 24  | `read` value +10%, time in app +25%       | `read` +40%                                        |
+| Video                      | Series A | Profile photos                   | 5 weeks              | 200 | Market +20%                               | Unlocks `media`                                    |
+| Video captions             | Series A | Video                            | 3 weeks              | 120 | Market +8%                                | `media` +40%                                       |
+| Video embeds and sharing   | Series A | Video captions                   | 4 weeks              | 160 | Market +8%                                | `media` +43%                                       |
+| Chat                       | Series A | Password login                   | 5 weeks              | 200 | Churn −10%                                | Unlocks `rt`                                       |
+| Group chats                | Series A | Chat                             | 4 weeks              | 160 | Churn −6%                                 | `rt` +60%                                          |
+| Chat history and search    | Series A | Group chats                      | 3 weeks              | 120 | Churn −5%                                 | `rt` +67%                                          |
+| Checkout                   | Series A | Paid plans                       | 2 engineers, 12 days | 192 | Unlocks `buy`                             | `q-tx`, Payment Provider dependency                |
+| Saved cards                | Series A | Checkout                         | 16 days              | 128 | None                                      | `buy` ×2: one-click buys                           |
+| Annual plans               | Series A | Paid plans                       | 2 days               | 16  | Churn −3%, `write` value +5%              | None                                               |
+| Notifications center       | Series A | Chat                             | 2 weeks              | 80  | Growth +10%                               | `rt` +20%                                          |
+| Mobile app                 | Series A | Public API                       | 6 weeks              | 240 | Market +15%                               | `read` +12%                                        |
+| Mobile posting             | Series A | Mobile app                       | 4 weeks              | 160 | Market +13%                               | `read` +10%                                        |
+| Second mobile platform     | Series A | Mobile posting                   | 2 engineers, 5 weeks | 400 | Market +15%                               | `read` +15%                                        |
+| Deep links and widgets     | Series A | Second mobile platform           | 4 weeks              | 160 | Market +7%                                | `read` +6%                                         |
+| Data export                | Series B | None                             | 2 weeks              | 80  | Enterprise plans: `write` value +20%      | Unlocks `job`                                      |
+| Dashboards                 | Series B | None                             | 5 weeks              | 200 | None                                      | Unlocks `report`                                   |
+| Report charts              | Series B | Dashboards                       | 4 weeks              | 160 | Market +5%                                | `report` +70%                                      |
+| Scheduled reports          | Series B | Report charts                    | 3 weeks              | 120 | Market +5%                                | `report` +76%                                      |
+| AI assistant               | Series B | None                             | 6 weeks              | 240 | Unlocks `ai`                              | GPU or LLM API dependency                          |
+| Assistant on your data     | Series B | AI assistant                     | 6 weeks              | 240 | None                                      | `ai` ×2                                            |
+| Recommendations            | Series B | Video, Data export               | 4 weeks              | 160 | None                                      | `media` +10%, batch `job` and a model              |
+| Personalized home          | Series B | Recommendations                  | 4 weeks              | 160 | None                                      | `media` +10%                                       |
+| Daily model retraining     | Series B | Personalized home                | 4 weeks              | 160 | None                                      | `media` +7.5%                                      |
+| Audit log                  | Series B | Password login                   | 3 weeks              | 120 | Market +10%: enterprises can buy          | `q-write` +20%                                     |
+| Activity feed              | Series C | None                             | 5 weeks              | 200 | Market +25%                               | Unlocks `feed`                                     |
+| Feed ranking               | Series C | Activity feed                    | 4 weeks              | 160 | Market +10%                               | `feed` +60%                                        |
+| Feed grouping              | Series C | Feed ranking                     | 3 weeks              | 120 | Market +9%                                | `feed` +67%                                        |
+| Webhooks                   | Series C | Public API                       | 3 weeks              | 120 | Market +20% (integrations)                | Unlocks `hook`                                     |
+| Push notifications         | Series C | Mobile app, Notifications center | 2 weeks              | 80  | Growth +15%, churn +5% if over-sent       | Unlocks `push`                                     |
+| Localization               | Series C | None                             | 4 weeks              | 160 | Market +7%                                | None                                               |
+| First five languages       | Series C | Localization                     | 5 weeks              | 200 | Market +10% outside North America         | More regions matter                                |
+| Local dates and currencies | Series C | First five languages             | 3 weeks              | 120 | Market +5% outside North America          | None                                               |
+| Offline mode               | Series C | Mobile app                       | 5 weeks              | 200 | Churn −5%                                 | None                                               |
+| Offline edits and sync     | Series C | Offline mode                     | 7 weeks              | 280 | Churn −5%                                 | Sync bursts on reconnect                           |
+| Single sign-on             | Pre-IPO  | Password login                   | 3 weeks              | 120 | Enterprise market +5%                     | `login` moves to SAML or OIDC                      |
+| SCIM provisioning          | Pre-IPO  | Single sign-on                   | 3 weeks              | 120 | Enterprise market +5%                     | None                                               |
+| Data map                   | Pre-IPO  | None                             | 6 weeks              | 240 | None                                      | None                                               |
+| EU storage                 | Pre-IPO  | Data map                         | 2 engineers, 6 weeks | 480 | None                                      | None                                               |
+| Data residency             | Pre-IPO  | EU storage, an open EU region    | 3 engineers, 6 weeks | 720 | Required for the EU market                | EU data stays in an EU region                      |
+| Status page                | Pre-IPO  | None                             | 2 days               | 16  | Churn −10%                                | None                                               |
+| Usage-based pricing        | Public   | Paid plans                       | 5 weeks              | 200 | `job`, `write`, `ai` and `hook` value +5% | Metering `job` and `q-write`                       |
+| Usage invoices             | Public   | Usage-based pricing              | 4 weeks              | 160 | `job`, `write`, `ai` and `hook` value +5% | None                                               |
+| Usage alerts and caps      | Public   | Usage invoices                   | 3 weeks              | 120 | `job`, `write`, `ai` and `hook` value +4% | None                                               |
 
 Market gains multiply, up to a ceiling: together the Features add at most +100% to the Era's market,
 so the Company's market never exceeds twice the Era's, however many Features ship. Features reach
@@ -384,6 +409,20 @@ of `job` requests that the Queue takes off the App Servers.
 Some features ship with hidden costs that appear later: a new unindexed query shape, an N+1 in a
 list view, or a scan in a dashboard. Research "Code review" reveals these costs before the feature
 ships.
+
+### Stages
+
+Real teams ship a small first version and add to it in later releases. Quorum does the same. A
+large Feature ships as a base stage and one or more follow-up stages. Each stage is a separate
+backlog item that requires the stage before it. The base stage brings the Request kind at a low
+share, and each later stage raises that kind's load and adds to the win effect. Traffic for a new
+kind grows over several releases, not in one step.
+
+The stages of one Feature cost about the same Dev Hours as the single block they replace. The
+largest item is now the last stage of Data residency, at 720 DH. It needs an open EU region,
+checked when it is queued. From the Pre-IPO Era on, a Company with the EU region open cannot grow
+it without Data residency: the Region's share of the market reads zero until it ships. Earlier
+Eras, and every Era before regions split, are unaffected.
 
 ### Outcomes
 

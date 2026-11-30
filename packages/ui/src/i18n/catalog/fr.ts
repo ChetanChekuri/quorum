@@ -499,10 +499,17 @@ export const catalog: Catalog = {
       name: 'Connexion par mot de passe',
       effect: 'Les connexions arrivent : 80 ms de CPU chacune',
     },
+    'password-reset': { name: 'Réinitialisation du mot de passe', effect: 'Attrition −3%' },
     'paid-plans': {
-      name: 'Forfaits payants',
-      effect: 'Les écritures rapportent 30 % de plus, plus les abonnements',
+      name: 'Offres payantes',
+      effect: 'Les écritures rapportent 15 % de plus, plus les abonnements',
     },
+    'plan-limits': {
+      name: 'Limites d’offre et montées en gamme',
+      effect:
+        'Les écritures rapportent 13 % de plus : les utilisateurs montent en gamme à la limite',
+    },
+    'invite-teammates': { name: 'Inviter des collègues', effect: 'Croissance +8%, écritures +5%' },
     'email-digests': {
       name: 'Résumés par e-mail',
       effect:
@@ -514,33 +521,64 @@ export const catalog: Catalog = {
       effect: 'Les recherches rapportent 25 % de plus',
       hidden: 'Chaque requête de recherche coûte 40 % de plus',
     },
+    'saved-searches': {
+      name: 'Recherches enregistrées',
+      effect: 'Les recherches rapportent 10 % de plus',
+    },
     'profile-photos': {
       name: 'Photos de profil',
       effect: 'Croissance +10%, les uploads arrivent : 120 ms de CPU chacun',
     },
+    'two-factor': { name: 'Connexion à deux facteurs', effect: 'Marché +3%, connexions +10%' },
     'public-api': {
       name: 'API publique',
-      effect: 'Marché +25%, API lit +30%',
-      hidden: 'Bots +50 %',
+      effect: 'Marché +10%, API lit +15%',
+      hidden: 'Bots +25 %',
     },
+    'api-docs': {
+      name: 'Documentation de l’API',
+      effect: 'Marché +7% : les développeurs savent par où commencer',
+    },
+    'api-sdks': { name: 'SDK clients', effect: 'Marché +6%, API lit +13%', hidden: 'Bots +20 %' },
     'infinite-scroll': {
       name: 'Défilement infini',
       effect: 'Les lectures API rapportent 10 % de plus et les utilisateurs envoient 40 % de plus',
     },
-    video: { name: 'Vidéo', effect: 'Marché +40%, la vidéo arrive : 5 Mo chacune' },
+    video: { name: 'Vidéo', effect: 'Marché +20%, la vidéo arrive : 5 Mo chacune' },
+    'video-captions': { name: 'Sous-titres vidéo', effect: 'Marché +8%, vidéo +40%' },
+    'video-embeds': { name: 'Intégration et partage de vidéos', effect: 'Marché +8%, vidéo +43%' },
     chat: {
-      name: 'Messagerie',
-      effect: 'Churn −20 %, les messages en temps réel maintiennent les connexions ouvertes',
+      name: 'Chat',
+      effect: 'Attrition −10%, les messages en temps réel gardent des connexions ouvertes',
+    },
+    'chat-groups': { name: 'Discussions de groupe', effect: 'Attrition −6%, temps réel +60%' },
+    'chat-history': {
+      name: 'Historique et recherche du chat',
+      effect: 'Attrition −5%, temps réel +67%',
     },
     checkout: {
       name: 'Commander',
       effect: 'Arrivée des caisses : 25 $ chacune, via le fournisseur de paiement',
     },
+    'saved-cards': { name: 'Cartes enregistrées', effect: 'Paiements +100% : achats en un clic' },
+    'annual-plans': {
+      name: 'Offres annuelles',
+      effect: 'Attrition −3%, les écritures rapportent 5 % de plus',
+    },
     'notifications-center': {
       name: 'Centre de notifications',
       effect: 'Croissance +10%, temps réel +20%',
     },
-    'mobile-app': { name: 'Application mobile', effect: 'Marché +60%, API lit +50%' },
+    'mobile-app': {
+      name: 'Application mobile',
+      effect: 'Marché +15%, API lit +12% : les utilisateurs lisent en mobilité',
+    },
+    'mobile-posting': { name: 'Publication mobile', effect: 'Marché +13%, API lit +10%' },
+    'mobile-second-platform': {
+      name: 'Deuxième plateforme mobile',
+      effect: 'Marché +15%, API lit +15%',
+    },
+    'mobile-deep-links': { name: 'Liens profonds et widgets', effect: 'Marché +7%, API lit +6%' },
     'data-export': {
       name: 'Exportation de données',
       effect:
@@ -548,16 +586,32 @@ export const catalog: Catalog = {
     },
     dashboards: {
       name: 'Tableaux de bord',
-      effect: 'Marché +10%. Les rapports arrivent : un tableau scanné chacun',
+      effect: 'Les rapports arrivent : un parcours de table chacun',
     },
+    'report-charts': { name: 'Graphiques de rapports', effect: 'Marché +5%, rapports +70%' },
+    'scheduled-reports': { name: 'Rapports planifiés', effect: 'Marché +5%, rapports +76%' },
     'ai-assistant': {
       name: 'Assistant IA',
       effect: 'Les invites IA arrivent : 8 $ chacune, servies par un nœud GPU ou le LLM API',
     },
+    'ai-context': {
+      name: 'Assistant sur vos données',
+      effect: 'Prompts IA +100% : l’assistant répond sur les données de l’utilisateur',
+    },
     recommendations: {
       name: 'Recommandations',
-      effect: 'Vidéo +30%',
-      hidden: 'Exportations +30% : les trains miniatures en batch',
+      effect: 'Vidéo +10%',
+      hidden: 'Exports +10% : le modèle s’entraîne par lots',
+    },
+    'personalized-home': {
+      name: 'Accueil personnalisé',
+      effect: 'Vidéo +10%',
+      hidden: 'Exports +10% : le modèle s’entraîne par lots',
+    },
+    'model-retraining': {
+      name: 'Réentraînement quotidien',
+      effect: 'Vidéo +7,5%',
+      hidden: 'Exports +7,5 % : le réentraînement tourne chaque jour',
     },
     'audit-log': {
       name: "Journal d'audit",
@@ -565,10 +619,12 @@ export const catalog: Catalog = {
       hidden: "Chaque requête d'écriture coûte 20 % de plus",
     },
     'activity-feed': {
-      name: "Flux d'activité",
+      name: 'Fil d’activité',
       effect:
-        'Marché +50%. Les flux arrivent : 20 lectures chacun, ou une chronologie avec répartition en écriture',
+        'Marché +25%. Les fils arrivent : 20 lectures chacun, ou une timeline avec fan-out à l’écriture',
     },
+    'feed-ranking': { name: 'Classement du fil', effect: 'Marché +10%, fils +60%' },
+    'feed-grouping': { name: 'Regroupement du fil', effect: 'Marché +9%, fils +67%' },
     webhooks: {
       name: 'Webhooks',
       effect: 'Marché +20%. Arrivée des webhooks : appels de 800 ms vers les serveurs clients',
@@ -578,15 +634,40 @@ export const catalog: Catalog = {
       effect: 'Croissance +15%. Les notifications arrivent, via le fournisseur Push',
       hidden: 'Attrition +5% : les utilisateurs s’en lassent',
     },
-    localization: { name: 'Localisation', effect: 'Marché +40% hors Amérique du Nord' },
+    localization: { name: 'Localisation', effect: 'Marché +7% : chaque texte peut être traduit' },
+    'localization-languages': {
+      name: 'Cinq premières langues',
+      effect: 'Marché +10% hors d’Amérique du Nord',
+    },
+    'locale-formats': {
+      name: 'Dates et devises locales',
+      effect: 'Marché +5% hors d’Amérique du Nord',
+    },
     'offline-mode': {
       name: 'Mode hors ligne',
-      effect: 'Attrition −10%',
-      hidden: 'Écrit +10 % : les appareils se synchronisent en rafale lors de la reconnexion',
+      effect: 'Attrition −5% : l’app s’ouvre sans connexion',
+    },
+    'offline-sync': {
+      name: 'Modifications hors ligne et synchro',
+      effect: 'Attrition −5%',
+      hidden: 'Écritures +10% : les appareils se synchronisent en rafales à la reconnexion',
     },
     'single-sign-on': {
       name: 'Authentification unique',
-      effect: 'Marché +10 % : les entreprises se connectent avec SAML',
+      effect: 'Marché +5% : les entreprises se connectent avec SAML',
+    },
+    scim: {
+      name: 'Provisionnement SCIM',
+      effect: 'Marché +5% : la DSI ajoute et retire les utilisateurs',
+    },
+    'residency-data-map': {
+      name: 'Cartographie des données',
+      effect: 'Étape 1 de la résidence des données : chaque enregistrement sait où il vit',
+    },
+    'residency-eu-storage': {
+      name: 'Stockage dans l’UE',
+      effect:
+        'Étape 2 de la résidence des données : les données UE peuvent rester dans une région UE',
     },
     'data-residency': {
       name: 'Résidence des données',
@@ -598,8 +679,16 @@ export const catalog: Catalog = {
       effect: 'Attrition −10% : les utilisateurs voient que vous intervenez',
     },
     'usage-pricing': {
-      name: "Tarification basée sur l'utilisation",
-      effect: 'Les exportations, écritures, invites et webhooks rapportent 15 % de plus',
+      name: 'Tarification à l’usage',
+      effect: 'Les exports, écritures, prompts et webhooks rapportent 5 % de plus',
+    },
+    'usage-invoices': {
+      name: 'Factures à l’usage',
+      effect: 'Les exports, écritures, prompts et webhooks rapportent 5 % de plus',
+    },
+    'usage-alerts': {
+      name: 'Alertes et plafonds d’usage',
+      effect: 'Les exports, écritures, prompts et webhooks rapportent 4 % de plus',
     },
   },
   frameworks: {

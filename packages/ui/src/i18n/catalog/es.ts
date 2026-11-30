@@ -1147,10 +1147,16 @@ export const catalog: Catalog = {
       name: 'Inicio de sesión con contraseña',
       effect: 'Llegan inicios de sesión: 80 ms de CPU cada uno',
     },
+    'password-reset': { name: 'Restablecer contraseña', effect: 'Bajas −3%' },
     'paid-plans': {
       name: 'Planes de pago',
-      effect: 'Las escrituras generan un 30% más, además de suscripciones',
+      effect: 'Las escrituras ganan un 15% más, y suscripciones',
     },
+    'plan-limits': {
+      name: 'Límites de plan y mejoras',
+      effect: 'Las escrituras ganan un 13% más: los usuarios mejoran el plan al llegar a un límite',
+    },
+    'invite-teammates': { name: 'Invitar al equipo', effect: 'Crecimiento +8%, escrituras +5%' },
     'email-digests': {
       name: 'Resúmenes por correo',
       effect:
@@ -1162,56 +1168,101 @@ export const catalog: Catalog = {
       effect: 'Las búsquedas generan un 25% más',
       hidden: 'Cada consulta de búsqueda cuesta un 40% más',
     },
+    'saved-searches': { name: 'Búsquedas guardadas', effect: 'Las búsquedas ganan un 10% más' },
     'profile-photos': {
       name: 'Fotos de perfil',
       effect: 'Crecimiento +10%, llegan subidas: 120 ms de CPU cada una',
     },
+    'two-factor': {
+      name: 'Inicio de sesión en dos pasos',
+      effect: 'Mercado +3%, inicios de sesión +10%',
+    },
     'public-api': {
       name: 'API pública',
-      effect: 'Mercado +25%, lecturas de API +30%',
-      hidden: 'Bots +50%',
+      effect: 'Mercado +10%, lecturas de API +15%',
+      hidden: 'Bots +25%',
+    },
+    'api-docs': {
+      name: 'Documentación de la API',
+      effect: 'Mercado +7%: los desarrolladores saben por dónde empezar',
+    },
+    'api-sdks': {
+      name: 'SDK para clientes',
+      effect: 'Mercado +6%, lecturas de API +13%',
+      hidden: 'Bots +20%',
     },
     'infinite-scroll': {
       name: 'Scroll infinito',
       effect: 'Las lecturas de API generan un 10% más, y los usuarios envían un 40% más',
     },
-    video: {
-      name: 'Video',
-      effect: 'Mercado +40%, llega video: 5 MB cada uno',
-    },
+    video: { name: 'Video', effect: 'Mercado +20%, llega video: 5 MB cada uno' },
+    'video-captions': { name: 'Subtítulos de video', effect: 'Mercado +8%, video +40%' },
+    'video-embeds': { name: 'Insertar y compartir videos', effect: 'Mercado +8%, video +43%' },
     chat: {
       name: 'Chat',
-      effect: 'Bajas −20%, los mensajes en tiempo real mantienen conexiones abiertas',
+      effect: 'Bajas −10%, los mensajes en tiempo real mantienen conexiones abiertas',
+    },
+    'chat-groups': { name: 'Chats de grupo', effect: 'Bajas −6%, tiempo real +60%' },
+    'chat-history': {
+      name: 'Historial y búsqueda del chat',
+      effect: 'Bajas −5%, tiempo real +67%',
     },
     checkout: {
       name: 'Pago',
       effect: 'Llegan pagos: $25 cada uno, a través del Proveedor de pagos',
     },
+    'saved-cards': { name: 'Tarjetas guardadas', effect: 'Pagos +100%: compras con un clic' },
+    'annual-plans': { name: 'Planes anuales', effect: 'Bajas −3%, las escrituras ganan un 5% más' },
     'notifications-center': {
       name: 'Centro de notificaciones',
       effect: 'Crecimiento +10%, tiempo real +20%',
     },
     'mobile-app': {
-      name: 'App móvil',
-      effect: 'Mercado +60%, lecturas de API +50%',
+      name: 'Aplicación móvil',
+      effect: 'Mercado +15%, lecturas de API +12%: los usuarios leen desde el móvil',
+    },
+    'mobile-posting': {
+      name: 'Publicar desde el móvil',
+      effect: 'Mercado +13%, lecturas de API +10%',
+    },
+    'mobile-second-platform': {
+      name: 'Segunda plataforma móvil',
+      effect: 'Mercado +15%, lecturas de API +15%',
+    },
+    'mobile-deep-links': {
+      name: 'Enlaces profundos y widgets',
+      effect: 'Mercado +7%, lecturas de API +6%',
     },
     'data-export': {
       name: 'Exportación de datos',
       effect:
         'Las escrituras generan un 20% más. Llegan exportaciones: 400 ms de CPU y 50 lecturas cada una',
     },
-    dashboards: {
-      name: 'Cuadros de mando',
-      effect: 'Mercado +10%. Llegan informes: un escaneo de tabla cada uno',
-    },
+    dashboards: { name: 'Paneles', effect: 'Llegan informes: un escaneo de tabla cada uno' },
+    'report-charts': { name: 'Gráficos de informes', effect: 'Mercado +5%, informes +70%' },
+    'scheduled-reports': { name: 'Informes programados', effect: 'Mercado +5%, informes +76%' },
     'ai-assistant': {
       name: 'Asistente de IA',
       effect: 'Llegan prompts de IA: $24 cada uno, servidos por un Nodo GPU o la API de LLM',
     },
+    'ai-context': {
+      name: 'Asistente con tus datos',
+      effect: 'Prompts de IA +100%: el asistente responde sobre los datos del usuario',
+    },
     recommendations: {
       name: 'Recomendaciones',
-      effect: 'Video +30%',
-      hidden: 'Exportaciones +30%: el modelo entrena por lotes',
+      effect: 'Video +10%',
+      hidden: 'Exportaciones +10%: el modelo se entrena por lotes',
+    },
+    'personalized-home': {
+      name: 'Inicio personalizado',
+      effect: 'Video +10%',
+      hidden: 'Exportaciones +10%: el modelo se entrena por lotes',
+    },
+    'model-retraining': {
+      name: 'Reentrenamiento diario',
+      effect: 'Video +7,5%',
+      hidden: 'Exportaciones +7,5%: el reentrenamiento corre cada día',
     },
     'audit-log': {
       name: 'Registro de auditoría',
@@ -1221,8 +1272,10 @@ export const catalog: Catalog = {
     'activity-feed': {
       name: 'Feed de actividad',
       effect:
-        'Mercado +50%. Llegan feeds: 20 lecturas cada uno, o un timeline con fan-out al escribir',
+        'Mercado +25%. Llegan feeds: 20 lecturas cada uno, o una línea de tiempo con fan-out en escritura',
     },
+    'feed-ranking': { name: 'Orden del feed', effect: 'Mercado +10%, feeds +60%' },
+    'feed-grouping': { name: 'Agrupación del feed', effect: 'Mercado +9%, feeds +67%' },
     webhooks: {
       name: 'Webhooks',
       effect: 'Mercado +20%. Llegan webhooks: llamadas de 800 ms a servidores de clientes',
@@ -1233,18 +1286,37 @@ export const catalog: Catalog = {
         'Crecimiento +15%. Llegan notificaciones, a través del Proveedor de notificaciones push',
       hidden: 'Bajas +5%: los usuarios se cansan de ellas',
     },
-    localization: {
-      name: 'Localización',
-      effect: 'Mercado +40% fuera de Norteamérica',
+    localization: { name: 'Localización', effect: 'Mercado +7%: cada texto se puede traducir' },
+    'localization-languages': {
+      name: 'Primeros cinco idiomas',
+      effect: 'Mercado +10% fuera de Norteamérica',
     },
-    'offline-mode': {
-      name: 'Modo sin conexión',
-      effect: 'Bajas −10%',
-      hidden: 'Escrituras +10%: los dispositivos se sincronizan en ráfagas al reconectar',
+    'locale-formats': {
+      name: 'Fechas y monedas locales',
+      effect: 'Mercado +5% fuera de Norteamérica',
+    },
+    'offline-mode': { name: 'Modo sin conexión', effect: 'Bajas −5%: la app abre sin conexión' },
+    'offline-sync': {
+      name: 'Edición sin conexión y sincronización',
+      effect: 'Bajas −5%',
+      hidden: 'Escrituras +10%: los dispositivos sincronizan en ráfagas al reconectar',
     },
     'single-sign-on': {
       name: 'Inicio de sesión único',
-      effect: 'Mercado +10%: las empresas inician sesión con SAML',
+      effect: 'Mercado +5%: las empresas inician sesión con SAML',
+    },
+    scim: {
+      name: 'Aprovisionamiento SCIM',
+      effect: 'Mercado +5%: el equipo de TI añade y quita usuarios',
+    },
+    'residency-data-map': {
+      name: 'Mapa de datos',
+      effect: 'Paso 1 de la residencia de datos: cada registro sabe dónde vive',
+    },
+    'residency-eu-storage': {
+      name: 'Almacenamiento en la UE',
+      effect:
+        'Paso 2 de la residencia de datos: los registros de la UE pueden guardarse en una región de la UE',
     },
     'data-residency': {
       name: 'Residencia de datos',
@@ -1257,7 +1329,15 @@ export const catalog: Catalog = {
     },
     'usage-pricing': {
       name: 'Precios por uso',
-      effect: 'Las exportaciones, escrituras, prompts y webhooks generan un 15% más',
+      effect: 'Las exportaciones, escrituras, prompts y webhooks ganan un 5% más',
+    },
+    'usage-invoices': {
+      name: 'Facturas por uso',
+      effect: 'Las exportaciones, escrituras, prompts y webhooks ganan un 5% más',
+    },
+    'usage-alerts': {
+      name: 'Alertas y topes de uso',
+      effect: 'Las exportaciones, escrituras, prompts y webhooks ganan un 4% más',
     },
   },
   frameworks: {

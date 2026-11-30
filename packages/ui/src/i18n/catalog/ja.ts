@@ -1003,10 +1003,13 @@ export const catalog: Catalog = {
       name: 'パスワードログイン',
       effect: 'ログインが届く。1件あたり80 msのCPU',
     },
-    'paid-plans': {
-      name: '有料プラン',
-      effect: '書き込みの稼ぎが30%増、さらにサブスクリプション',
+    'password-reset': { name: 'パスワードの再設定', effect: '離脱−3%' },
+    'paid-plans': { name: '有料プラン', effect: '書き込みの稼ぎが15%増、サブスクリプションも' },
+    'plan-limits': {
+      name: 'プラン上限とアップグレード',
+      effect: '書き込みの稼ぎが13%増。上限に達したユーザーがアップグレードする',
     },
+    'invite-teammates': { name: 'チームメイトを招待', effect: '成長+8%、書き込み+5%' },
     'email-digests': {
       name: 'メールダイジェスト',
       effect:
@@ -1018,49 +1021,81 @@ export const catalog: Catalog = {
       effect: '検索の稼ぎが25%増',
       hidden: '検索クエリのコストが40%増',
     },
+    'saved-searches': { name: '保存した検索', effect: '検索の稼ぎが10%増' },
     'profile-photos': {
       name: 'プロフィール写真',
       effect: '成長+10%、アップロードが届く。1件あたり120 msのCPU',
     },
-    'public-api': {
-      name: '公開API',
-      effect: '市場+25%、API読み取り+30%',
-      hidden: 'ボット+50%',
+    'two-factor': { name: '二要素ログイン', effect: '市場+3%、ログイン+10%' },
+    'public-api': { name: '公開API', effect: '市場+10%、API読み取り+15%', hidden: 'ボット+25%' },
+    'api-docs': { name: 'APIドキュメント', effect: '市場+7%。開発者が使い方を見つけられる' },
+    'api-sdks': {
+      name: 'クライアントSDK',
+      effect: '市場+6%、API読み取り+13%',
+      hidden: 'ボット+20%',
     },
     'infinite-scroll': {
       name: '無限スクロール',
       effect: 'API読み取りの稼ぎが10%増え、ユーザーの送信も40%増える',
     },
-    video: { name: '動画', effect: '市場+40%、動画が届く。1件あたり5 MB' },
+    video: { name: '動画', effect: '市場+20%。動画が届く。1本5 MB' },
+    'video-captions': { name: '動画の字幕', effect: '市場+8%、動画+40%' },
+    'video-embeds': { name: '動画の埋め込みと共有', effect: '市場+8%、動画+43%' },
     chat: {
       name: 'チャット',
-      effect: '離脱−20%、リアルタイムのメッセージが接続を開いたまま保つ',
+      effect: '離脱−10%。リアルタイムのメッセージが接続を開いたままにする',
     },
+    'chat-groups': { name: 'グループチャット', effect: '離脱−6%、リアルタイム+60%' },
+    'chat-history': { name: 'チャット履歴と検索', effect: '離脱−5%、リアルタイム+67%' },
     checkout: {
       name: 'チェックアウト',
       effect: 'チェックアウトが届く。1件$25、決済プロバイダ経由',
     },
+    'saved-cards': { name: '保存したカード', effect: '決済+100%。ワンクリックで購入' },
+    'annual-plans': { name: '年間プラン', effect: '離脱−3%、書き込みの稼ぎが5%増' },
     'notifications-center': {
       name: '通知センター',
       effect: '成長+10%、リアルタイム+20%',
     },
-    'mobile-app': { name: 'モバイルアプリ', effect: '市場+60%、API読み取り+50%' },
+    'mobile-app': { name: 'モバイルアプリ', effect: '市場+15%、API読み取り+12%。外出先で読める' },
+    'mobile-posting': { name: 'モバイルから投稿', effect: '市場+13%、API読み取り+10%' },
+    'mobile-second-platform': {
+      name: '2つ目のモバイルプラットフォーム',
+      effect: '市場+15%、API読み取り+15%',
+    },
+    'mobile-deep-links': {
+      name: 'ディープリンクとウィジェット',
+      effect: '市場+7%、API読み取り+6%',
+    },
     'data-export': {
       name: 'データエクスポート',
       effect: '書き込みの稼ぎが20%増。エクスポートが届く。1件あたり400 msのCPUと50回の読み取り',
     },
-    dashboards: {
-      name: 'ダッシュボード',
-      effect: '市場+10%。レポートが届く。1件あたりテーブルスキャン1回',
-    },
+    dashboards: { name: 'ダッシュボード', effect: 'レポートが届く。1件ごとにテーブルスキャン' },
+    'report-charts': { name: 'レポートのグラフ', effect: '市場+5%、レポート+70%' },
+    'scheduled-reports': { name: '定期レポート', effect: '市場+5%、レポート+76%' },
     'ai-assistant': {
       name: 'AIアシスタント',
       effect: 'AIプロンプトが届く。1件$24、GPUノードかLLM APIが処理',
     },
+    'ai-context': {
+      name: '自分のデータで答えるアシスタント',
+      effect: 'AIプロンプト+100%。ユーザー自身のデータについて答える',
+    },
     recommendations: {
       name: 'レコメンド',
-      effect: '動画+30%',
-      hidden: 'エクスポート+30%。モデルはバッチで学習する',
+      effect: '動画+10%',
+      hidden: 'エクスポート+10%。モデルはバッチで学習する',
+    },
+    'personalized-home': {
+      name: 'パーソナライズされたホーム',
+      effect: '動画+10%',
+      hidden: 'エクスポート+10%。モデルはバッチで学習する',
+    },
+    'model-retraining': {
+      name: 'モデルの毎日の再学習',
+      effect: '動画+7.5%',
+      hidden: 'エクスポート+7.5%。再学習が毎日走る',
     },
     'audit-log': {
       name: '監査ログ',
@@ -1070,8 +1105,10 @@ export const catalog: Catalog = {
     'activity-feed': {
       name: 'アクティビティフィード',
       effect:
-        '市場+50%。フィードが届く。1件あたり読み取り20回、または書き込み時ファンアウトのタイムライン1本',
+        '市場+25%。フィードが届く。1件20回の読み取り、または書き込み時ファンアウトのタイムライン1回',
     },
+    'feed-ranking': { name: 'フィードのランキング', effect: '市場+10%、フィード+60%' },
+    'feed-grouping': { name: 'フィードのグループ化', effect: '市場+9%、フィード+67%' },
     webhooks: {
       name: 'Webhook',
       effect: '市場+20%。Webhookが届く。顧客サーバーへの800 msの呼び出し',
@@ -1081,15 +1118,27 @@ export const catalog: Catalog = {
       effect: '成長+15%。通知が届く。プッシュプロバイダ経由',
       hidden: '離脱+5%。ユーザーが飽きる',
     },
-    localization: { name: 'ローカライズ', effect: '北米以外で市場+40%' },
-    'offline-mode': {
-      name: 'オフラインモード',
-      effect: '離脱−10%',
-      hidden: '書き込み+10%。再接続時にデバイスが一斉に同期する',
+    localization: { name: 'ローカライズ', effect: '市場+7%。すべての文言を翻訳できる' },
+    'localization-languages': { name: '最初の5言語', effect: '北米以外の市場+10%' },
+    'locale-formats': { name: '現地の日付と通貨', effect: '北米以外の市場+5%' },
+    'offline-mode': { name: 'オフラインモード', effect: '離脱−5%。接続なしでアプリが開く' },
+    'offline-sync': {
+      name: 'オフライン編集と同期',
+      effect: '離脱−5%',
+      hidden: '書き込み+10%。再接続時に端末がまとめて同期する',
     },
-    'single-sign-on': {
-      name: 'シングルサインオン',
-      effect: '市場+10%。エンタープライズがSAMLでサインインする',
+    'single-sign-on': { name: 'シングルサインオン', effect: '市場+5%。企業がSAMLでログインする' },
+    scim: {
+      name: 'SCIMプロビジョニング',
+      effect: '市場+5%。企業のIT部門がユーザーを追加・削除する',
+    },
+    'residency-data-map': {
+      name: 'データマップ',
+      effect: 'データ所在地対応のステップ1。各レコードの保存先がわかる',
+    },
+    'residency-eu-storage': {
+      name: 'EU内ストレージ',
+      effect: 'データ所在地対応のステップ2。EUのレコードをEUリージョンに保存できる',
     },
     'data-residency': {
       name: 'データレジデンシー',
@@ -1101,7 +1150,15 @@ export const catalog: Catalog = {
     },
     'usage-pricing': {
       name: '従量課金',
-      effect: 'エクスポート、書き込み、プロンプト、Webhookの稼ぎが15%増',
+      effect: 'エクスポート、書き込み、プロンプト、Webhookの稼ぎが5%増',
+    },
+    'usage-invoices': {
+      name: '従量制の請求書',
+      effect: 'エクスポート、書き込み、プロンプト、Webhookの稼ぎが5%増',
+    },
+    'usage-alerts': {
+      name: '利用量のアラートと上限',
+      effect: 'エクスポート、書き込み、プロンプト、Webhookの稼ぎが4%増',
     },
   },
   frameworks: {
