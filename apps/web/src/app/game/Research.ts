@@ -1535,6 +1535,35 @@ const ResearchTree = Mount.makeStream('ResearchTree', {}, (element: HTMLElement)
   ),
 )
 
+/* On a phone the panel takes a history entry while it is open, so the system back gesture closes
+   it instead of leaving the Company. Closing it any other way drops that entry again. */
+const PanelBack = Mount.makeStream('PanelBack', {}, () =>
+  Stream.callback<Message>((queue) =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        yield* Effect.acquireRelease(
+          Effect.sync(() => {
+            if (!isPhone()) return () => {}
+            let popped = false
+            const onPop = () => {
+              popped = true
+              Queue.offerUnsafe(queue, Message.PanelClosed())
+            }
+            window.history.pushState({ ...window.history.state, quorumPanel: 'research' }, '')
+            window.addEventListener('popstate', onPop, { once: true })
+            return () => {
+              window.removeEventListener('popstate', onPop)
+              if (!popped && window.history.state?.quorumPanel === 'research') window.history.back()
+            }
+          }),
+          (dispose) => Effect.sync(dispose),
+        )
+        return yield* Effect.never
+      }),
+    ),
+  ),
+)
+
 /* The list of tracks: a column beside the tree, or a row above it on a phone. A track shows its
    name, how much of it is researched, and how much is ready. A dot marks a track that holds part
    of the focused item's chain, and a search shows how many items it found in each track. */
@@ -3498,6 +3527,7 @@ export const researchPanel = (
   const open = model.board.research.sheetOpen
   return h.div
     .key('research')
+    .onMount(PanelBack({}))
     .attr('data-research-panel', '')
     .attr('data-exit', 'gesture')
     .style({
