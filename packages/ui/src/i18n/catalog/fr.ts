@@ -2682,6 +2682,13 @@ export const catalog: Catalog = {
       blurb:
         'Créez de nouveaux services, chacun avec sa propre Stack, ses déploiements et son périmètre d’impact, et déplacez-y des capacités.',
     },
+    'rnd-roadmap': {
+      advice:
+        'Prenez-la quand les Studies avancent lentement pendant que la Team est inactive, ou que les correctifs attendent derrière les Features.',
+      name: 'Feuille de route R&D',
+      blurb:
+        'L’Autopilot planifie au-delà des Features : une équipe produit inactive accélère le Study en cours, et un nouveau correctif de sécurité passe en tête du backlog.',
+    },
     'service-mesh': {
       advice:
         'Prenez-la quand de nombreux Links ont besoin de nouvelles tentatives, de disjoncteurs et de métriques sans code sur mesure.',

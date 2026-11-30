@@ -753,6 +753,7 @@ it already runs, with no per-Node commitment. These five numbers are the game's 
 | `code-review`         | Code review             | Pre-seed | 120       | None                       | Shows hidden costs of features before they ship        |
 | `testing-culture`     | Automated tests         | Pre-seed | 150       | `ci`                       | Bad-deploy chance −30%                                 |
 | `dev-environment`     | Reproducible dev env    | Pre-seed | 300       | `ci`                       | Ramp-up −50%                                           |
+| `rnd-roadmap`         | R&D roadmap             | Pre-seed | 250       | None                       | Autopilot boosts the Study and patches first           |
 | `static-analysis`     | Static analysis         | Pre-seed | 180       | `ci`                       | Bad-deploy chance −20%                                 |
 | `ab-testing`          | A/B testing             | Seed     | 700       | `funnels`, `feature-flags` | Measures each Feature's lift against a holdout group   |
 | `service-carve-out`   | Carve out a Service     | Seed     | 600       | None                       | Sets up new Services and carves capabilities into them |
@@ -774,6 +775,8 @@ Each item does what its Effect column says:
 - `ab-testing` reads a Feature's lift and its interval on the Team card, between 5% and 50% rollout
   ([Measured lift](/design/08-team-and-velocity#measured-lift)).
 - `hiring-pipeline` takes 30% off the time to hire.
+- `rnd-roadmap` lets the autopilot put an idle Product team on the running Study and answer Patch
+  now for new patch tickets ([Research boost](/design/08-team-and-velocity#research-boost)).
 - `trunk-based` raises the deploy frequency by half, on top of the policy's own cap.
 - `platform-team` and `data-team` unlock their team types ([Team](/design/08-team-and-velocity#teams)).
   A Platform team runs the Clusters and halves deploy time; a Data team makes `report` and `ai`

@@ -105,6 +105,7 @@ import {
 import { step as moveStep } from './data-move-machine.ts'
 import { step as blockStep } from './work-item-machine.ts'
 import { currentStudy } from './study-machine.ts'
+import { boostRateOf, studyStall } from './studies.ts'
 import { step as featureStep } from './feature-machine.ts'
 import { canBoost, teamBoosting, teamHasEngineers, teamReady } from './research-team.ts'
 import { awaitingFeatures, isBuilt, isFeatureLive, mixOf } from './features.ts'
@@ -1656,7 +1657,7 @@ type Advance = Readonly<{ game: Game; events: ReadonlyArray<StepEvent> }>
 export const nextFeature = (game: Game): FeatureId | undefined =>
   FEATURE_IDS.find((id) => featureRefusal(game, id) === null)
 
-const autopilot = (game: Game, events: Array<StepEvent>): Game => {
+const autopilot = (game: Game, ledger: Ledger, events: Array<StepEvent>): Game => {
   let next = game
   for (const service of next.services) {
     const migration = service.migration
@@ -1683,7 +1684,36 @@ const autopilot = (game: Game, events: Array<StepEvent>): Game => {
     }
     break
   }
-  return next
+  return has(next, 'rnd-roadmap') ? roadmap(next, ledger) : next
+}
+
+/**
+ * R&D roadmap: unanswered patches go to the top of the backlog, and the idle Product team with the
+ * strongest boost takes the running Study. A stalled Study gets no Team, so its hours reach the pool.
+ */
+const roadmap = (game: Game, ledger: Ledger): Game => {
+  const fresh = game.backlog.filter((item) => item.kind === 'patch' && item.answered === null)
+  const next: Game =
+    fresh.length === 0
+      ? game
+      : {
+          ...game,
+          backlog: [
+            ...fresh.map((item) => ({ ...item, answered: 'now' as const })),
+            ...game.backlog.filter((item) => !fresh.includes(item)),
+          ],
+        }
+  const running = currentStudy(next.studies)
+  if (!running) return next
+  if (studyStall(next, ledger, running.id) !== null)
+    return next.researchTeam === null ? next : { ...next, researchTeam: null }
+  if (next.researchTeam !== null) return next
+  const best = next.teams
+    .filter((team) => team.kind === 'product')
+    .map((team) => ({ team, rate: boostRateOf(next, ledger, team, running.id) }))
+    .filter((entry) => entry.rate > 0)
+    .toSorted((a, b) => b.rate - a.rate)[0]
+  return best ? { ...next, researchTeam: best.team.id } : next
 }
 
 const clampMood = (mood: number): number => Math.max(0, Math.min(MOOD_START, mood))
@@ -1985,7 +2015,7 @@ export const advanceTeam = (
 
   next = finishTraining(next)
 
-  if (next.autopilot) next = autopilot(next, events)
+  if (next.autopilot) next = autopilot(next, ledger, events)
 
   const featureSpeedOf = (item: WorkItem): number => {
     if (item.kind !== 'feature') return 1

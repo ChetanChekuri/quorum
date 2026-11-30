@@ -11,6 +11,7 @@ import {
 import { saleOf } from '../src/calendar.ts'
 import {
   CALENDAR_START,
+  CVE_DEFS,
   CVE_EVERY,
   FEATURE_IDS,
   FOREIGN_OUTPUT,
@@ -43,6 +44,7 @@ import type { IncidentId } from '../src/catalog.ts'
 import { startIncident } from '../src/director.ts'
 import type { Ledger } from '../src/ledger.ts'
 import {
+  advanceTeam,
   assignments,
   blockReason,
   cancelItem,
@@ -77,7 +79,14 @@ import {
   trainCost,
   trainSeconds,
 } from '../src/team.ts'
-import { spiked, advanceStudies, boostOf, progressOf, studySpeed } from '../src/studies.ts'
+import {
+  spiked,
+  advanceStudies,
+  boostOf,
+  progressOf,
+  studySpeed,
+  studyStall,
+} from '../src/studies.ts'
 import { currentStudy, studyCount } from '../src/study-machine.ts'
 
 const queueOf = (...studies: ReadonlyArray<Study>): StudyQueue => {
@@ -403,6 +412,82 @@ describe('Research boost', () => {
       ),
     }
     expect(Result.getOrThrow(moveStudyTo(other, 'logs', 0)).researchTeam).toBeNull()
+  })
+
+  describe('R&D roadmap', () => {
+    const live = { _tag: 'Live', rollout: 1, adoption: 1, lift: null } as const
+    const roadmapped = (change: Partial<Game> = {}, owned = true): Game => {
+      const game = staffed('product', { researchTeam: null, autopilot: true })
+      return {
+        ...game,
+        features: Object.fromEntries(FEATURE_IDS.map((id) => [id, live])),
+        researched: owned ? [...game.researched, 'rnd-roadmap'] : game.researched,
+        ...change,
+      }
+    }
+    const teamStep = (game: Game): Game => advanceTeam(game, solveFlow(game), 1).game
+
+    test('puts the idle Product team with the strongest boost on the running Study', () => {
+      const game = roadmapped()
+      const ledger = solveFlow(game)
+      const [core, boosters] = game.teams
+      const rates = [core!, boosters!].map((team) =>
+        boostOf({ ...game, researchTeam: team.id }, ledger, 'query-analysis'),
+      )
+      expect(rates[0]).not.toBeCloseTo(rates[1]!, 9)
+      const best = rates[0]! > rates[1]! ? core!.id : boosters!.id
+      expect(teamStep(game).researchTeam).toBe(best)
+      expect(teamStep(roadmapped({}, false)).researchTeam).toBeNull()
+      expect(teamStep({ ...game, autopilot: false }).researchTeam).toBeNull()
+    })
+
+    test('takes the Team off a stalled Study', () => {
+      // No login Feature is live, so nothing earns login Insight; two items wait on a decision.
+      const waiting = (id: number): WorkItem => ({
+        id,
+        kind: 'feature',
+        ref: FEATURE_IDS[id]!,
+        cost: 100,
+        spent: 0,
+        block: { _tag: 'Blocked', reason: 'decision', owner: 'e1', at: 0, remindAt: 1e9 },
+        answered: null,
+      })
+      const stalled = roadmapped({
+        features: {},
+        backlog: [waiting(0), waiting(1)],
+        pools: { ...pools, login: 0 },
+        studies: queueOf({ id: 'auth-provider', phase: { _tag: 'Running', progress: 0.1 } }),
+        researchTeam: 'boosters',
+      })
+      expect(studyStall(stalled, solveFlow(stalled), 'auth-provider')).not.toBeNull()
+      expect(teamStep(stalled).researchTeam).toBeNull()
+    })
+
+    test('moves an unanswered patch to the top and leaves a queued one where the player put it', () => {
+      const item = (
+        id: number,
+        kind: WorkItem['kind'],
+        answered: WorkItem['answered'],
+      ): WorkItem => ({
+        id,
+        kind,
+        ref: kind === 'patch' ? CVE_DEFS[0]!.id : FEATURE_IDS[0]!,
+        cost: 1_000,
+        spent: 0,
+        block: { _tag: 'Free' },
+        answered,
+      })
+      const backlog = [item(1, 'feature', null), item(2, 'patch', 'queued'), item(3, 'patch', null)]
+      const after = teamStep(roadmapped({ backlog }))
+      expect(after.backlog.map((entry) => [entry.id, entry.answered])).toEqual([
+        [3, 'now'],
+        [1, null],
+        [2, 'queued'],
+      ])
+      expect(teamStep(roadmapped({ backlog }, false)).backlog.map((entry) => entry.id)).toEqual([
+        1, 2, 3,
+      ])
+    })
   })
 
   test('removing the boosting team clears the assignment', () => {

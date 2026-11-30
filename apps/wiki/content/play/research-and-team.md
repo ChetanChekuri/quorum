@@ -124,3 +124,5 @@ The **Autopilot** switch in the Board header turns on the backlog's automatic mo
 - **Buy the next size for App Servers above 70% load**
 
 Because the perk is a [Legacy](/explanation/legacy) purchase, a new Company shows none of them.
+
+With [R&D roadmap](/research/rnd-roadmap), the Autopilot also keeps idle engineers on research. When a Product team has nothing to build, the Autopilot puts it on boosting the running Study, and it moves each new security patch to the top of the backlog unless you queued it yourself.
