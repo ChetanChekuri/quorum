@@ -17,6 +17,8 @@
     "typecheck": "turbo run content && tsrs --noEmit -p tsconfig.json && effect-tsrs diagnostics --strict --project tsconfig.json && turbo run typecheck",
     "test": "turbo run test",
     "verify": "bash packages/simulation/verification/run.sh && bash apps/web/verification/run.sh",
+    "fuzz:wiki": "node bombadil/serve.ts wiki 4173 & bombadil browser test --headless --time-limit 5m http://localhost:4173/ bombadil/wiki.ts; kill $!",
+    "fuzz:game": "node bombadil/serve.ts web 4174 & bombadil browser test --headless --time-limit 5m http://localhost:4174/ bombadil/game.ts; kill $!",
     "test:full": "FULL_TESTS=1 turbo run test",
     "test:engines": "pnpm --filter @quorum/simulation test:engines",
     "measurements": "node apps/wiki/scripts/measure.ts",
@@ -25,6 +27,7 @@
   "devDependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.87",
     "@alchemy.run/frontend-frameworks": "2.0.0-beta.87",
+    "@antithesishq/bombadil": "0.8.0",
     "@cloudflare/workers-types": "5.20261116.1",
     "@effect/language-service": "0.87.5",
     "@effect/platform-node": "4.1.4",

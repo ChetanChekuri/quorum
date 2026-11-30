@@ -134,6 +134,9 @@ importers:
       '@alchemy.run/frontend-frameworks':
         specifier: 2.0.0-beta.87
         version: 2.0.0-beta.87(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.10.0)))(@types/node@26.6.6)(effect@4.1.4)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      '@antithesishq/bombadil':
+        specifier: 0.8.0
+        version: 0.8.0
       '@cloudflare/workers-types':
         specifier: 5.20261116.1
         version: 5.20261116.1
@@ -574,6 +577,10 @@ packages:
         optional: true
       pg:
         optional: true
+
+  '@antithesishq/bombadil@0.8.0':
+    resolution: {integrity: sha512-BVMjC4vDR2wOhSS0uWMiS3KqVWb8Y9BdN+KiJwBSXi7+vZ5HkLkBfTCk83Dal5E0Evb3wSOT46SFxLgNCGXbmQ==}
+    hasBin: true
 
   '@babel/code-frame@7.29.7':
     resolution: {integrity: sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==}
@@ -3687,6 +3694,8 @@ snapshots:
     dependencies:
       alchemy: 2.0.0-beta.87(@alchemy.run/frontend-frameworks@2.0.0-beta.87(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.10.0)))(@types/node@26.6.6)(effect@4.1.4)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.10.0)))(effect@4.1.4)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1)
       effect: 4.1.4
+
+  '@antithesishq/bombadil@0.8.0': {}
 
   '@babel/code-frame@7.29.7':
     dependencies:
