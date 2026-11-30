@@ -20,6 +20,7 @@ import {
   Hourglass,
   Lock,
   Minus,
+  Package,
   Pencil,
   Play,
   Plus,
@@ -29,10 +30,12 @@ import {
   Scale,
   Shield,
   Siren,
+  SlidersHorizontal,
   FlaskConical,
   Trash2,
   UserMinus,
   X,
+  Wrench,
   Zap,
   type IconNode,
 } from 'lucide'
@@ -5513,10 +5516,11 @@ const SUBHEAD = css({
   color: 'mutedForeground',
 })
 
-/* A cartridge seated on a shelf: a tinted label with its code, the body, and a footer key, the
-   same parts a Node card is built from. */
+/* One line of an item list: a sunken socket holding the item's icon, its name and notes, its cost,
+   and the key. The row itself is not a control; only the key takes a press. */
 const shelfRow = (
   key: string,
+  glyph: IconNode,
   fill: string,
   code: string,
   name: string,
@@ -5526,51 +5530,67 @@ const shelfRow = (
   h: H<Message>,
   tone: 'plain' | 'queued' | 'needed' = 'plain',
 ): Content =>
-  h.div
+  h.li
     .key(key)
     .class(
       cx(
         css({
-          position: 'relative',
           display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr) auto 7.5rem',
-          alignItems: 'stretch',
-          overflow: 'hidden',
-          borderRadius: 'lg',
-          layerStyle: 'raised',
-          boxShadow: 'raised',
-          _narrow: { gridTemplateColumns: 'minmax(0, 1fr) auto' },
+          gridTemplateColumns: 'auto minmax(0, 1fr) auto 7.5rem',
+          alignItems: 'center',
+          columnGap: '3',
+          paddingBlock: '2.5',
+          paddingInline: '3',
+          cursor: 'default',
+          '&:not(:first-child)': { boxShadow: 'inset 0 1px 0 {colors.hairlineSoft}' },
+          _narrow: { gridTemplateColumns: 'auto minmax(0, 1fr) auto', rowGap: '2' },
         }),
-        tone === 'queued' && css({ boxShadow: 'active' }),
-        tone === 'needed' && css({ boxShadow: '{shadows.raised}, 0 0 0 1.5px {colors.warn}' }),
+        tone === 'queued' && css({ backgroundColor: 'primaryFaint' }),
       ),
     )
     .children(
-      h.div
+      h.span
+        .attr('aria-hidden', 'true')
         .class(
-          css({
-            display: 'flex',
-            minWidth: '0',
-            flexDirection: 'column',
-            gap: '0.5',
-            paddingBlock: '2',
-            paddingLeft: '3',
-            paddingRight: '2',
-          }),
+          cx(
+            css({
+              position: 'relative',
+              display: 'grid',
+              placeItems: 'center',
+              width: '9',
+              height: '9',
+              alignSelf: 'start',
+              borderRadius: 'md',
+              backgroundColor: 'well',
+              boxShadow: 'well',
+              color: 'mutedForeground',
+            }),
+            tone === 'needed' &&
+              css({ color: 'warn', boxShadow: '{shadows.well}, 0 0 0 1.5px {colors.warn}' }),
+          ),
         )
         .children(
+          icon(h, glyph, css({ width: '4', height: '4' })),
+          h.span.class(
+            cx(
+              fill,
+              css({
+                position: 'absolute',
+                right: '1',
+                bottom: '1',
+                width: '1.5',
+                height: '1.5',
+                borderRadius: 'full',
+              }),
+            ),
+          ),
+        ),
+      h.div
+        .class(css({ display: 'flex', minWidth: '0', flexDirection: 'column', gap: '0.5' }))
+        .children(
           h.div
-            .class(css({ display: 'flex', minWidth: '0', alignItems: 'center', gap: '1.5' }))
+            .class(css({ display: 'flex', minWidth: '0', alignItems: 'baseline', gap: '1.5' }))
             .children(
-              kindDot(fill, h),
-              h.span
-                .class(
-                  cx(
-                    FIGURE,
-                    css({ flexShrink: '0', fontSize: 'type.10-5', color: 'mutedForeground' }),
-                  ),
-                )
-                .children(code),
               h.span
                 .class(
                   css({
@@ -5582,38 +5602,32 @@ const shelfRow = (
                   }),
                 )
                 .children(name),
+              h.span
+                .class(
+                  cx(
+                    FIGURE,
+                    css({ flexShrink: '0', fontSize: 'type.10-5', color: 'mutedForeground' }),
+                  ),
+                )
+                .children(code),
             ),
           ...notes,
         ),
-      h.div
-        .class(
-          css({
-            display: 'flex',
-            alignItems: 'center',
-            paddingInline: '3',
-            boxShadow: 'dividerStart',
-          }),
-        )
-        .children(cost),
-      h.div
-        .class(
-          css({
-            display: 'flex',
-            _narrow: { gridColumn: '1 / -1' },
-          }),
-        )
-        .children(action),
+      cost,
+      h.div.class(css({ display: 'flex', _narrow: { gridColumn: '2 / -1' } })).children(action),
     )
 
-/* A shelf: a plank sunk into the panel with a lit front lip, holding cartridges. */
+/* The shelf: one raised panel that holds a list of items, lit along its top edge. */
 const SHELF = css({
   display: 'flex',
   flexDirection: 'column',
-  gap: '1.5',
-  padding: '1.5',
+  margin: '0',
+  padding: '0',
+  listStyle: 'none',
+  overflow: 'hidden',
   borderRadius: 'xl',
-  backgroundColor: 'well',
-  boxShadow: '{shadows.well}, 0 1px 0 {colors.raisedTop}',
+  layerStyle: 'raised',
+  boxShadow: 'raised',
 })
 
 /* A kind's dot: which column of the Board an item belongs to. */
@@ -5641,8 +5655,6 @@ const KEY = css({
   alignItems: 'center',
   justifyContent: 'space-between',
   gap: '2',
-  marginBlock: '1.5',
-  marginRight: '1.5',
   paddingInline: '3',
   height: '8',
   alignSelf: 'center',
@@ -5663,7 +5675,6 @@ const KEY = css({
     outlineColor: 'ring',
     outlineOffset: '2px',
   },
-  _narrow: { marginLeft: '3', marginBottom: '2' },
 })
 const KEY_ON = css({
   layerStyle: 'primaryFill',
@@ -5959,6 +5970,7 @@ const featureShelf = (model: Model, plan: Plan, h: H<Message>): ReadonlyArray<Ch
     const share = mixOf({ ...game, levers: { ...game.levers, [kind]: next } })[kind] ?? 0
     return shelfRow(
       `lever-${kind}`,
+      SlidersHorizontal,
       kindOf(t).lever.fill,
       codeOf('lever', kind),
       t.levers.item(name, next),
@@ -6013,7 +6025,7 @@ const featureShelf = (model: Model, plan: Plan, h: H<Message>): ReadonlyArray<Ch
   return [
     open.length + levers.length === 0
       ? undefined
-      : h.div
+      : h.ul
           .key('shelf')
           .class(SHELF)
           .children(
@@ -6022,6 +6034,7 @@ const featureShelf = (model: Model, plan: Plan, h: H<Message>): ReadonlyArray<Ch
               const opens = FEATURE_IDS.filter((next) => FEATURES[next].requires.includes(id))
               return shelfRow(
                 id,
+                Package,
                 kindOf(t).feature.fill,
                 codeOf('feature', id),
                 def.name,
@@ -6114,6 +6127,7 @@ const engineeringShelf = (
         : t.catalog.tasks[id].effect
     return shelfRow(
       id,
+      Wrench,
       kindOf(t).task.fill,
       codeOf('task', id),
       t.catalog.tasks[id].name,
@@ -6139,14 +6153,14 @@ const engineeringShelf = (
     children: [
       needed.length > 0 ? h.p.key('needed').class(SUBHEAD).children(t.team.neededNow) : undefined,
       needed.length > 0
-        ? h.div
+        ? h.ul
             .key('needed-shelf')
             .class(SHELF)
             .children(...needed.map(row))
         : undefined,
       anytime.length > 0 ? h.p.key('anytime').class(SUBHEAD).children(t.team.anytime) : undefined,
       anytime.length > 0
-        ? h.div
+        ? h.ul
             .key('anytime-shelf')
             .class(SHELF)
             .children(...anytime.map(row))
