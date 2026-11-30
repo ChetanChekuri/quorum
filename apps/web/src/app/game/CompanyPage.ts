@@ -1,7 +1,7 @@
 import { Subscription } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { css, cx } from '@quorum/styled-system/css'
-import { Duration, Effect, Schema, Stream } from 'effect'
+import { Duration, Effect, Queue, Schema, Stream } from 'effect'
 import { Message } from '../../game/message.ts'
 import { syncAgent } from '../../game/agent-room.ts'
 import { stopMusic, syncMusic } from '../../game/music.ts'
@@ -67,6 +67,13 @@ import { inspector } from './Inspector.ts'
 import { Shop } from './Shop.ts'
 import { blurs, keys } from './keys.ts'
 import { AppRoute } from '../routes.ts'
+import { ServerMessage } from '@quorum/simulation/room'
+import { clearSeatCursors, hideSeatCursor, moveSeatCursor } from '@quorum/ui/board/board'
+import { seatColour } from '../../game/seat-colour.ts'
+import { savesReady } from '../../game/saves-machine.ts'
+import { inRoom } from '../../game/room-machine.ts'
+import { onlineFileOf, roomCode } from '../../game/model.ts'
+import { connect, onMessage, onStatus, seatOf, stop } from '../../platform/room-socket.ts'
 
 const STAGE = css({
   position: 'relative',
@@ -140,6 +147,63 @@ const BOTTOM = css({
   },
 })
 
+const pageSubscriptions = [
+  Subscription.make('keys', keys),
+  Subscription.make('blurs', blurs),
+  /* The board's music lives as long as the page. */
+  Subscription.make('music', Stream.never.pipe(Stream.ensuring(Effect.sync(stopMusic)))),
+  Subscription.make(
+    'tick',
+    Stream.tick(Duration.millis(TICK_MS)).pipe(
+      Stream.map(() => Message.Ticked({ elapsedMs: TICK_MS })),
+    ),
+  ),
+]
+
+/* The Room's socket lives as long as the Seat is in the Room. Cursors go
+   straight to the board; everything else becomes a Message. */
+const roomStream = (code: string, name: string, token: string) =>
+  Stream.callback<Message>((queue) =>
+    Effect.gen(function* () {
+      yield* Effect.acquireRelease(
+        Effect.sync(() => {
+          const offMessage = onMessage((message) => {
+            if (ServerMessage.guards.Welcome(message)) clearSeatCursors('board')
+            if (ServerMessage.guards.Cursor(message)) {
+              moveSeatCursor('board', {
+                seat: message.seat,
+                name: message.name,
+                colour: seatColour(message.colour),
+                x: message.x,
+                y: message.y,
+                region: message.region,
+                activity: message.activity ?? null,
+              })
+              return
+            }
+            if (ServerMessage.guards.CursorGone(message)) {
+              hideSeatCursor('board', message.seat)
+              return
+            }
+            Queue.offerUnsafe(queue, Message.RoomReceived({ message }))
+          })
+          const offStatus = onStatus((status) =>
+            Queue.offerUnsafe(queue, Message.RoomStatusChanged({ status })),
+          )
+          connect({ code, seat: seatOf(), name, ...(token === '' ? {} : { token }) })
+          return () => {
+            offMessage()
+            offStatus()
+            clearSeatCursors('board')
+            stop()
+          }
+        }),
+        (release) => Effect.sync(release),
+      )
+      return yield* Effect.never
+    }),
+  )
+
 export const CompanyPage = Html.component({
   name: 'CompanyPage',
   props: Schema.Struct({ route: AppRoute }),
@@ -200,18 +264,22 @@ export const CompanyPage = Html.component({
     return result.commands === undefined ? next : next.run(...result.commands)
   },
 
-  subscriptions: () => [
-    Subscription.make('keys', keys),
-    Subscription.make('blurs', blurs),
-    /* The board's music lives as long as the page. */
-    Subscription.make('music', Stream.never.pipe(Stream.ensuring(Effect.sync(stopMusic)))),
-    Subscription.make(
-      'tick',
-      Stream.tick(Duration.millis(TICK_MS)).pipe(
-        Stream.map(() => Message.Ticked({ elapsedMs: TICK_MS })),
-      ),
-    ),
-  ],
+  subscriptions: ({ model }) => {
+    const code = roomCode(model)
+    const live = code !== null && inRoom(model.room.phase) && savesReady(model.saves)
+    return [
+      ...(live
+        ? [
+            Subscription.make(
+              'room',
+              [code, model.room.name, onlineFileOf(model, code)?.online?.token ?? ''],
+              ([room, name, token]) => roomStream(room, name, token),
+            ),
+          ]
+        : []),
+      ...pageSubscriptions,
+    ]
+  },
 
   view: (h, model) => {
     /* Every game view reads its copy through `copy(h)`, so the builder speaks the
