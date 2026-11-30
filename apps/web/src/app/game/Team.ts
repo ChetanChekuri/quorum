@@ -19,6 +19,7 @@ import {
   GraduationCap,
   Hourglass,
   Lock,
+  Minus,
   Pencil,
   Play,
   Plus,
@@ -68,7 +69,7 @@ import {
 } from '@quorum/simulation/catalog'
 import { MAX_NAME_CHARS } from '@quorum/simulation/work'
 import { perkLevel } from '@quorum/simulation/founding'
-import { frameworkReady, has, runtimeReady, sreStaffed } from '@quorum/simulation/lookups'
+import { frameworkReady, has, ramOf, runtimeReady, sreStaffed } from '@quorum/simulation/lookups'
 import { openRegions } from '@quorum/simulation/regions'
 import {
   activeIncident,
@@ -145,6 +146,7 @@ import {
   worksOn,
 } from '@quorum/simulation/work'
 import {
+  AUTO_REFACTOR,
   featureHoursOf,
   featureRefusal,
   MAX_TEAMS,
@@ -805,7 +807,7 @@ const featureWhy = (t: Messages, game: Game, id: FeatureId, refusal: Refusal): s
   const def = FEATURES[id]
   const name = t.catalog.features[id].name
   if (game.sandbox) return reason.sandbox
-  if (def.era > game.stage) return reason.tooEarly(name, t.catalog.eras[def.era]?.name ?? '')
+  if (def.era > game.stage) return t.research.opensIn(t.catalog.eras[def.era]?.name ?? '')
   if (def.research && !has(game, def.research))
     return reason.locked(name, t.catalog.research[def.research].name)
   const missing = def.requires.filter((needed) => !planned(game, needed))
@@ -5464,69 +5466,77 @@ const chaos = (model: Model, h: H<Message>): Content => {
     )
 }
 
-const costPill = (cost: number, h: H<Message>): Content => {
-  const t = copy(h)
-  return h.span
-    .class(
-      cx(
-        FIGURE,
-        css({
-          flexShrink: '0',
-          borderRadius: 'full',
-          layerStyle: 'primaryFill',
-          paddingInline: '2',
-          paddingBlock: '0.5',
-          fontSize: 'type.10-5',
-          color: 'onPrimaryFill',
-          boxShadow: 'primary',
-        }),
-      ),
-    )
-    .children(dh(t, cost))
+/* The shelf: one row per item the team can start now, with when it would land behind the
+   backlog. Locked items shrink to one line, grouped by what they wait on. */
+type Plan = Readonly<{
+  rate: number
+  building: ReadonlySet<string>
+  ahead: number
+  landsAt: ReadonlyMap<string, number>
+  line: ReadonlyMap<string, number>
+  items: ReadonlyMap<string, WorkItem>
+}>
+
+const planOf = (game: Game, rate: number): Plan => {
+  const building = new Set([...assignments(game).values()].map((item) => item.ref))
+  const landsAt = new Map<string, number>()
+  const line = new Map<string, number>()
+  const items = new Map<string, WorkItem>()
+  let ahead = 0
+  game.backlog.forEach((item) => {
+    ahead += Math.max(0, item.cost - item.spent)
+    if (!items.has(item.ref)) {
+      landsAt.set(item.ref, ahead)
+      items.set(item.ref, item)
+    }
+    if (!building.has(item.ref) && !line.has(item.ref)) line.set(item.ref, line.size + 1)
+  })
+  return { rate, building, ahead, landsAt, line, items }
 }
 
-type TileState = 'open' | 'locked' | 'queued' | 'done'
+/* A leak counts once it holds a quarter of a server's memory, or during a leak incident. */
+const LEAK_NEEDED = 0.25
 
-const tile = (
+const NOTE = css({ fontSize: 'type.11-5', lineHeight: 'snug', color: 'mutedForeground' })
+const NOTE_WARN = css({ fontSize: 'type.11-5', lineHeight: 'snug', color: 'warn' })
+const SUBHEAD = css({
+  margin: '0',
+  paddingTop: '3',
+  paddingBottom: '1',
+  fontSize: 'type.11',
+  color: 'mutedForeground',
+})
+
+/* A cartridge seated on a shelf: a tinted label with its code, the body, and a footer key, the
+   same parts a Node card is built from. */
+const shelfRow = (
   key: string,
+  fill: string,
   code: string,
   name: string,
-  cost: number,
-  effect: string,
-  extra: string | null,
-  state: TileState,
-  status: Child,
+  notes: ReadonlyArray<Child>,
+  cost: Child,
+  action: Child,
   h: H<Message>,
+  tone: 'plain' | 'queued' | 'needed' = 'plain',
 ): Content =>
   h.div
     .key(key)
     .class(
       cx(
         css({
-          display: 'flex',
-          minWidth: '0',
-          flexDirection: 'column',
-          gap: '1.5',
-          borderRadius: 'xl',
-          paddingInline: '3',
-          paddingTop: '2.5',
-          paddingBottom: '2.5',
+          position: 'relative',
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 1fr) auto 7.5rem',
+          alignItems: 'stretch',
+          overflow: 'hidden',
+          borderRadius: 'lg',
+          layerStyle: 'raised',
+          boxShadow: 'raised',
+          _narrow: { gridTemplateColumns: 'minmax(0, 1fr) auto' },
         }),
-        state === 'locked'
-          ? css({
-              backgroundColor: 'color-mix(in oklab, var(--foreground) 2.5%, transparent)',
-              color: 'mutedForeground',
-              boxShadow: 'line',
-            })
-          : state === 'done'
-            ? css({
-                backgroundColor: 'okSoft',
-                boxShadow: 'okLineFaint',
-              })
-            : css({
-                layerStyle: 'raised',
-                boxShadow: 'raised',
-              }),
+        tone === 'queued' && css({ boxShadow: 'active' }),
+        tone === 'needed' && css({ boxShadow: '{shadows.raised}, 0 0 0 1.5px {colors.warn}' }),
       ),
     )
     .children(
@@ -5534,29 +5544,24 @@ const tile = (
         .class(
           css({
             display: 'flex',
-            alignItems: 'flex-start',
-            gap: '2',
+            minWidth: '0',
+            flexDirection: 'column',
+            gap: '0.5',
+            paddingBlock: '2',
+            paddingLeft: '3',
+            paddingRight: '2',
           }),
         )
         .children(
           h.div
-            .class(
-              css({
-                display: 'flex',
-                minWidth: '0',
-                flex: '1 1 0%',
-                flexDirection: 'column',
-              }),
-            )
+            .class(css({ display: 'flex', minWidth: '0', alignItems: 'center', gap: '1.5' }))
             .children(
+              kindDot(fill, h),
               h.span
                 .class(
                   cx(
                     FIGURE,
-                    css({
-                      fontSize: 'type.10-5',
-                      color: 'mutedForeground',
-                    }),
+                    css({ flexShrink: '0', fontSize: 'type.10-5', color: 'mutedForeground' }),
                   ),
                 )
                 .children(code),
@@ -5567,223 +5572,557 @@ const tile = (
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
                     fontSize: 'type.13',
-                    fontWeight: 'semibold',
+                    fontWeight: 'medium',
                   }),
                 )
                 .children(name),
             ),
-          state === 'done' ? undefined : costPill(cost, h),
+          ...notes,
         ),
-      h.span
-        .class(
-          css({
-            lineClamp: 2,
-            minHeight: '2lh',
-            fontSize: 'type.11-5',
-            lineHeight: 'snug',
-            color: 'mutedForeground',
-          }),
-        )
-        .children(effect),
-      extra
-        ? h.span
-            .class(
-              css({
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-                fontSize: 'type.11-5',
-                color: 'warn',
-              }),
-            )
-            .children(extra)
-        : undefined,
       h.div
         .class(
           css({
-            marginTop: 'auto',
             display: 'flex',
-            justifyContent: 'flex-end',
-            paddingTop: '0.5',
+            alignItems: 'center',
+            paddingInline: '3',
+            boxShadow: 'dividerStart',
           }),
         )
-        .children(status),
+        .children(cost),
+      h.div
+        .class(
+          css({
+            display: 'flex',
+            _narrow: { gridColumn: '1 / -1' },
+          }),
+        )
+        .children(action),
     )
 
-const queueButton = (
+/* A shelf: a plank sunk into the panel with a lit front lip, holding cartridges. */
+const SHELF = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '1.5',
+  padding: '1.5',
+  borderRadius: 'xl',
+  backgroundColor: 'well',
+  boxShadow: '{shadows.well}, 0 1px 0 {colors.raisedTop}',
+})
+
+/* A kind's dot: which column of the Board an item belongs to. */
+const kindDot = (fill: string, h: H<Message>): Content =>
+  h.span.attr('aria-hidden', 'true').class(
+    cx(
+      fill,
+      css({
+        position: 'relative',
+        width: '1.5',
+        height: '1.5',
+        flexShrink: '0',
+        borderRadius: 'full',
+      }),
+    ),
+  )
+
+/* A key at the end of a cartridge: a face standing on a darker base, like a keycap. Pressing
+   slides the face down onto the base in 80 ms and lets it spring back in 110 ms. */
+const KEY_DEPTH = '3px'
+const KEY = css({
+  position: 'relative',
+  display: 'flex',
+  flex: '1',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: '2',
+  marginBlock: '1.5',
+  marginRight: '1.5',
+  paddingInline: '3',
+  height: '8',
+  alignSelf: 'center',
+  borderRadius: 'md',
+  fontSize: 'type.12',
+  fontWeight: 'medium',
+  cursor: 'pointer',
+  userSelect: 'none',
+  transform: `translateY(-${KEY_DEPTH})`,
+  transitionProperty: 'transform, box-shadow, filter',
+  transitionDuration: '110ms',
+  transitionTimingFunction: 'out',
+  _hover: { filter: 'brightness(1.06)' },
+  _active: { transform: 'translateY(0)', transitionDuration: '80ms' },
+  _focusVisible: {
+    outlineWidth: '2px',
+    outlineStyle: 'solid',
+    outlineColor: 'ring',
+    outlineOffset: '2px',
+  },
+  _narrow: { marginLeft: '3', marginBottom: '2' },
+})
+const KEY_ON = css({
+  layerStyle: 'primaryFill',
+  color: 'onPrimaryFill',
+  boxShadow: `inset 0 1px 0 oklch(1 0 0 / 0.22), inset 0 -1px 0 oklch(0 0 0 / 0.25), 0 ${KEY_DEPTH} 0 color-mix(in oklab, {colors.primaryFillBottom}, black 45%), 0 4px 6px -2px oklch(0 0 0 / 0.3)`,
+  _active: {
+    boxShadow: `inset 0 1px 2px oklch(0 0 0 / 0.35), 0 0 0 color-mix(in oklab, {colors.primaryFillBottom}, black 45%)`,
+  },
+})
+const KEY_OFF = css({
+  layerStyle: 'raised',
+  color: 'mutedForeground',
+  boxShadow: `inset 0 1px 0 {colors.raisedTop}, 0 0 0 1px {colors.hairline}, 0 ${KEY_DEPTH} 0 {colors.hairline}`,
+  _hover: { color: 'foreground' },
+  _active: { boxShadow: 'inset 0 1px 2px oklch(0 0 0 / 0.12), 0 0 0 1px {colors.hairline}' },
+})
+const KEY_HELD = css({
+  transform: 'translateY(0)',
+  cursor: 'default',
+  backgroundImage: 'none',
+  backgroundColor: 'well',
+  boxShadow: '{shadows.well}',
+  color: 'mutedForeground',
+  _hover: { filter: 'none' },
+})
+
+const costCell = (t: Messages, plan: Plan, ref: string, cost: number, h: H<Message>): Content => {
+  const item = plan.items.get(ref)
+  const at = plan.landsAt.get(ref) ?? plan.ahead + cost
+  return h.span
+    .class(
+      cx(
+        FIGURE,
+        css({
+          textAlign: 'right',
+          whiteSpace: 'nowrap',
+          fontSize: 'type.10-5',
+          lineHeight: 'snug',
+          color: 'mutedForeground',
+        }),
+      ),
+    )
+    .children(
+      h.span
+        .class(css({ display: 'block', color: 'foreground' }))
+        .children(
+          item && plan.building.has(ref)
+            ? `${amount(item.spent)}/${dh(t, item.cost)}`
+            : dh(t, item?.cost ?? cost),
+        ),
+      plan.rate > 0
+        ? h.span.class(css({ display: 'block' })).children(t.team.landsIn(wait(t, at / plan.rate)))
+        : undefined,
+    )
+}
+
+const shelfAction = (
+  t: Messages,
+  plan: Plan,
+  ref: string,
   label: string,
   message: Message,
-  refusal: string | null,
-  needs: ResearchId | null,
   h: H<Message>,
 ): Content => {
-  const t = copy(h)
-  if (refusal !== null && needs !== null)
-    return button(
-      h,
-      {
-        onClick: Message.ResearchShown({ id: needs }),
-        variant: 'outline',
-        size: 'sm',
-        className: css({
-          maxWidth: '100%',
-        }),
-        attributes: { title: refusal },
-      },
-      [
-        icon(
-          h,
-          Lock,
-          css({
-            width: '3',
-            height: '3',
-          }),
-        ),
-        h.span
-          .class(
-            css({
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }),
-          )
-          .children(t.catalog.research[needs].name),
-      ],
+  const item = plan.items.get(ref)
+  if (item && plan.building.has(ref))
+    return h.span
+      .class(cx(KEY, KEY_HELD))
+      .children(t.team.inProgress, statusMark('building', clamp(item.spent / item.cost), h))
+  if (item)
+    return h.button
+      .attr('type', 'button')
+      .attr('title', t.team.takeOff)
+      .on('click', () => Message.WorkCancelled({ id: item.id }))
+      .class(cx(KEY, KEY_OFF))
+      .children(
+        t.team.inLine(plan.line.get(ref) ?? 1),
+        icon(h, X, css({ width: '3', height: '3' })),
+      )
+  return h.button
+    .attr('type', 'button')
+    .attr('title', t.team.addToTheBacklog)
+    .on('click', () => message)
+    .class(cx(KEY, KEY_ON))
+    .children(label, icon(h, Plus, css({ width: '3.5', height: '3.5' })))
+}
+
+const shelfLine = (key: string, glyph: IconNode, name: string, reason: Child, h: H<Message>) =>
+  h.div
+    .key(key)
+    .class(
+      css({
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        columnGap: '2',
+        rowGap: '1',
+        paddingBlock: '1.5',
+        paddingInline: '3',
+        borderRadius: 'lg',
+        borderWidth: '1px',
+        borderStyle: 'dashed',
+        borderColor: 'hairline',
+        fontSize: 'type.12',
+        color: 'mutedForeground',
+      }),
     )
-  return button(
-    h,
-    {
-      onClick: message,
-      isDisabled: refusal !== null,
-      variant: 'outline',
-      size: 'sm',
-      attributes: { title: refusal ?? t.team.addToTheBacklog },
-    },
-    refusal
-      ? [
-          icon(
-            h,
-            Lock,
-            css({
-              width: '3',
-              height: '3',
-            }),
-          ),
-          t.team.locked,
-        ]
-      : [
-          icon(
-            h,
-            Plus,
-            css({
-              width: '3.5',
-              height: '3.5',
-            }),
-          ),
-          label,
-        ],
-  )
-}
+    .children(
+      icon(h, glyph, css({ width: '3', height: '3', flexShrink: '0' })),
+      h.span.class(css({ color: 'foreground' })).children(name),
+      reason,
+    )
 
-const queuedBadge = (building: ReadonlySet<string>, ref: string, h: H<Message>): Content => {
-  const t = copy(h)
-  return building.has(ref)
-    ? badge(
-        h,
-        {
-          variant: 'outline',
-        },
-        [statusMark('building', 0.5, h), t.team.inProgress],
-      )
-    : badge(
-        h,
-        {
-          variant: 'outline',
-        },
-        [statusMark('queued', 0, h), t.team.upNext],
-      )
-}
-
-const featureTile = (
-  game: Game,
-  id: FeatureId,
-  review: boolean,
-  building: ReadonlySet<string>,
-  buildIn: string | null,
-  h: H<Message>,
-): Content => {
-  const t = copy(h)
-
-  const def = localized(FEATURES[id], t.catalog.features[id])
-  const live = isFeatureLive(game, id)
-  const built = isBuilt(game, id)
-  const queued = game.backlog.some((item) => item.ref === id)
-  const refusal = featureRefusal(game, id)
-  const state: TileState = live
-    ? 'done'
-    : built || queued
-      ? 'queued'
-      : refusal !== null
-        ? 'locked'
-        : 'open'
-  return tile(
-    id,
-    codeOf('feature', id),
-    def.name,
-    featureHoursOf(game, id, buildIn ?? undefined),
-    def.era > game.stage ? `${t.catalog.eras[def.era]?.name ?? ''} · ${def.effect}` : def.effect,
-    review && def.hidden && !live ? def.hidden : null,
-    state,
-    live
-      ? badge(
-          h,
-          {
-            variant: 'secondary',
-            className: css({
-              color: 'ok',
-            }),
-          },
-          [
-            icon(
-              h,
-              Check,
-              css({
-                width: '3',
-                height: '3',
-              }),
-            ),
-            t.team.live,
-          ],
+/* The belt: the backlog as blocks riding toward Ship, each as long as the Dev Hours it has left,
+   on a ruler of real minutes at the team's rate. */
+const belt = (t: Messages, game: Game, plan: Plan, h: H<Message>): Content => {
+  const span = Math.max(plan.ahead * 1.1, 24)
+  const minutes = plan.rate > 0 ? span / (plan.rate * 60) : 0
+  const step = [0.5, 1, 2, 5, 10, 15, 30, 60].find((m) => minutes / m <= 6) ?? 120
+  const ticks =
+    plan.rate > 0
+      ? Array.from({ length: Math.floor(minutes / step) + 1 }, (_, index) => index * step).filter(
+          (m) => m <= minutes * 0.92,
         )
-      : built
-        ? badge(
-            h,
-            {
-              variant: 'outline',
-            },
-            [
-              icon(
-                h,
-                Rocket,
+      : []
+  let at = 0
+  return h.div
+    .class(
+      css({
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '1',
+        padding: '1.5',
+        paddingBottom: '1',
+        borderRadius: 'xl',
+        backgroundColor: 'well',
+        boxShadow: '{shadows.well}, 0 1px 0 {colors.raisedTop}',
+      }),
+    )
+    .children(
+      h.div
+        .class(
+          css({
+            position: 'relative',
+            height: '9',
+            overflow: 'hidden',
+            borderRadius: 'lg',
+            backgroundImage:
+              'repeating-linear-gradient(90deg, transparent 0 13px, {colors.hairlineSoft} 13px 14px)',
+          }),
+        )
+        .children(
+          ...game.backlog.map((item) => {
+            const left = Math.max(0, item.cost - item.spent)
+            const from = at
+            at += left
+            const share = item.cost > 0 ? clamp(item.spent / item.cost) : 0
+            return h.div
+              .key(`belt-${item.id}`)
+              .attr('title', workItemName(t, item))
+              .style({
+                left: `${(from / span) * 100}%`,
+                width: `max(0.5rem, calc(${(left / span) * 100}% - 2px))`,
+              })
+              .class(
                 css({
-                  width: '3',
-                  height: '3',
+                  position: 'absolute',
+                  insetBlock: '1',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '1.5',
+                  overflow: 'hidden',
+                  paddingInline: '2',
+                  borderRadius: 'md',
+                  layerStyle: 'raised',
+                  boxShadow: 'raised',
+                  whiteSpace: 'nowrap',
+                  fontSize: 'type.11',
+                  transitionProperty: 'left, width',
+                  transitionDuration: 'normal',
+                  transitionTimingFunction: 'out',
+                }),
+              )
+              .children(
+                kindDot(kindOf(t)[item.kind].fill, h),
+                plan.building.has(item.ref)
+                  ? h.span
+                      .attr('aria-hidden', 'true')
+                      .style({ width: `${share * 100}%` })
+                      .class(
+                        css({
+                          position: 'absolute',
+                          insetBlock: '0',
+                          left: '0',
+                          backgroundColor: 'warnSoft',
+                        }),
+                      )
+                  : undefined,
+                h.span
+                  .class(cx(FIGURE, css({ position: 'relative', color: 'mutedForeground' })))
+                  .children(codeOf(item.kind, item.ref)),
+                h.span
+                  .class(
+                    css({ position: 'relative', overflow: 'hidden', textOverflow: 'ellipsis' }),
+                  )
+                  .children(workItemName(t, item)),
+              )
+          }),
+          h.span
+            .class(
+              cx(
+                FIGURE,
+                css({
+                  position: 'absolute',
+                  insetBlock: '0',
+                  right: '0',
+                  display: 'grid',
+                  placeItems: 'center',
+                  paddingInline: '2',
+                  fontSize: 'type.10',
+                  color: 'ok',
+                  backgroundImage: 'linear-gradient(90deg, transparent, {colors.well} 35%)',
                 }),
               ),
-              t.team.shipping,
-            ],
-          )
-        : queued
-          ? queuedBadge(building, id, h)
-          : queueButton(
-              t.team.build,
-              Message.TeamChanged({ message: TeamMessage.FeatureQueued({ id }) }),
-              refusal ? featureWhy(t, game, id, refusal) : null,
-              def.research && !has(game, def.research) ? def.research : null,
-              h,
-            ),
-    h,
+            )
+            .children(icon(h, Rocket, css({ width: '3.5', height: '3.5' }))),
+        ),
+      h.div
+        .class(
+          cx(
+            FIGURE,
+            css({
+              position: 'relative',
+              height: '4',
+              fontSize: 'type.10',
+              color: 'mutedForeground',
+            }),
+          ),
+        )
+        .children(
+          ...ticks.map((m) =>
+            h.span
+              .key(`tick-${m}`)
+              .style({ left: `${(m / minutes) * 100}%` })
+              .class(
+                css({
+                  position: 'absolute',
+                  whiteSpace: 'nowrap',
+                  transform: m === 0 ? 'none' : 'translateX(-50%)',
+                }),
+              )
+              .children(m === 0 ? t.team.now : wait(t, m * 60)),
+          ),
+        ),
+    )
+}
+
+type Wait = 'feature' | 'research' | 'board' | 'era'
+
+const featureShelf = (model: Model, plan: Plan, h: H<Message>): ReadonlyArray<Child> => {
+  const t = copy(h)
+  const game = model.board.game
+  const buildIn = model.board.team.service.buildIn ?? undefined
+  const review = has(game, 'code-review')
+  const left = FEATURE_IDS.filter(
+    (id) => FEATURES[id].era <= game.stage + 1 && !isBuilt(game, id) && !isFeatureLive(game, id),
   )
+  const cost = (id: FeatureId) => featureHoursOf(game, id, buildIn)
+  const order = (id: FeatureId) => (plan.building.has(id) ? 0 : (plan.line.get(id) ?? Infinity))
+  const open = left
+    .filter((id) => plan.items.has(id) || featureRefusal(game, id) === null)
+    .toSorted((a, b) => order(a) - order(b) || cost(a) - cost(b))
+  const waitOf = (id: FeatureId): Wait => {
+    const def = FEATURES[id]
+    if (def.era > game.stage) return 'era'
+    if (def.research && !has(game, def.research)) return 'research'
+    if (def.requires.some((needed) => !planned(game, needed))) return 'feature'
+    return 'board'
+  }
+  const locked = left.filter((id) => !open.includes(id))
+  const reasonOf = (id: FeatureId, wait: Wait): Child => {
+    const def = FEATURES[id]
+    if (wait === 'era') return h.span.class(FIGURE).children(dh(t, cost(id)))
+    if (wait === 'research' && def.research)
+      return button(
+        h,
+        { onClick: Message.ResearchShown({ id: def.research }), variant: 'outline', size: 'xs' },
+        t.catalog.research[def.research].name,
+      )
+    if (wait === 'feature')
+      return t.team.after(
+        def.requires
+          .filter((needed) => !planned(game, needed))
+          .map((needed) => t.catalog.features[needed].name)
+          .join(t.team.refusal.and),
+      )
+    const refusal = featureRefusal(game, id)
+    return refusal ? featureWhy(t, game, id, refusal) : null
+  }
+  const groups: ReadonlyArray<readonly [Wait, string]> = [
+    ['feature', t.team.waitingOnFeature],
+    ['research', t.team.waitingOnResearch],
+    ['board', t.team.waitingOnBoard],
+    ['era', t.team.inEra(t.catalog.eras[game.stage + 1]?.name ?? '')],
+  ]
+  return [
+    open.length === 0
+      ? undefined
+      : h.div
+          .key('shelf')
+          .class(SHELF)
+          .children(
+            ...open.map((id) => {
+              const def = localized(FEATURES[id], t.catalog.features[id])
+              const opens = FEATURE_IDS.filter((next) => FEATURES[next].requires.includes(id))
+              return shelfRow(
+                id,
+                kindOf(t).feature.fill,
+                codeOf('feature', id),
+                def.name,
+                [
+                  h.span.class(NOTE).children(def.effect),
+                  opens.length > 0
+                    ? h.span
+                        .class(cx(NOTE, css({ display: 'flex', alignItems: 'center', gap: '1' })))
+                        .children(
+                          icon(h, ArrowRight, css({ width: '3', height: '3', flexShrink: '0' })),
+                          t.team.opens(
+                            opens.map((next) => t.catalog.features[next].name).join(', '),
+                          ),
+                        )
+                    : undefined,
+                  review && def.hidden ? h.span.class(NOTE_WARN).children(def.hidden) : undefined,
+                ],
+                costCell(t, plan, id, cost(id), h),
+                shelfAction(
+                  t,
+                  plan,
+                  id,
+                  t.team.build,
+                  Message.TeamChanged({ message: TeamMessage.FeatureQueued({ id }) }),
+                  h,
+                ),
+                h,
+                plan.items.has(id) ? 'queued' : 'plain',
+              )
+            }),
+          ),
+    ...groups.flatMap(([wait, title]) => {
+      const ids = locked.filter((id) => waitOf(id) === wait)
+      return ids.length === 0
+        ? []
+        : [
+            h.p.key(`wait-${wait}`).class(SUBHEAD).children(title),
+            ...ids.map((id) =>
+              shelfLine(`locked-${id}`, Lock, t.catalog.features[id].name, reasonOf(id, wait), h),
+            ),
+          ]
+    }),
+  ]
+}
+
+const taskNeed = (t: Messages, game: Game, id: TaskId): string | null => {
+  const service = serviceOf(game)
+  const incident = activeIncident(game)?.kind
+  if (id === 'fix-leak') {
+    const leaking = game.nodes.filter(
+      (node) => node.leak > 0 && ramOf(node) > 0 && node.leak >= ramOf(node) * LEAK_NEEDED,
+    ).length
+    if (leaking > 0 || incident === 'leak') return t.team.leaking(Math.max(1, leaking))
+  }
+  if (id === 'refactor' && service.debt >= AUTO_REFACTOR / 2)
+    return t.team.debtIs(Math.round(service.debt * 100))
+  if (id === 'add-index') {
+    if (incident === 'slow-query') return t.team.slowQuery
+    if (service.shapes > 0) return t.team.unindexed(service.shapes)
+  }
+  return null
+}
+
+const engineeringShelf = (
+  model: Model,
+  plan: Plan,
+  tasks: ReadonlyArray<TaskId>,
+  h: H<Message>,
+): Readonly<{ needed: number; children: ReadonlyArray<Child> }> => {
+  const t = copy(h)
+  const game = model.board.game
+  const service = serviceOf(game)
+  const done = tasks.filter((id) => service.fixes.some((fix) => fix === id))
+  const live = tasks.filter((id) => !done.includes(id))
+  const refusalOf = (id: TaskId) =>
+    id === 'runbook' || plan.items.has(id) ? null : taskRefusal(game, id)
+  const idle = live.filter((id) => refusalOf(id) !== null)
+  const ready = live.filter((id) => refusalOf(id) === null)
+  const needed = ready.filter((id) => taskNeed(t, game, id) !== null)
+  const anytime = ready.filter((id) => !needed.includes(id))
+  const row = (id: TaskId) => {
+    const need = taskNeed(t, game, id)
+    const runbooks = game.runbooks.length
+    const effect =
+      id === 'runbook' && runbooks > 0
+        ? t.team.runbooksWritten(t.catalog.tasks[id].effect, runbooks)
+        : t.catalog.tasks[id].effect
+    return shelfRow(
+      id,
+      kindOf(t).task.fill,
+      codeOf('task', id),
+      t.catalog.tasks[id].name,
+      [
+        h.span.class(NOTE).children(effect),
+        need
+          ? h.span.class(NOTE_WARN).children(need)
+          : id === 'refactor' && service.debt > 0
+            ? h.span.class(NOTE).children(t.team.debtIs(Math.round(service.debt * 100)))
+            : undefined,
+        id === 'runbook' ? runbookPicker(game, h) : undefined,
+      ],
+      costCell(t, plan, id, TASKS[id].dh, h),
+      id === 'runbook'
+        ? undefined
+        : shelfAction(t, plan, id, t.team.queue, Message.TaskQueued({ id }), h),
+      h,
+      plan.items.has(id) ? 'queued' : need ? 'needed' : 'plain',
+    )
+  }
+  return {
+    needed: needed.length,
+    children: [
+      needed.length > 0 ? h.p.key('needed').class(SUBHEAD).children(t.team.neededNow) : undefined,
+      needed.length > 0
+        ? h.div
+            .key('needed-shelf')
+            .class(SHELF)
+            .children(...needed.map(row))
+        : undefined,
+      anytime.length > 0 ? h.p.key('anytime').class(SUBHEAD).children(t.team.anytime) : undefined,
+      anytime.length > 0
+        ? h.div
+            .key('anytime-shelf')
+            .class(SHELF)
+            .children(...anytime.map(row))
+        : undefined,
+      idle.length > 0 ? h.p.key('idle').class(SUBHEAD).children(t.team.notNeeded) : undefined,
+      ...idle.map((id) => {
+        const refusal = taskRefusal(game, id)
+        return shelfLine(
+          `idle-${id}`,
+          Minus,
+          t.catalog.tasks[id].name,
+          refusal ? taskWhy(t, game, id, refusal) : null,
+          h,
+        )
+      }),
+      done.length > 0
+        ? shelfLine(
+            'done',
+            Check,
+            t.team.doneList(done.map((id) => t.catalog.tasks[id].name).join(', ')),
+            null,
+            h,
+          )
+        : undefined,
+    ],
+  }
 }
 
 const runbookPicker = (game: Game, h: H<Message>): Content => {
@@ -5873,70 +6212,6 @@ const runbookPicker = (game: Game, h: H<Message>): Content => {
     )
 }
 
-const taskTile = (
-  game: Game,
-  id: TaskId,
-  building: ReadonlySet<string>,
-  h: H<Message>,
-): Content => {
-  const t = copy(h)
-
-  const done = serviceOf(game).fixes.some((fix) => fix === id)
-  const queued = game.backlog.some((item) => item.ref === id)
-  const refusal = id === 'runbook' && has(game, 'runbooks') ? null : taskRefusal(game, id)
-  const runbooks = game.runbooks.length
-  return tile(
-    id,
-    codeOf('task', id),
-    t.catalog.tasks[id].name,
-    TASKS[id].dh,
-    id === 'runbook' && runbooks > 0
-      ? t.team.runbooksWritten(t.catalog.tasks[id].effect, runbooks)
-      : t.catalog.tasks[id].effect,
-    null,
-    done ? 'done' : queued ? 'queued' : refusal !== null ? 'locked' : 'open',
-    id === 'runbook'
-      ? runbookPicker(game, h)
-      : done
-        ? badge(
-            h,
-            {
-              variant: 'secondary',
-              className: css({
-                color: 'ok',
-              }),
-            },
-            [
-              icon(
-                h,
-                Check,
-                css({
-                  width: '3',
-                  height: '3',
-                }),
-              ),
-              t.team.done,
-            ],
-          )
-        : queued
-          ? queuedBadge(building, id, h)
-          : queueButton(
-              t.team.queue,
-              Message.TaskQueued({ id }),
-              refusal ? taskWhy(t, game, id, refusal) : null,
-              null,
-              h,
-            ),
-    h,
-  )
-}
-
-const TILES = css({
-  display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-  gap: '2',
-})
-
 const work = (model: Model, h: H<Message>): Content => {
   const t = copy(h)
 
@@ -5946,10 +6221,10 @@ const work = (model: Model, h: H<Message>): Content => {
     return !def.internal && (def.research === null || has(game, def.research))
   })
   const features = FEATURE_IDS.filter((id) => FEATURES[id].era <= game.stage + 1)
-  const building = new Set([...assignments(game).values()].map((item) => item.ref))
   const live = features.filter((id) => isFeatureLive(game, id)).length
-  const review = has(game, 'code-review')
+  const plan = planOf(game, devHoursRate(game, ledgerOf(model)))
   const engineering = tasks.length > 0 && shown(model, 'engineering')
+  const eng = engineering ? engineeringShelf(model, plan, tasks, h) : null
   return h.div
     .class(
       cx(
@@ -6022,29 +6297,35 @@ const work = (model: Model, h: H<Message>): Content => {
               }),
             )
         : undefined,
+      belt(t, game, plan, h),
       h.div
-        .class(TILES)
-        .children(
-          ...features.map((id) =>
-            featureTile(game, id, review, building, model.board.team.service.buildIn, h),
-          ),
-        ),
-      engineering ? heading(t.team.engineering, undefined, h) : undefined,
-      engineering
+        .class(css({ display: 'flex', flexDirection: 'column', gap: '1' }))
+        .children(...featureShelf(model, plan, h)),
+      eng
+        ? heading(
+            t.team.engineering,
+            eng.needed > 0
+              ? h.span
+                  .class(css({ fontSize: 'type.11', color: 'warn' }))
+                  .children(t.team.needed(eng.needed))
+              : undefined,
+            h,
+          )
+        : undefined,
+      eng
         ? h.div
             .class(
               cx(
-                TILES,
-                cx(
-                  css({
-                    borderRadius: 'xl',
-                  }),
-                  'enter-pop',
-                ),
+                css({ borderRadius: 'xl' }),
+                'enter-pop',
                 glowing(model, 'engineering') && 'cue-glow',
               ),
             )
-            .children(...tasks.map((id) => taskTile(game, id, building, h)))
+            .children(
+              h.div
+                .class(css({ display: 'flex', flexDirection: 'column', gap: '1' }))
+                .children(...eng.children),
+            )
         : undefined,
     )
 }

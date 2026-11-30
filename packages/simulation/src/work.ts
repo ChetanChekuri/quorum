@@ -196,7 +196,7 @@ const SANDBOX = 'A Sandbox has no Team.'
 export const MAX_TEAMS = 4
 export const MAX_NAME_CHARS = 32
 export const PLATFORM_STAGE = 3
-const AUTO_REFACTOR = 0.3
+export const AUTO_REFACTOR = 0.3
 
 export const itemName = (item: WorkItem): string => {
   if (item.kind === 'feature') return FEATURES[item.ref as FeatureId]?.name ?? item.ref
