@@ -249,11 +249,30 @@ const routed = (points: ReadonlyArray<Point>, radius: number): string => {
 /* A cell is wide enough for the longest word of a name in every locale, so no name breaks inside a
    word. The name is 20 narrower than its cell, which keeps it clear of the lines between cells. */
 const SIZES = {
-  wide: { cellW: 124, cellH: 100, head: 16, padX: 16, padBottom: 12, edge: 16, lane: 7 },
-  compact: { cellW: 116, cellH: 96, head: 8, padX: 8, padBottom: 8, edge: 8, lane: 5 },
+  wide: { cellW: 124, cellH: 78, head: 14, padX: 12, padBottom: 14, edge: 12, lane: 7 },
+  compact: { cellW: 112, cellH: 74, head: 10, padX: 6, padBottom: 10, edge: 8, lane: 5 },
 }
 /* The icon keeps its size when the text grows. */
-const ICON = 48
+const ICON = 30
+
+/* A track taller than this many rows wraps onto a second shelf to the right of the first, with
+   its own Eras, so the tree grows sideways and stays as tall as the window. */
+const SHELF_ROWS = 10
+const SHELF_GAP = 24
+
+/* The row a track wraps at: a row no line crosses, as near the middle as it can be. */
+const wrapOf = (track: ResearchTrack): number | null => {
+  const rows = ROWS.get(track)!
+  if (rows <= SHELF_ROWS) return null
+  const ids = researchList.filter((entry) => entry.track === track).map((entry) => entry.id)
+  const clean = (row: number): boolean =>
+    ids.every((id) => {
+      const parent = parentOf(id)
+      return parent === null || cellOf(id).row < row || cellOf(parent).row >= row
+    })
+  const cuts = Array.from({ length: rows - 1 }, (_, index) => index + 1).filter(clean)
+  return cuts.toSorted((a, b) => Math.max(a, rows - a) - Math.max(b, rows - b))[0] ?? null
+}
 
 const build = ({ track, compact, scale }: AreasInput): Areas => {
   const size = compact ? SIZES.compact : SIZES.wide
@@ -262,19 +281,41 @@ const build = ({ track, compact, scale }: AreasInput): Areas => {
   const head = size.head * scale
   const dense = DENSE.get(track)!
   const left = size.edge + size.padX
+  const wrap = compact ? null : wrapOf(track)
+  const shelfOf = (id: ResearchId): number => (wrap !== null && cellOf(id).row >= wrap ? 1 : 0)
+  const shelves = wrap === null ? 1 : 2
+  const ids = researchList.filter((entry) => entry.track === track).map((entry) => entry.id)
+  /* Each shelf shows only the columns its own items use, so the second one does not start with an
+     empty Era. */
+  const shelfCols = Array.from({ length: shelves }, (_, shelf) =>
+    wrap === null
+      ? dense
+      : new Map(
+          [...new Set(ids.filter((id) => shelfOf(id) === shelf).map((id) => cellOf(id).col))]
+            .toSorted((a, b) => a - b)
+            .map((col, index) => [col, index] as const),
+        ),
+  )
+  const shelfX = shelfCols.map((_, shelf) =>
+    shelfCols
+      .slice(0, shelf)
+      .reduce((sum, cols) => sum + cols.size * cellW + SHELF_GAP * scale, left),
+  )
   const spots = new Map<ResearchId, Spot>()
-  for (const entry of researchList) {
-    if (entry.track !== track) continue
-    const cell = cellOf(entry.id)
-    const col = dense.get(cell.col)!
-    spots.set(entry.id, {
-      entry,
+  for (const id of ids) {
+    const cell = cellOf(id)
+    const shelf = shelfOf(id)
+    const col = shelfCols[shelf]!.get(cell.col)!
+    const row = cell.row - shelf * (wrap ?? 0)
+    spots.set(id, {
+      entry: RESEARCH[id],
       col,
-      row: cell.row,
-      x: left + col * cellW + cellW / 2,
-      y: head + cell.row * cellH + ICON / 2 + 8 * scale,
+      row,
+      x: shelfX[shelf]! + col * cellW + cellW / 2,
+      y: head + row * cellH + ICON / 2 + 4 * scale,
     })
   }
+  const rows = wrap === null ? ROWS.get(track)! : Math.max(wrap, ROWS.get(track)! - wrap)
   const reach = ICON / 2 + 5
   const rails: Array<Rail> = []
   for (const [id, to] of spots) {
@@ -301,20 +342,22 @@ const build = ({ track, compact, scale }: AreasInput): Areas => {
   }
   return {
     track,
-    width: left * 2 + dense.size * cellW,
-    height: head + ROWS.get(track)! * cellH + size.padBottom,
+    width: shelfX[shelves - 1]! + shelfCols[shelves - 1]!.size * cellW + left,
+    height: head + rows * cellH + size.padBottom,
     cell: { w: cellW, h: cellH },
     icon: ICON,
     head,
     edge: size.edge,
-    columns: ERAS.flatMap((era, index) => {
-      const cols = [...dense]
-        .filter(([col]) => col >= BASE[index]! && col < BASE[index]! + SPAN[index]!)
-        .map(([, at]) => at)
-      return cols.length === 0
-        ? []
-        : [{ era, x: left + Math.min(...cols) * cellW, w: cols.length * cellW }]
-    }),
+    columns: shelfCols.flatMap((dense, shelf) =>
+      ERAS.flatMap((era, index) => {
+        const cols = [...dense]
+          .filter(([col]) => col >= BASE[index]! && col < BASE[index]! + SPAN[index]!)
+          .map(([, at]) => at)
+        return cols.length === 0
+          ? []
+          : [{ era, x: shelfX[shelf]! + Math.min(...cols) * cellW, w: cols.length * cellW }]
+      }),
+    ),
     spots,
     rails,
   }
@@ -352,7 +395,7 @@ export const researchLinks = (input: AreasInput, focus: ResearchId): ReadonlyArr
     const out = from.x + cell.w / 2 + side
     const into = to.x - cell.w / 2 + side
     /* The free strip above the item's row, or below it when the link comes from below. */
-    const above = to.y - icon / 2 - 10 * scale
+    const above = to.y - icon / 2 - 6 * scale
     const lane = from.y <= to.y ? above : above + cell.h
     const tip = to.x - reach
     links.push({

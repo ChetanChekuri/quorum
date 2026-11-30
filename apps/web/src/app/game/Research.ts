@@ -57,7 +57,7 @@ import { POOL_ICONS, POOL_ORDER, poolColor, recipeOf } from '@quorum/ui/game/poo
 import { COMPONENT_ICONS } from '@quorum/ui/game/component-icons'
 import { EYEBROW, FIGURE, FLOAT, toneText, type Tone } from '@quorum/ui/game/bits'
 import { STACK_LOGOS } from '@quorum/ui/game/icons'
-import { LOOKS, TRACK_ICONS, colorOf } from '@quorum/ui/game/research-marks'
+import { LOOKS, TRACK_GROUPS, TRACK_ICONS, colorOf } from '@quorum/ui/game/research-marks'
 import { eraName } from '@quorum/ui/game/research-layouts'
 import {
   areaOrder,
@@ -967,16 +967,17 @@ const foundIn = (t: Messages, query: string): ReadonlySet<ResearchId> => {
 const isFar = (game: Game, entry: ResearchDef, state: State): boolean =>
   entry.era > game.stage + 1 && state === 'locked'
 
-/* The gap under the icon holds a Study's meter, clear of the icon and of the name. */
+/* An item is its icon with its name under it. */
 const NODE = css({
   position: 'absolute',
   zIndex: '3',
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
-  gap: '2.5',
-  borderRadius: 'xl',
+  gap: '0.5',
+  borderRadius: 'lg',
   paddingInline: '1',
+  paddingTop: '0.5',
   textAlign: 'center',
 })
 const NODE_LIVE = css({
@@ -1003,23 +1004,34 @@ const ONE_LINE = css({
 const PIP = css({
   position: 'absolute',
   top: '-1',
-  right: '-1.5',
+  right: '-1',
   display: 'grid',
-  width: '4',
-  height: '4',
+  width: '3.5',
+  height: '3.5',
   placeItems: 'center',
   borderRadius: 'full',
-  backgroundColor: 'canvas',
+  boxShadow: '0 0 0 2px var(--canvas)',
 })
+/* Fog of war: an item not researched yet shows a faded icon, clearer once it can be studied. A
+   hovered or pressed item shows its icon whole. */
+const FOG = css({
+  transitionProperty: 'opacity',
+  transitionDuration: 'fast',
+  transitionTimingFunction: 'out',
+  '[data-research]:hover &, [data-research][aria-pressed="true"] &, [data-research]:focus-visible &':
+    { opacity: 1 },
+})
+const FOG_NEAR = css({ opacity: 0.55 })
+const FOG_FAR = css({ opacity: 0.35 })
 
-/* One item on the canvas: its icon, with its name under it. */
+/* One item on the canvas: its icon, with its name under it. A Study lifts the fog from its icon,
+   from the bottom up, as it runs. */
 const nodeView = (
   entry: ResearchDef,
   left: number,
   top: number,
   width: number,
   height: number,
-  pad: number,
   state: State,
   far: boolean,
   focused: boolean,
@@ -1033,33 +1045,47 @@ const nodeView = (
   const t = copy(h)
   const grey = state === 'locked'
   const body: ReadonlyArray<Child> = [
-    h.span
-      .class(css({ position: 'relative', display: 'grid', flexShrink: '0' }))
-      .children(
-        researchMark(entry, 'lg', grey, h),
-        state === 'owned'
+    h.span.class(css({ position: 'relative', display: 'grid', flexShrink: '0' })).children(
+      h.span
+        .class(
+          cx(
+            css({ display: 'grid', gridArea: '1 / 1' }),
+            state === 'owned' ? '' : cx(FOG, grey ? FOG_FAR : FOG_NEAR),
+          ),
+        )
+        .children(researchMark(entry, 'sm', grey || state === 'saving', h)),
+      state === 'saving'
+        ? h.span
+            .attr('data-study-share', String(Math.round(share * 100)))
+            .class(
+              css({
+                display: 'grid',
+                gridArea: '1 / 1',
+                transitionProperty: 'clip-path',
+                transitionDuration: 'slow',
+                transitionTimingFunction: 'linear',
+              }),
+            )
+            .style({ clipPath: `inset(${Math.round((1 - share) * 100)}% 0 0 0)` })
+            .children(researchMark(entry, 'sm', false, h))
+        : undefined,
+      state === 'owned'
+        ? h.span
+            .attr('data-researched', '')
+            .class(cx(PIP, css({ backgroundColor: 'ok', color: 'white' })))
+            .children(icon(h, Check, css({ width: '2.5', height: '2.5', strokeWidth: '4' })))
+        : open
           ? h.span
-              .class(cx(PIP, css({ color: 'ok' })))
-              .children(icon(h, Check, css({ width: '3', height: '3', strokeWidth: '3' })))
-          : open
-            ? h.span
-                .class(cx(PIP, css({ color: 'warn' })))
-                .children(icon(h, TriangleAlert, css({ width: '3', height: '3' })))
-            : undefined,
-        state === 'saving'
-          ? h.span
-              .class(
-                css({ position: 'absolute', insetInline: '2', bottom: '-2', display: 'block' }),
-              )
-              .children(meter(h, share, css({ backgroundColor: 'foreground' })))
+              .class(cx(PIP, css({ backgroundColor: 'canvas', color: 'warn' })))
+              .children(icon(h, TriangleAlert, css({ width: '3', height: '3' })))
           : undefined,
-      ),
+    ),
     h.span
       .class(
         cx(
           css({
             maxWidth: '100%',
-            fontSize: 'type.11',
+            fontSize: 'type.10-5',
             lineHeight: '1.25',
             fontWeight: 'medium',
             lineClamp: 2,
@@ -1076,7 +1102,6 @@ const nodeView = (
     top: `${top}px`,
     width: `${width}px`,
     height: `${height}px`,
-    paddingTop: `${pad}px`,
   }
   const shape = cx(NODE, far || dim ? css({ opacity: 0.4 }) : '')
   return far
@@ -1181,7 +1206,7 @@ const eraStrip = (game: Game, layout: Areas, h: H<Message>): Content =>
         position: 'sticky',
         top: '0',
         zIndex: '10',
-        height: '7',
+        height: '6',
         borderBottomWidth: '1px',
         borderBottomStyle: 'solid',
         borderColor: 'hairline',
@@ -1191,7 +1216,7 @@ const eraStrip = (game: Game, layout: Areas, h: H<Message>): Content =>
     .children(
       ...layout.columns.map((column) =>
         h.span
-          .key(`era-${column.era}`)
+          .key(`era-${column.x}`)
           .class(
             cx(
               ONE_LINE,
@@ -1235,7 +1260,7 @@ const eraStrip = (game: Game, layout: Areas, h: H<Message>): Content =>
 const bands = (game: Game, layout: Areas, h: H<Message>): ReadonlyArray<Content> =>
   layout.columns.map((column) =>
     h.div
-      .key(`band-${column.era}`)
+      .key(`band-${column.x}`)
       .class(
         cx(
           css({
@@ -1291,10 +1316,10 @@ const tree = (
         h,
       ),
     }
-  const pad = 8 * input.scale
   const body = h.div
     .key('tree')
     .attr('data-track', track)
+    .attr('data-height', String(layout.height))
     .class(css({ position: 'relative' }))
     .style({ minWidth: `${layout.width}px`, height: `${layout.height}px` })
     .children(
@@ -1306,10 +1331,9 @@ const tree = (
         return lazyNode(entry.id, nodeView, [
           entry,
           spot.x - layout.cell.w / 2 + 6,
-          spot.y - layout.icon / 2 - pad + 2,
+          spot.y - layout.icon / 2 - 3,
           layout.cell.w - 12,
           layout.cell.h - 4,
-          pad - 2,
           state,
           isFar(game, entry, state),
           open && entry.id === focus.id,
@@ -1395,7 +1419,19 @@ const dragScroll = (view: HTMLElement, signal: AbortSignal): void => {
 const attachTree = (host: HTMLElement): (() => void) => {
   const view = host.querySelector<HTMLElement>('[data-research-scroll]')
   if (!view) return () => {}
-  const STRIP = 28
+  const STRIP = 24
+  const content = view.firstElementChild instanceof HTMLElement ? view.firstElementChild : null
+  /* The tree fits the height of the view: a tall track shrinks to it instead of scrolling down,
+     and no track grows past its own size. A phone scrolls instead, under its sheet. */
+  const fit = () => {
+    if (!content) return
+    const height = Number(view.querySelector('[data-track]')?.getAttribute('data-height') ?? 0)
+    const zoom = isPhone() || height <= 0 ? 1 : Math.min(1, view.clientHeight / (STRIP + height))
+    content.style.setProperty('zoom', String(Math.floor(zoom * 1000) / 1000))
+  }
+  fit()
+  const resize = new ResizeObserver(fit)
+  resize.observe(view)
   const show = (target: Element, behavior: ScrollBehavior) => {
     const box = target.getBoundingClientRect()
     const frame = view.getBoundingClientRect()
@@ -1403,7 +1439,7 @@ const attachTree = (host: HTMLElement): (() => void) => {
     const sheet = isPhone()
       ? host.parentElement?.querySelector('aside')?.getBoundingClientRect().top
       : undefined
-    const top = frame.top + STRIP
+    const top = frame.top + STRIP * Number(content?.style.getPropertyValue('zoom') || 1)
     const bottom = Math.min(frame.bottom, sheet ?? frame.bottom)
     if (
       box.left > frame.left + 8 &&
@@ -1433,6 +1469,7 @@ const attachTree = (host: HTMLElement): (() => void) => {
   /* Follow the focus when it moves to another item. Another track starts at its first column,
      unless it holds the focus. */
   const watch = new MutationObserver(() => {
+    fit()
     const now = pressed()
     const id = now?.getAttribute('data-research') ?? null
     const moved = shown() !== track
@@ -1447,12 +1484,12 @@ const attachTree = (host: HTMLElement): (() => void) => {
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ['aria-pressed', 'data-track'],
+    attributeFilter: ['aria-pressed', 'data-track', 'data-height'],
   })
   const events = new AbortController()
   dragScroll(view, events.signal)
-  /* A track grows sideways and most fit the window's height, so a vertical wheel moves the tree
-     sideways. A track taller than the window still scrolls down by drag or scrollbar. */
+  /* A track grows sideways and fits the window's height, so a vertical wheel moves the tree
+     sideways. */
   view.addEventListener(
     'wheel',
     (event) => {
@@ -1468,6 +1505,7 @@ const attachTree = (host: HTMLElement): (() => void) => {
   if (tracks) dragScroll(tracks, events.signal)
   return () => {
     watch.disconnect()
+    resize.disconnect()
     events.abort()
   }
 }
@@ -1512,9 +1550,10 @@ const trackList = (
         minHeight: '0',
         flex: '1 1 0%',
         flexDirection: 'column',
+        gap: '1',
         overflowY: 'auto',
-        paddingInline: '2',
-        paddingBottom: '1',
+        paddingInline: '3',
+        paddingBottom: '4',
         scrollbarWidth: 'thin',
         _compact: {
           flex: 'none',
@@ -1540,6 +1579,11 @@ const trackList = (
           : ready > 0 && !done
             ? t.research.ready(ready)
             : undefined
+        /* The hint names the next item the player can study in this track. */
+        const next = areaOrder.find(
+          (id) => RESEARCH[id].track === track && !has(game, id) && researchReady(game, id),
+        )
+        const group = TRACK_GROUPS[track]
         return h.button
           .key(track)
           .attr('type', 'button')
@@ -1550,51 +1594,64 @@ const trackList = (
           )
           .class(
             cx(
+              /* The tracks share the column's height, so a short window shrinks them instead of
+                 scrolling. */
               css({
                 display: 'flex',
-                height: '11',
-                flexShrink: '0',
+                flex: '1 1 0%',
+                minHeight: '9',
+                maxHeight: '12',
                 cursor: 'pointer',
                 alignItems: 'center',
                 gap: '3',
-                borderRadius: 'xl',
-                paddingInline: '3',
+                borderRadius: 'lg',
+                paddingInline: '2.5',
                 textAlign: 'left',
                 _hover: {
                   backgroundColor: 'color-mix(in oklab, var(--foreground) 5%, transparent)',
                 },
-                _compact: { width: '44' },
+                _compact: { flex: 'none', height: '11', maxHeight: 'none', width: '48' },
               }),
               on ? css({ backgroundColor: 'well', boxShadow: 'well' }) : '',
             ),
           )
           .children(
+            /* The track's badge has its build group's shape and colour. */
             h.span
               .class(
-                cx(
-                  css({ position: 'relative', display: 'grid', flexShrink: '0' }),
-                  on ? '' : css({ color: 'mutedForeground' }),
-                ),
+                css({
+                  position: 'relative',
+                  display: 'grid',
+                  width: '7',
+                  height: '7',
+                  flexShrink: '0',
+                }),
               )
               .children(
-                icon(h, TRACK_ICONS[track], css({ width: '4.5', height: '4.5' })),
-                linked.has(track) && !on
+                groupBadge(group, TRACK_ICONS[track], css({ width: '7', height: '7' }), h),
+                done
                   ? h.span
-                      .attr('data-linked', '')
-                      .class(
-                        css({
-                          position: 'absolute',
-                          top: '-1',
-                          right: '-1',
-                          width: '2',
-                          height: '2',
-                          borderRadius: 'full',
-                          backgroundColor: 'primaryStrong',
-                          boxShadow: '0 0 0 2px var(--canvas)',
-                        }),
+                      .class(cx(PIP, css({ backgroundColor: 'ok', color: 'white' })))
+                      .children(
+                        icon(h, Check, css({ width: '2.5', height: '2.5', strokeWidth: '4' })),
                       )
-                      .children()
-                  : undefined,
+                  : linked.has(track) && !on
+                    ? h.span
+                        .attr('data-linked', '')
+                        .class(
+                          css({
+                            position: 'absolute',
+                            top: '-0.5',
+                            right: '-0.5',
+                            width: '2',
+                            height: '2',
+                            borderRadius: 'full',
+                            backgroundColor: 'primaryStrong',
+                            boxShadow: '0 0 0 2px var(--card)',
+                          }),
+                        )
+                        .children()
+                    : undefined,
               ),
             h.span
               .class(
@@ -1603,11 +1660,11 @@ const trackList = (
                   minWidth: '0',
                   flex: '1 1 0%',
                   flexDirection: 'column',
-                  gap: '1.5',
+                  gap: '0.5',
                 }),
               )
               .children(
-                h.span.class(css({ display: 'flex', alignItems: 'center', gap: '2' })).children(
+                h.span.class(css({ display: 'flex', alignItems: 'baseline', gap: '2' })).children(
                   h.span
                     .class(
                       cx(
@@ -1615,78 +1672,71 @@ const trackList = (
                         css({
                           minWidth: '0',
                           flex: '1 1 0%',
-                          fontSize: 'type.13',
+                          fontSize: 'type.12-5',
                           fontWeight: 'medium',
                         }),
                       ),
                     )
                     .children(t.catalog.researchTracks[track].label),
-                  tag === undefined
-                    ? undefined
-                    : h.span
+                  h.span
+                    .class(
+                      cx(
+                        FIGURE,
+                        css({ flexShrink: '0', fontSize: 'type.10-5', color: 'mutedForeground' }),
+                      ),
+                    )
+                    .children(`${owned}/${total}`),
+                ),
+                searching
+                  ? hits > 0
+                    ? h.span
+                        .class(
+                          cx(
+                            FOUND,
+                            css({
+                              alignSelf: 'flex-start',
+                              fontSize: 'type.10-5',
+                              paddingInline: '1',
+                            }),
+                          ),
+                        )
+                        .children(t.research.found(hits))
+                    : undefined
+                  : next !== undefined
+                    ? h.span
                         .attr('title', tag)
                         .class(
-                          cx(
-                            searching ? FOUND : '',
-                            css({
-                              flexShrink: '0',
-                              borderRadius: 'full',
-                              paddingInline: '1.5',
-                              fontSize: 'type.10-5',
-                              fontWeight: 'medium',
-                              color: 'primaryStrong',
-                              backgroundColor:
-                                'color-mix(in oklab, var(--primary-strong) 12%, transparent)',
-                            }),
-                          ),
+                          css({
+                            display: 'flex',
+                            minWidth: '0',
+                            alignItems: 'center',
+                            gap: '1',
+                            fontSize: 'type.10-5',
+                            color: 'mutedForeground',
+                            _compact: { display: 'none' },
+                          }),
                         )
-                        .children(tag),
-                  done
-                    ? h.span
-                        .attr('title', t.research.researched)
-                        .class(css({ display: 'inline-flex', flexShrink: '0', color: 'ok' }))
                         .children(
-                          icon(h, Check, css({ width: '3.5', height: '3.5', strokeWidth: '3' })),
+                          h.span
+                            .class(
+                              css({
+                                display: 'grid',
+                                width: '3.5',
+                                height: '3.5',
+                                flexShrink: '0',
+                                '& > span': { width: '3.5', height: '3.5' },
+                                '& svg': { width: '3.5', height: '3.5' },
+                              }),
+                            )
+                            .children(researchMark(RESEARCH[next], 'sm', false, h)),
+                          h.span.class(ONE_LINE).children(t.catalog.research[next].name),
+                          ready > 1
+                            ? h.span
+                                .class(css({ flexShrink: '0', opacity: 0.7 }))
+                                .children(`+${ready - 1}`)
+                            : undefined,
                         )
-                    : h.span
-                        .class(
-                          cx(
-                            FIGURE,
-                            css({
-                              flexShrink: '0',
-                              fontSize: 'type.10-5',
-                              color: 'mutedForeground',
-                            }),
-                          ),
-                        )
-                        .children(`${owned}/${total}`),
-                ),
-                h.span
-                  .class(
-                    css({
-                      display: 'flex',
-                      height: '3px',
-                      overflow: 'hidden',
-                      borderRadius: 'full',
-                      backgroundColor: 'color-mix(in oklab, var(--foreground) 8%, transparent)',
-                    }),
-                  )
-                  .children(
-                    h.span
-                      .class(css({ height: '100%', backgroundColor: done ? 'ok' : 'foreground' }))
-                      .style({ width: `${(owned / total) * 100}%` })
-                      .children(),
-                    h.span
-                      .class(
-                        css({
-                          height: '100%',
-                          backgroundColor:
-                            'color-mix(in oklab, var(--primary-strong) 45%, transparent)',
-                        }),
-                      )
-                      .style({ width: `${(ready / total) * 100}%` })
-                      .children(),
-                  ),
+                    : undefined,
               ),
           )
       }),
@@ -2167,7 +2217,7 @@ const queuePanel = (model: Model, focus: ResearchId | null, h: H<Message>): Chil
     .class(
       css({
         display: 'flex',
-        maxHeight: '30%',
+        maxHeight: '50%',
         flexShrink: '0',
         flexDirection: 'column',
         borderTopWidth: '1px',
@@ -2192,9 +2242,9 @@ const queuePanel = (model: Model, focus: ResearchId | null, h: H<Message>): Chil
             justifyContent: 'space-between',
             columnGap: '3',
             rowGap: '1',
-            paddingInline: '4',
-            paddingTop: '3',
-            paddingBottom: '2',
+            paddingInline: '3',
+            paddingTop: '2',
+            paddingBottom: '1.5',
             _compact: { paddingInline: '5', paddingTop: '4' },
           }),
         )
@@ -2325,10 +2375,10 @@ const queuePanel = (model: Model, focus: ResearchId | null, h: H<Message>): Chil
               minHeight: '0',
               flex: '1 1 0%',
               flexDirection: 'column',
-              gap: '0.5',
+              gap: '0',
               overflow: 'auto',
-              paddingInline: '3',
-              paddingBottom: '3',
+              paddingInline: '2',
+              paddingBottom: '2',
               scrollbarWidth: 'thin',
             }),
             overQueue &&
@@ -2347,7 +2397,7 @@ const queuePanel = (model: Model, focus: ResearchId | null, h: H<Message>): Chil
             const keyboard = drag.dragState._tag === 'KeyboardDragging'
             return h.div
               .key(item.id)
-              .style(slide === 0 ? {} : { translate: `0 calc(${slide} * (100% + 0.125rem))` })
+              .style(slide === 0 ? {} : { translate: `0 calc(${slide} * 100%)` })
               .class(
                 cx(
                   css({
@@ -3407,7 +3457,7 @@ export const researchPanel = (
               css({
                 position: 'relative',
                 display: 'flex',
-                width: '72',
+                width: '64',
                 flexShrink: '0',
                 flexDirection: 'column',
                 backgroundColor: 'card',
@@ -3426,7 +3476,7 @@ export const researchPanel = (
                     flexDirection: 'column',
                     gap: '3',
                     paddingInline: '4',
-                    paddingTop: '4',
+                    paddingTop: '5',
                     paddingBottom: '4',
                     _compact: {
                       height: '11',
@@ -3452,7 +3502,7 @@ export const researchPanel = (
                         .class(
                           css({
                             flexShrink: '0',
-                            fontSize: 'type.17',
+                            fontSize: 'type.15',
                             fontWeight: 'semibold',
                             letterSpacing: 'tight',
                           }),
@@ -3502,9 +3552,11 @@ export const researchPanel = (
                     position: 'absolute',
                     inset: '0',
                     cursor: 'grab',
-                    overflow: 'auto',
+                    overflowX: 'auto',
+                    overflowY: 'hidden',
                     scrollbarWidth: 'thin',
                     _compact: {
+                      overflowY: 'auto',
                       borderTopWidth: '1px',
                       borderTopStyle: 'solid',
                       borderColor: 'hairline',

@@ -11,7 +11,7 @@ test('every item has a cell of its own in its track', () => {
   const seen = new Set<string>()
   for (const layout of views.filter((view) => view.cell.w === 124)) {
     for (const spot of layout.spots.values()) {
-      const cell = `${layout.track}:${spot.col}:${spot.row}`
+      const cell = `${layout.track}:${spot.x}:${spot.y}`
       expect(seen.has(cell), cell).toBe(false)
       seen.add(cell)
       expect(spot.x + layout.cell.w / 2).toBeLessThanOrEqual(layout.width)

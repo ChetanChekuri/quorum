@@ -79,6 +79,7 @@ import {
   type ComponentId,
   type ResearchId,
   type ResearchTrack,
+  researchList,
 } from '@quorum/simulation/catalog'
 import { STACK_LOGOS, type StackLogoId } from './icons.ts'
 
@@ -317,3 +318,17 @@ export const TRACK_ICONS: Record<ResearchTrack, IconNode> = {
   product: Rocket,
   cost: Landmark,
 }
+
+/* Each track takes the build group most of its items have, so its badge shares their shape and
+   colour. */
+export const TRACK_GROUPS = Object.fromEntries(
+  Object.keys(TRACK_ICONS).map((track) => {
+    const counts = new Map<BuildGroup, number>()
+    for (const entry of researchList.filter((item) => item.track === track)) {
+      const look = LOOKS[entry.id]
+      const group = 'component' in look ? COMPONENTS[look.component].group : look.group
+      counts.set(group, (counts.get(group) ?? 0) + 1)
+    }
+    return [track, [...counts].toSorted((a, b) => b[1] - a[1])[0]![0]]
+  }),
+) as Record<ResearchTrack, BuildGroup>
