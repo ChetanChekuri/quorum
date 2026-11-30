@@ -3,7 +3,7 @@ import type { H } from '@effect/ui/html/Html'
 import { css, cx } from '@quorum/styled-system/css'
 import { Effect, Queue, Stream } from 'effect'
 import { Locale } from '../../i18n/index.ts'
-import { copyIn } from '../../i18n/messages.ts'
+import { splashWords } from '../../i18n/splash/index.ts'
 import * as S from '../../game/title-styles.ts'
 
 const HIDDEN = css({
@@ -69,7 +69,7 @@ export type SplashProps<Msg> = Readonly<{
    slot. A click, or any key, slides the badge in, the LED turns green, and the
    reader steps back for the menu. */
 export const splash = <Msg>(h: H<Msg>, props: SplashProps<Msg>) => {
-  const t = copyIn(props.locale)
+  const t = splashWords(props.locale)
   return h.div.class(STAGE).children(
     h.main.class(cx('title-screen', S.ROOT)).children(
       h.div
@@ -93,8 +93,8 @@ export const splash = <Msg>(h: H<Msg>, props: SplashProps<Msg>) => {
                   h.span
                     .class(S.READER_STATUS)
                     .children(
-                      h.span.class(S.READER_STATUS_OUT).children(t.title.insertBadge),
-                      h.span.class(S.READER_STATUS_IN).children(t.title.clockedIn),
+                      h.span.class(S.READER_STATUS_OUT).children(t.insertBadge),
+                      h.span.class(S.READER_STATUS_IN).children(t.clockedIn),
                     ),
                 ),
               h.span.class(S.READER_LED).children(),
@@ -104,7 +104,7 @@ export const splash = <Msg>(h: H<Msg>, props: SplashProps<Msg>) => {
               h.button
                 .class(S.READER_CARD)
                 .attr('type', 'button')
-                .attr('aria-label', t.title.clockIn)
+                .attr('aria-label', t.clockIn)
                 .on('click', props.onClockIn)
                 .children(
                   h.svg
@@ -128,11 +128,11 @@ export const splash = <Msg>(h: H<Msg>, props: SplashProps<Msg>) => {
                         .children(),
                     ),
                   h.span.class(S.READER_CARD_CHIP).children(),
-                  h.span.class(S.READER_CARD_NAME).children(t.title.founder),
+                  h.span.class(S.READER_CARD_NAME).children(t.founder),
                 ),
             ),
           ),
-          h.p.class(S.READER_HINT).attr('aria-hidden', 'true').children(t.title.clockInHint),
+          h.p.class(S.READER_HINT).attr('aria-hidden', 'true').children(t.clockInHint),
         ),
     ),
   )

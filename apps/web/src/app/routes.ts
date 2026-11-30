@@ -1,6 +1,6 @@
 import { Route } from '@effect/ui'
 import { Schema } from 'effect'
-import { SANDBOX_IDS } from '@quorum/simulation/sandbox'
+import { SANDBOX_IDS } from '@quorum/simulation/sandbox-ids'
 import { MENU_PAGES } from '../game/menu-pages.ts'
 
 const MenuPage = Schema.Literals([...MENU_PAGES])

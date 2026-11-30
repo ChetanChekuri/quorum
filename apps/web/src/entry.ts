@@ -3,9 +3,6 @@ import { BrowserHost, BrowserRouter } from '@effect/ui/html'
 import { Effect, Layer } from 'effect'
 import { App } from './app/App.ts'
 import { AppRoute } from './app/routes.ts'
-import { loadPrefs } from './app/title/data.ts'
-import { loadLocale } from './i18n/messages.ts'
-import { solverReady } from '@quorum/simulation/host/browser'
 import { startMotion } from './game/motion.ts'
 import './styles.css'
 
@@ -20,10 +17,6 @@ addEventListener('vite:preloadError', () => {
   sessionStorage.setItem('quorum-chunk-reload', '1')
   location.reload()
 })
-
-/* A language that fails to load leaves the app in English rather than unstarted. */
-await loadLocale(loadPrefs().locale).catch(() => undefined)
-await solverReady
 
 const container = document.getElementById('root')!
 container.replaceChildren()

@@ -52,10 +52,6 @@ export const title: Messages['title'] = {
     'Quorum es un juego y simplifica los sistemas reales a propósito. Comprueba cómo funcionan de verdad antes de decidir.',
   build: 'Compilación',
   feedback: 'Comentarios',
-  clockedIn: 'Fichado',
-  insertBadge: 'Insertar insignia',
-  clockIn: 'Fichar',
-  clockInHint: 'Haz clic en la insignia para fichar',
   founder: 'Fundador',
   company: 'Empresa',
   eraUsersTime: (era: string, users: string, time: string) =>

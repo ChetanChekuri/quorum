@@ -2,7 +2,8 @@ import { Effect } from 'effect'
 import { describe, expect, it } from 'vitest'
 import { EMPTY_SAVE_INDEX } from '../../game/saves.ts'
 import { LoadFounder, LoadPrefs, LoadSandbox, LoadSaves } from './commands.ts'
-import { loadFounder, loadPassed, loadPrefs, loadSaves } from './data.ts'
+import { loadPrefs } from '../../game/prefs-store.ts'
+import { loadFounder, loadPassed, loadSaves } from './data.ts'
 
 const run = async (command: { effect?: Effect.Effect<unknown> | undefined }) => {
   if (command.effect === undefined) throw new Error('the command has no effect')

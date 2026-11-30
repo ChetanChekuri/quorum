@@ -15,7 +15,8 @@ import {
   VENTURE_IDS,
   rttOf,
 } from '@quorum/simulation/catalog'
-import { GUIDED_SUMMARY, SANDBOX_IDS, type GuidedSummary } from '@quorum/simulation/sandbox-summary'
+import { SANDBOX_IDS } from '@quorum/simulation/sandbox-ids'
+import { GUIDED_SUMMARY, type GuidedSummary } from '@quorum/simulation/sandbox-summary'
 import { css } from '@quorum/styled-system/css'
 import { compact, money } from '@quorum/ui/game/format'
 import { proseStyle } from '../../prose-style.ts'

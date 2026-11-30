@@ -1,0 +1,21 @@
+export const SANDBOX_IDS = [
+  'out-of-credits',
+  'shared-box',
+  'second-server',
+  'connection-limit',
+  'event-loop-stall',
+  'read-mostly',
+  'stampede',
+  'slow-uploads',
+  'bots',
+  'zone-outage',
+  'cold-start',
+  'stale-checkout',
+  'gc-pauses',
+  'retry-storm',
+  'analytics-primary',
+  'far-away',
+  'missed-write',
+  'hot-key',
+] as const
+export type SandboxId = (typeof SANDBOX_IDS)[number]

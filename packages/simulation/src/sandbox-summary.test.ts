@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { GUIDED } from './sandbox.ts'
-import { GUIDED_SUMMARY, SANDBOX_IDS } from './sandbox-summary.ts'
+import { SANDBOX_IDS } from './sandbox-ids.ts'
+import { GUIDED_SUMMARY } from './sandbox-summary.ts'
 
 test('the guided summary matches every sandbox the simulation runs', () => {
   for (const id of SANDBOX_IDS) {

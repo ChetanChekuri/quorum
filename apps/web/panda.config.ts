@@ -10,7 +10,7 @@ const keyframes = {
   'qm-draw': { from: { strokeDashoffset: '1' }, to: { strokeDashoffset: '0' } },
   'qm-ping': { '0%': { transform: 'scale(1.9)' }, '100%': { transform: 'scale(1)' } },
   'qm-fill': { from: { transform: 'scaleX(0)' }, to: { transform: 'scaleX(1)' } },
-  'reader-in': { from: { opacity: '0', transform: 'translateY(12px)' } },
+  'reader-in': { from: { transform: 'translateY(12px)' } },
   'reader-out': { to: { opacity: '0', transform: 'scale(0.96)' } },
   'reader-blink': { '50%': { opacity: '0.35' } },
   'reader-hide': { to: { visibility: 'hidden' } },

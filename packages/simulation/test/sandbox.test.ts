@@ -16,8 +16,8 @@ import {
   passedAll,
   sandboxOf,
   type Progress,
-  type SandboxId,
 } from '../src/sandbox.ts'
+import type { SandboxId } from '../src/sandbox-ids.ts'
 import { solve, solveFlow } from '../src/solve.ts'
 import { addIndex } from '../src/work.ts'
 import { step } from '../src/step.ts'

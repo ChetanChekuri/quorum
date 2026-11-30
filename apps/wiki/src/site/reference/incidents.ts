@@ -7,7 +7,8 @@ import {
   type IncidentDef,
   type IncidentId,
 } from '@quorum/simulation/catalog'
-import { GUIDED_SUMMARY, SANDBOX_IDS, type SandboxId } from '@quorum/simulation/sandbox-summary'
+import { SANDBOX_IDS, type SandboxId } from '@quorum/simulation/sandbox-ids'
+import { GUIDED_SUMMARY } from '@quorum/simulation/sandbox-summary'
 import { BY_INCIDENT } from '@quorum/simulation/term-links'
 import { css, cx } from '@quorum/styled-system/css'
 import { duration } from '@quorum/ui/game/format'

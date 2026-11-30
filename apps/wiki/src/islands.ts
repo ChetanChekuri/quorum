@@ -1,6 +1,6 @@
 import { Schema } from 'effect'
 import { COMPONENT_IDS, ERAS, LEVER_KINDS, RESEARCH_TRACKS } from '@quorum/simulation/catalog'
-import { SANDBOX_IDS } from '@quorum/simulation/sandbox-summary'
+import { SANDBOX_IDS } from '@quorum/simulation/sandbox-ids'
 import { DESIGN_IDS } from './patterns/designs/ids.ts'
 
 export const islandAttributes = {

@@ -8,7 +8,7 @@ import {
   FRAMEWORK_IDS,
   researchList,
 } from '@quorum/simulation/catalog'
-import { SANDBOX_IDS } from '@quorum/simulation/sandbox'
+import { SANDBOX_IDS } from '@quorum/simulation/sandbox-ids'
 import { buildIndex, loadIndex, indexJson, search } from './search.ts'
 import { loadAllProse } from './site/content.ts'
 import { markdownFiles, markdownPath } from './site/markdown.ts'

@@ -9,7 +9,7 @@ import {
   INCIDENT_IDS,
   researchList,
 } from '@quorum/simulation/catalog'
-import { SANDBOX_IDS } from '@quorum/simulation/sandbox-summary'
+import { SANDBOX_IDS } from '@quorum/simulation/sandbox-ids'
 import { css, cx } from '@quorum/styled-system/css'
 import { FIGURE } from '@quorum/ui/game/bits'
 import { compact } from '@quorum/ui/game/format'

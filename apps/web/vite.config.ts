@@ -81,6 +81,13 @@ export default defineConfig({
               test: /\/packages\/(?:simulation\/src\/catalog\/|ui\/src\/i18n\/catalog\/en\.ts)/,
             },
             { name: 'copy', test: /\/apps\/web\/src\/(?:game\/copy|i18n\/en)\// },
+            /* The splash and the routes need these before any game chunk loads. */
+            { name: 'splash-words', test: /\/apps\/web\/src\/i18n\/splash\// },
+            {
+              name: 'sandbox-ids',
+              test: /\/packages\/simulation\/src\/sandbox-ids\.ts/,
+              priority: 10,
+            },
           ],
         },
       },

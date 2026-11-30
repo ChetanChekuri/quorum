@@ -8,7 +8,7 @@ import { Locale } from '../i18n/index.ts'
 import { AppRoute } from './routes.ts'
 import { Boot } from './boot.ts'
 import { splash } from './title/Splash.ts'
-import { loadPrefs } from './title/data.ts'
+import { loadPrefs } from '../game/prefs-store.ts'
 
 /* The splash needs neither page. Both load in their own chunks while the
    player reads the badge, so the splash paints without them. */
@@ -26,8 +26,17 @@ export const AppMessage = UiSchema.TaggedEnum({
 })
 export type AppMessage = typeof AppMessage.Type
 
+/* The splash needs no Solver, so the game installs it after the first paint. A Node
+   host installs it before tests run, and there is nothing left to fetch there. */
+const installSolver = Effect.promise(async () => {
+  if (typeof window === 'undefined') return
+  const { solverReady } = await import('@quorum/simulation/host/browser')
+  await solverReady
+})
+
 const PreloadPages = Command.make('PreloadPages', {}, () =>
-  Effect.promise(() => Promise.all([TitlePage.preload(), CompanyPage.preload()])).pipe(
+  installSolver.pipe(
+    Effect.andThen(Effect.promise(() => Promise.all([TitlePage.preload(), CompanyPage.preload()]))),
     Effect.as(Component.noop),
   ),
 )

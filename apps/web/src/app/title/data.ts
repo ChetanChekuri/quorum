@@ -1,15 +1,8 @@
 import { Founder, emptyFounder } from '@quorum/simulation/founder'
 import { Option, Schema } from 'effect'
-import { parsePrefs, Prefs } from '../../game/prefs-schema.ts'
 import { EMPTY_SAVE_INDEX, parseIndex } from '../../game/saves.ts'
 import { SandboxId as SandboxIdSchema } from '../../game/session-machine.ts'
-import {
-  FOUNDER_KEY,
-  PREFS_KEY,
-  SANDBOX_KEY,
-  SAVE_INDEX_KEY,
-  readStored,
-} from '../../game/storage.ts'
+import { FOUNDER_KEY, SANDBOX_KEY, SAVE_INDEX_KEY, readStored } from '../../game/storage.ts'
 
 type SandboxId = typeof SandboxIdSchema.Type
 
@@ -38,12 +31,6 @@ export const loadFounder = (): Founder => {
     emptyFounder,
   )
   return founder.deviceId === '' ? { ...founder, deviceId: newDeviceId() } : founder
-}
-
-export const loadPrefs = (): Prefs => {
-  const stored = readStored(PREFS_KEY)
-  const fallback = () => Schema.decodeSync(Prefs)({})
-  return stored === null ? fallback() : Option.getOrElse(parsePrefs(stored), fallback)
 }
 
 export const loadPassed = (): ReadonlyArray<SandboxId> => {

@@ -1,4 +1,4 @@
-import { SANDBOX_IDS } from '@quorum/simulation/sandbox-summary'
+import { SANDBOX_IDS } from '@quorum/simulation/sandbox-ids'
 import { MENU_PAGES } from './game/menu-pages.ts'
 
 const SANDBOXES: ReadonlySet<string> = new Set([...SANDBOX_IDS, 'free'])

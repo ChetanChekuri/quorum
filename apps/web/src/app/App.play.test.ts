@@ -5,6 +5,7 @@ import { Effect, Layer } from 'effect'
 import { TestClock } from 'effect/testing'
 import { expect, it, vi } from 'vitest'
 import { copyIn } from '../i18n/messages.ts'
+import { splashWords } from '../i18n/splash/index.ts'
 import { App } from './App.ts'
 import { AppRoute } from './routes.ts'
 
@@ -61,7 +62,8 @@ it('opens the title in the saved language', async () => {
       Effect.scoped(
         Effect.gen(function* () {
           const play = yield* HtmlPlay.make(App, { route: AppRoute.Title() })
-          yield* play.click(HtmlLocator.role('button', { name: 'Clock in' }))
+          yield* play.click(HtmlLocator.role('button', { name: splashWords('ja').clockIn }))
+          expect(played.at(-1)).toBe('clockin')
           yield* TestClock.adjust('900 millis')
           /* The title loads the locale's copy itself; wait for that import, then check the menu. */
           yield* Effect.promise(() =>

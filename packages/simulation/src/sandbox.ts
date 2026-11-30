@@ -3,7 +3,7 @@ import type { ComponentId, IncidentId, RequestKind, ResearchId } from './catalog
 import { company, link, node } from './company.ts'
 import { forceIncident } from './director.ts'
 import type { Ledger } from './ledger.ts'
-import { type SandboxId } from './sandbox-summary.ts'
+import { type SandboxId } from './sandbox-ids.ts'
 import {
   RESEARCH_IDS,
   SIZES,
@@ -15,8 +15,6 @@ import { normalizeOrdinals } from './labels.ts'
 import type { Game, GameLink, GameNode } from './state.ts'
 import { activeIncident } from './state.ts'
 import { updateIncident } from './incident-machine.ts'
-
-export { SANDBOX_IDS, type SandboxId } from './sandbox-summary.ts'
 
 export type Objective = Condition &
   Readonly<{

@@ -1,6 +1,7 @@
 import { Machine } from '@typeonce/effect-machine'
 import { Schema } from 'effect'
-import { Progress, SANDBOX_IDS } from '@quorum/simulation/sandbox'
+import { SANDBOX_IDS } from '@quorum/simulation/sandbox-ids'
+import { Progress } from '@quorum/simulation/sandbox'
 import { ChallengeRun } from './challenge-machine.ts'
 import { planState } from './machine.ts'
 
