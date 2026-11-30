@@ -40,14 +40,13 @@ The bar replaces the build dock at the bottom of the screen while a `Shift` sele
 
 Look at the row of icons: each button shows its name and key when you hover it.
 
-| Button               | Key      | What it does                                                                                                                                     |
-| -------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Copy**             | `Ctrl+C` | Puts the Nodes and the Links between them on the clipboard. Toast: **Copied 3 Nodes.**                                                           |
-| **Duplicate**        | `Ctrl+D` | Places a copy of the selection 48 pixels down and right, in the nearest free spot. Each copy is paid for like a new Node.                        |
-| **Box the Nodes**    | none     | Draws one dashed frame around the selection, which makes those Databases one Data Group. Press it again on the same Nodes to take the frame off. |
-| **Sell**             | `Delete` | Asks first, then sells. See below.                                                                                                               |
-| **Save as Playbook** | none     | Saves the selection as a Playbook that survives Exits. Toast: **Saved Playbook 1: 3 Nodes.**                                                     |
-| **Clear selection**  | `Esc`    | Empties the selection.                                                                                                                           |
+| Button              | Key      | What it does                                                                                                                                     |
+| ------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Copy**            | `Ctrl+C` | Puts the Nodes and the Links between them on the clipboard. Toast: **Copied 3 Nodes.**                                                           |
+| **Duplicate**       | `Ctrl+D` | Places a copy of the selection 48 pixels down and right, in the nearest free spot. Each copy is paid for like a new Node.                        |
+| **Box the Nodes**   | none     | Draws one dashed frame around the selection, which makes those Databases one Data Group. Press it again on the same Nodes to take the frame off. |
+| **Sell**            | `Delete` | Asks first, then sells. See below.                                                                                                               |
+| **Clear selection** | `Esc`    | Empties the selection.                                                                                                                           |
 
 `Ctrl+C`, `Ctrl+X` and `Ctrl+D` also work on the one Node that a plain click opened, with no bar. The bar itself needs a `Shift` selection, because a plain click opens the Inspector instead, so to copy one Node press `Ctrl+C` straight after the click.
 

@@ -53,7 +53,6 @@ Las teclas funcionan cuando estás en el tablero y no escribes en un campo. No f
 | `R`                | Investigación, cuando se muestra                                |
 | `T`                | Equipo, cuando se muestra                                       |
 | `D`                | Cuadro de mando, tras `metrics`                                 |
-| `P`                | Playbooks, tras tu primer Exit                                  |
 | `I`                | Bandeja de entrada                                              |
 | `$`                | La factura de la nube: Gasto, Ingresos, margen. No tiene botón. |
 | `H` o `?`          | Cómo jugar                                                      |

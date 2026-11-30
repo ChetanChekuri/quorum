@@ -6,7 +6,6 @@ export const presence: Messages['presence'] = {
   research: '研究',
   team: '团队面板',
   dashboard: '仪表盘',
-  playbooks: '运维手册',
   help: '帮助',
   dev: '开发者面板',
   inbox: '收件箱',

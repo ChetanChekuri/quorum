@@ -591,10 +591,6 @@ export const PickSaveFile = Command.make(
     }),
 )
 
-export const AskPlaybook = Command.make('AskPlaybook', { args: {} }, () =>
-  Effect.sync(() => Message.PlaybookImported({ text: window.prompt('Paste a Playbook (QPB1:…)') })),
-)
-
 export const SubmitSurvey = Command.make(
   'SubmitSurvey',
   { args: { submission: SurveySubmission } },

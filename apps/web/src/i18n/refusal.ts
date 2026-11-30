@@ -75,7 +75,6 @@ const patterns: ReadonlyArray<
   [/^(.+) is at its top level\.$/, (t, [a]) => t.toasts.reason.topLevel(nameIn(t, a!))],
   [/^(.+) is already on the Board\.$/, (t, [a]) => t.toasts.reason.onTheBoard(nameIn(t, a!))],
   [/^(.+) is not Postgres\.$/, (t, [a]) => t.toasts.reason.notPostgres(nameIn(t, a!))],
-  [/^Every Playbook slot is full \((\d+)\)\. .*$/, (t, [a]) => t.toasts.reason.slotsFull(a!)],
   [
     /^That save is from another version \((.+); this build reads (.+)\)\.$/,
     (t, [a, b]) => t.toasts.reason.otherBuild(a!, b!),

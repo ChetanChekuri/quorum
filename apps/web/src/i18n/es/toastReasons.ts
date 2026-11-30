@@ -199,7 +199,6 @@ export const reasons: Messages['toasts']['reasons'] = {
   takeABackupBeforeDrillingARestore:
     'Haz una copia de seguridad antes de ensayar una restauración.',
   thatIsGone: 'Eso ya no está.',
-  thatIsNotAPlaybook: 'Eso no es un Playbook.',
   thatIsNotASave: 'Eso no es una partida guardada.',
   thatLinkWouldMakeALoop: 'Ese enlace crearía un bucle.',
   thatMaxLengthIsNotOnOffer: 'Esa longitud máxima no está disponible.',

@@ -37,9 +37,6 @@ export const glowing = (model: Model, key: Reveal): boolean => {
   return flow._tag === 'Cueing' && flow.key === key && flow.left > 0
 }
 
-export const playbooksShown = (model: Model): boolean =>
-  !offCompany(model) && model.founder.history.length > 0
-
 const pressuredResizable = (game: Game, ledger: Ledger): string | null =>
   game.nodes
     .filter(

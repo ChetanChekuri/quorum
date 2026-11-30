@@ -1,6 +1,5 @@
 export type MoreItem =
   | 'exit'
-  | 'playbooks'
   | 'dashboard'
   | 'help'
   | 'undo'

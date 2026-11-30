@@ -71,8 +71,6 @@ export const toasts: Messages['toasts'] = {
     topLevel: (name) => `${name} est à son plus haut niveau.`,
     onTheBoard: (name) => `${name} est déjà sur le plateau.`,
     notPostgres: (name) => `${name} n’est pas Postgres.`,
-    slotsFull: (slots) =>
-      `Tous les emplacements de plans types sont pleins (${slots}). Supprimez-en un, ou achetez-en d’autres dans la boutique d’héritage.`,
     otherBuild: (version, current) =>
       `Cette sauvegarde vient d’une autre version (${version} ; cette version lit ${current}).`,
     devHours: (spent, budget) =>
@@ -197,10 +195,6 @@ export const toasts: Messages['toasts'] = {
   noBridge: 'Aucun prêt-relais n’est sur la table.',
   bridgeTaken: (grant, share) => `Prêt-relais : ${grant} pour ${share} % du capital.`,
   perkBought: (name) => `${name} acheté.`,
-  playbookSaved: (name, nodes) => `${name} enregistré : ${nodes} nœuds.`,
-  playbookImported: 'Plan type importé.',
-  selectToSave: 'Maj+clic sur les nœuds à enregistrer d’abord.',
-  copiedPlaybook: (name) => `Copié : ${name}.`,
   noSaveHere: 'Un bac à sable ou un défi n’a pas de sauvegarde.',
   noCompanyToExport: 'Il n’y a aucune entreprise à exporter.',
   copiedSave: 'Sauvegarde copiée au format texte.',

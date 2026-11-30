@@ -90,9 +90,7 @@ declined.
    research**.
 3. Click **Legacy shop** to spend your Legacy, or **Next company** to start again.
 
-Cash, users, the board, Research, the Team, and Equity reset. Legacy, perks, Playbooks, and
-achievements stay. Save a Playbook of your best sub-design before you exit, because it makes the
-next Company start faster.
+Cash, users, the board, Research, the Team, and Equity reset. Legacy, perks, and achievements stay.
 
 The Exit screen then shows **+N Legacy** and the payout, so compare it with the badge you read on
 the **Exit** button. The Legacy shop shows your new balance.

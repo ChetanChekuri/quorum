@@ -1,13 +1,5 @@
 import { Actions, Runway } from '../board-actions.ts'
-import {
-  AskPlaybook,
-  DeleteCompany,
-  CopyText,
-  WriteFounder,
-  AppendLog,
-  SendRoom,
-  SubmitSurvey,
-} from '../commands.ts'
+import { DeleteCompany, WriteFounder, AppendLog, SendRoom, SubmitSurvey } from '../commands.ts'
 import { EXITS, RESEARCH } from '@quorum/simulation/catalog'
 import { Model, currentFile, roomLive, EMPTY_SURVEY } from '../model.ts'
 import { companyIdOf, isExited, step } from '../company-machine.ts'
@@ -19,12 +11,9 @@ import {
   buyPerk,
   chooseVenture,
   recordExit,
-  removePlaybook,
-  savePlaybook,
   toggleKeep,
   toggleMutator,
 } from '@quorum/simulation/founder'
-import { capture, decodePlaybook, encodePlaybook } from '@quorum/simulation/playbook'
 import { changeFounder, listed } from './companies.ts'
 import { everyVenture } from '@quorum/simulation/achievements'
 import { line } from '../telemetry.ts'
@@ -45,12 +34,6 @@ type ExitTag =
   | 'PerkBought'
   | 'VentureChosen'
   | 'MutatorToggled'
-  | 'PlaybookSaved'
-  | 'PlaybookChosen'
-  | 'PlaybookDeleted'
-  | 'PlaybookExported'
-  | 'PlaybookImportAsked'
-  | 'PlaybookImported'
   | 'RoundRaised'
   | 'RoundDeclined'
   | 'BridgeAccepted'
@@ -179,62 +162,6 @@ export const exitHandlers = (model: Model): MessageCases<UpdateResult, ExitTag> 
   VentureChosen: ({ id }) => changeFounder(model, chooseVenture(model.founder, id)),
 
   MutatorToggled: ({ id }) => changeFounder(model, toggleMutator(model.founder, id)),
-
-  PlaybookSaved: () => {
-    const playbook = capture(
-      model.board.game,
-      model.board.selection,
-      `Playbook ${model.founder.playbooks.length + 1}`,
-    )
-    if (!playbook) return withToast(model, say(model).toasts.selectToSave, 'plain')
-    const saved = changeFounder(
-      { ...model, board: { ...model.board, selection: [] } },
-      savePlaybook(model.founder, playbook),
-      say(model).toasts.playbookSaved(playbook.name, playbook.nodes.length),
-    )
-    return saved
-  },
-
-  PlaybookChosen: ({ index }) => {
-    if (!model.founder.playbooks[index]) return { model }
-    const next: Model = {
-      ...model,
-      panel: 'none',
-      board: { ...model.board, flow: { _tag: 'Stamping', source: index }, selected: null },
-    }
-    return { model: next }
-  },
-
-  PlaybookDeleted: ({ index }) => {
-    const founder = removePlaybook(model.founder, index)
-    return { model: { ...model, founder }, commands: [WriteFounder.make({ founder })] }
-  },
-
-  PlaybookExported: ({ index }) => {
-    const playbook = model.founder.playbooks[index]
-    if (!playbook) return { model }
-    return {
-      model,
-      commands: [
-        CopyText.make({
-          text: encodePlaybook(playbook),
-          done: say(model).toasts.copiedPlaybook(playbook.name),
-          blocked: say(model).toasts.clipboardBlocked,
-        }),
-      ],
-    }
-  },
-
-  PlaybookImportAsked: () => ({ model, commands: [AskPlaybook.make({})] }),
-
-  PlaybookImported: ({ text }) =>
-    text === null
-      ? { model }
-      : changeFounder(
-          model,
-          Result.flatMap(decodePlaybook(text), (playbook) => savePlaybook(model.founder, playbook)),
-          say(model).toasts.playbookImported,
-        ),
 
   RoundRaised: () => {
     if (roomLive(model))

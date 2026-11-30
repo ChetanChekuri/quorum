@@ -6,7 +6,6 @@ export const presence: Messages['presence'] = {
   research: 'リサーチ',
   team: 'チームパネル',
   dashboard: 'ダッシュボード',
-  playbooks: 'プレイブック',
   help: 'ヘルプ',
   dev: '開発者パネル',
   inbox: '受信箱',

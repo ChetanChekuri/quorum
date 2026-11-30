@@ -33,7 +33,6 @@ export const SeatActivity = Schema.Literals([
   'research',
   'team',
   'dashboard',
-  'playbooks',
   'help',
   'dev',
   'inbox',

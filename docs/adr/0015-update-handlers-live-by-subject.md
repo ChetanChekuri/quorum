@@ -15,7 +15,7 @@ that already own state keep the local `foldChild` helper.
 1. `apps/web/src/game/update.ts` keeps `init`, `initialModel`, the cross-cutting wrappers (`logged`,
    `withUrl`, `withBoard`, `connect`, `milestones`), and the Message router. It is 261 lines.
 2. Each subject owns `game/update/<subject>.ts`: canvas gestures, Node options, the clock and tick,
-   sessions and Challenges, Companies, the Team, Exits and Playbooks, Mirrors, Incidents, panels,
+   sessions and Challenges, Companies, the Team, Exits, Mirrors, Incidents, panels,
    the save text and playtest tools, Mail, keyboard shortcuts, and the Tradeoff card.
 3. A module exports `<subject>Handlers(model[, route])` typed `MessageCases<UpdateResult, SubjectTag>`.
    The tag union is the module's Messages, so a handler that is missing, renamed, or typed for the
@@ -31,7 +31,7 @@ that already own state keep the local `foldChild` helper.
 7. Inbox, Dashboard, Team, Research, Prefs, and Glossary stay pure submodels. Their Messages keep
    their own unions and the root folds them with `foldChild` from `game/step.ts`.
 8. The Board is a Model slice, not a Submodel. Board handlers write toast or panel state 93 times and
-   the route 26 times; `ExitTaken`, `PerkBought`, and the Playbooks write the Founder. A Board child
+   the route 26 times; `ExitTaken` and `PerkBought` write the Founder. A Board child
    would emit an OutMessage for each of those shell effects, and every toast would cross two levels.
 
 ## Consequences

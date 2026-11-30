@@ -183,7 +183,6 @@ export const reasons = {
   spotPricingNeedsResearchSpotInstances: 'Spot pricing needs research: Spot instances.',
   takeABackupBeforeDrillingARestore: 'Take a backup before drilling a restore.',
   thatIsGone: 'That is gone.',
-  thatIsNotAPlaybook: 'That is not a Playbook.',
   thatIsNotASave: 'That is not a save.',
   thatLinkWouldMakeALoop: 'That link would make a loop.',
   thatMaxLengthIsNotOnOffer: 'That max length is not on offer.',

@@ -27,7 +27,7 @@ import { solveFlow } from '@quorum/simulation/solve'
 import { NEW_ENGINEER, type Postmortem, type WorkItem } from '@quorum/simulation/state'
 import { moraleSeconds, offsiteCost, offsiteSeconds, teamOutputs } from '@quorum/simulation/team'
 import * as Work from '@quorum/simulation/work'
-import { SHARED } from '@quorum/simulation/playbook'
+import { SHARED } from '@quorum/simulation/clipboard'
 import { presetPlan } from '@quorum/simulation/parts'
 import { queueFeature } from '@quorum/simulation/work'
 import { studyList, type Study, type StudyQueue } from '@quorum/simulation/study-machine'
@@ -404,7 +404,7 @@ describe('copy, cut, paste, and select all', () => {
     const copied = send(placed, key('Mod+a'), key('Mod+c'))
     expect(copied.board.clipboard?.nodes.length).toBe(movable(placed).length)
     const stamping = send(copied, key('Mod+v'))
-    expect(stamping.board.flow).toEqual({ _tag: 'Stamping', source: 'clipboard' })
+    expect(stamping.board.flow).toEqual({ _tag: 'Stamping' })
     const pasted = send(stamping, Message.NodePlaced({ x: 900, y: 700 }))
     expect(movable(pasted).length).toBe(2 * movable(placed).length)
     expect(pasted.board.flow._tag).toBe('Idle')

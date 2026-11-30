@@ -8,7 +8,7 @@ learn. Gating content behind Legacy and achievements turns the content that make
 different into a reward for playing the same Company again: a player who wants to learn data
 residency must grind a default Venture first.
 
-Legacy has a job. It is the score an Exit pays, and it buys the twelve Perks, which make later
+Legacy has a job. It is the score an Exit pays, and it buys the eleven Perks, which make later
 Companies faster. That is a power curve, not a content gate.
 
 Research is different. An Era's Research needs that Era's traffic, so the player cannot buy the
@@ -31,7 +31,7 @@ Considered options:
 - `chooseVenture` and `toggleMutator` never refuse.
 - Every Challenge route opens; there is no `challengeOpen`.
 - A Venture row shows its Legacy multiplier, not a price.
-- The Legacy shop is the only Legacy sink. Its prices rise 12.5%, so the twelve Perks cost 1,766★
+- The Legacy shop is the only Legacy sink. Its prices rise 12.5%, so the eleven Perks cost 1,540★
   and the prestige curve stays where
   [Balancing](https://github.com/elianiva/quorum/blob/main/apps/wiki/content/design/16-balancing.md)
   put it.

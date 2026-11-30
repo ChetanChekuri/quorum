@@ -36,7 +36,6 @@ export const legacy: Messages['legacy'] = {
   duplicateCtrlD: 'Duplicar (Ctrl+D)',
   boxTheNodes: 'Enmarcar los nodos',
   sellDel: 'Vender (Del)',
-  saveAsPlaybook: 'Guardar como Playbook',
   clearSelectionEsc: 'Quitar la selección (Esc)',
   sell: (p0: string | number | null, p1: string | number | null) => `¿Vender ${p0}${p1}?`,
   n1Node: '1 nodo',
@@ -45,12 +44,4 @@ export const legacy: Messages['legacy'] = {
   sell2: 'Vender',
   cancel: 'Cancelar',
   clickToPlaceEsc: (p0: string | number | null) => `Haz clic para colocar ${p0} · Esc`,
-  playbooks: 'Playbooks',
-  importText: 'Importar',
-  shiftClickOrShiftDragNodes:
-    'Haz Mayús+clic o Mayús+arrastra sobre los nodos y luego pulsa Guardar Playbook.',
-  place: 'Colocar',
-  copy: 'Copiar',
-  copyAsText: 'Copiar como texto',
-  deleteText: 'Eliminar',
 }

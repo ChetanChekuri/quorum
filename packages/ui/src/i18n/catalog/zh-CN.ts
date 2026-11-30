@@ -1362,7 +1362,6 @@ export const catalog: Catalog = {
     'better-terms': { name: '更好的融资条款', effect: '每轮融资的股权稀释减少 2 个百分点' },
     'night-shift': { name: '夜班', effect: '开发工时 +10%' },
     'time-dilation': { name: '时间膨胀', effect: '依次解锁 20 倍、40 倍速度' },
-    playbooks: { name: '运维手册', effect: '运维手册栏位数为 2、5、10、25' },
     'war-stories': { name: '实战经验', effect: '未完成行动项对故障概率的增幅减半' },
     'head-start': { name: '领先起步', effect: '依次从天使轮、种子轮、A 轮起步' },
     autopilot: { name: '自动驾驶', effect: '策略：排入最便宜的研究、招聘、让应用服务器保持低负载' },

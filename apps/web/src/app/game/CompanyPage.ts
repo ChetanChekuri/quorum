@@ -12,7 +12,7 @@ import {
   boardSandbox,
   confirmSellOf,
   ledgerOf,
-  stampedPlaybook,
+  stampedClip,
 } from '../../game/model.ts'
 import { DEFAULT_LOGO } from '../../game/logos.ts'
 import { fileFor, parseIndex } from '../../game/saves.ts'
@@ -268,7 +268,7 @@ export const CompanyPage = Html.component({
             ? Legacy.sellBar(h, model)
             : model.board.selection.length > 0
               ? Legacy.selectionBar(h, model)
-              : stampedPlaybook(model)
+              : stampedClip(model)
                 ? Legacy.stampBar(h, model)
                 : dock(h, model),
         ),
@@ -277,7 +277,6 @@ export const CompanyPage = Html.component({
       model.panel === 'research' ? researchPanel(h, model) : null,
       model.panel === 'team' ? teamPanel(h, model) : null,
       model.panel === 'exit' ? Legacy.exitPanel(h, model) : null,
-      model.panel === 'playbooks' ? Legacy.playbooksPanel(h, model) : null,
       model.panel === 'help' ? helpPanel(h, model) : null,
       model.panel === 'menu' ? menuPanel(h, model) : null,
       model.panel === 'room' ? roomPanel(h, model) : null,

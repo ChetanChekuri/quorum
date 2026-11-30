@@ -4,7 +4,7 @@ summary: どの会社もエグジットで終わる理由、エグジットが�
 section: explanation
 order: 13
 era: 3
-aliases: win, goal, end game, exit, legacy, prestige, acqui-hire, acquisition, ipo, step down, perks, legacy shop, ventures, mutators, founder, reset, new company, playbooks, 勝利, 目標, 終盤, エグジット, レガシー, プレステージ, アクワイハイア, 買収, IPO, 引退, パーク, レガシーショップ, 事業, ミューテーター, 創業者, リセット, 新しい会社, プレイブック
+aliases: win, goal, end game, exit, legacy, prestige, acqui-hire, acquisition, ipo, step down, perks, legacy shop, ventures, mutators, founder, reset, new company, 勝利, 目標, 終盤, エグジット, レガシー, プレステージ, アクワイハイア, 買収, IPO, 引退, パーク, レガシーショップ, 事業, ミューテーター, 創業者, リセット, 新しい会社
 gdd: /design/13-prestige
 ---
 
@@ -46,7 +46,6 @@ $100万の支払いでレガシー1です。$1億の支払いで10、$100億で1
 創業者が保つもの。
 
 - レガシーと、それが買ったパーク。
-- プレイブック: 保存した設計の部品で、1回の操作でまた置けます。
 - 実績、チャレンジの結果、出会った用語集の用語。
 - 会社の履歴: エグジットごとに1行で、名前、事業、支払い、レガシー、ピークのユーザー、スタック、ボードのスナップショット。
 

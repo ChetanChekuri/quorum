@@ -19,7 +19,7 @@ import { company, link, node } from './company.ts'
 import { normalizeOrdinals } from './labels.ts'
 import { forceIncident } from './director.ts'
 import { hashGame } from './hash.ts'
-import { SHARED } from './playbook.ts'
+import { SHARED } from './clipboard.ts'
 import * as Actions from './actions.ts'
 import type { RegionId } from './catalog.ts'
 import {

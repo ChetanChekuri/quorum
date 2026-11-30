@@ -438,7 +438,6 @@ export const catalog: Catalog = {
     'better-terms': { name: '有利な条件', effect: 'ラウンドごとの希薄化 −2ポイント' },
     'night-shift': { name: '夜勤', effect: '開発工数 +10%' },
     'time-dilation': { name: '時間の歪み', effect: '20倍、続いて40倍の速度を解放' },
-    playbooks: { name: 'プレイブック', effect: 'プレイブックスロット 2、5、10、25' },
     'war-stories': {
       name: '戦記',
       effect: '未完了のアクションアイテムが発生率を上げる幅が半分になる',

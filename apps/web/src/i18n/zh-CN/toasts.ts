@@ -71,7 +71,6 @@ export const toasts: Messages['toasts'] = {
     topLevel: (name) => `${name} 已达到最高等级。`,
     onTheBoard: (name) => `${name} 已在画布上。`,
     notPostgres: (name) => `${name} 不是 Postgres。`,
-    slotsFull: (slots) => `运维手册栏位已满（${slots}）。请删除一个，或在传承商店购买更多。`,
     otherBuild: (version, current) =>
       `该存档来自另一个版本（${version}；当前版本读取 ${current}）。`,
     devHours: (spent, budget) => `该设计需要 ${spent} 开发工时；预算为 ${budget}。`,
@@ -177,10 +176,6 @@ export const toasts: Messages['toasts'] = {
   noBridge: '目前没有过桥融资方案。',
   bridgeTaken: (grant, share) => `过桥融资：${grant}，换取 ${share}% 的股权。`,
   perkBought: (name) => `已购买 ${name}。`,
-  playbookSaved: (name, nodes) => `已保存 ${name}：${nodes} 个节点。`,
-  playbookImported: '运维手册已导入。',
-  selectToSave: '请先按住 Shift 点选要保存的节点。',
-  copiedPlaybook: (name) => `已复制 ${name}。`,
   noSaveHere: '沙盒或挑战没有存档。',
   noCompanyToExport: '没有可导出的公司。',
   copiedSave: '已将存档复制为文本。',

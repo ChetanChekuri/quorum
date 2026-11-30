@@ -97,9 +97,7 @@ The new Company starts with new Cash, new users, no Research and an empty board,
 your Perks and your history stay. The Company you exited closes: its file leaves the **Companies**
 list and you cannot continue it, though its history row and the Legacy it paid stay with you.
 
-Your next Company also shows every control from the start, and it adds **Playbooks**. Press **P** to
-open them. A Playbook saves part of a Design, so you can place a known-good Garage setup in one
-action.
+Your next Company also shows every control from the start.
 
 Your next Company is the same board and the same first bottleneck, and it takes less time to clear.
 [Why a Company ends](/explanation/legacy) has the arithmetic behind the payout, and

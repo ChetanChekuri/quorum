@@ -1,4 +1,4 @@
-import { Effect, Option, Result, Schema } from 'effect'
+import { Option, Result, Schema } from 'effect'
 import { COMPONENTS, HOME_REGION, RESEARCH } from './catalog.ts'
 import {
   Refusal,
@@ -12,32 +12,29 @@ import {
   setRuntime,
   type Action,
 } from './actions.ts'
-import { decodeText, encodeText } from './codec.ts'
 import { placeRefusal, retryRefusal } from './founding.ts'
 import { isUnlocked } from './lookups.ts'
 import { ComponentId, GameLink, GameNode, type Game, type RegionId, type Retries } from './state.ts'
 
-export const PlaybookNode = Schema.Struct({
+export const ClipNode = Schema.Struct({
   key: Schema.String,
   type: ComponentId,
   dx: Schema.Finite,
   dy: Schema.Finite,
   settings: Schema.Record(Schema.String, Schema.Unknown),
 })
-export type PlaybookNode = typeof PlaybookNode.Type
+export type ClipNode = typeof ClipNode.Type
 
-export const PlaybookBox = Schema.Struct({
+export const ClipBox = Schema.Struct({
   name: Schema.String,
   keys: Schema.Array(Schema.String),
 })
-export type PlaybookBox = typeof PlaybookBox.Type
+export type ClipBox = typeof ClipBox.Type
 
-export const Playbook = Schema.Struct({
+export const Clip = Schema.Struct({
   name: Schema.String,
-  nodes: Schema.Array(PlaybookNode),
-  boxes: Schema.Array(PlaybookBox).pipe(
-    Schema.withDecodingDefaultKey(Effect.succeed([] as ReadonlyArray<PlaybookBox>)),
-  ),
+  nodes: Schema.Array(ClipNode),
+  boxes: Schema.Array(ClipBox),
   links: Schema.Array(
     Schema.Struct({
       from: Schema.String,
@@ -46,7 +43,7 @@ export const Playbook = Schema.Struct({
     }),
   ),
 })
-export type Playbook = typeof Playbook.Type
+export type Clip = typeof Clip.Type
 
 export const NODE_SETTINGS = [
   'workers',
@@ -130,7 +127,7 @@ export const SHARED: ReadonlyArray<GameNode['type']> = ['users', 'payments', 'an
 
 const fixedKey = (node: GameNode): string => `@${node.type}`
 
-export const capture = (game: Game, ids: ReadonlyArray<string>, name: string): Playbook | null => {
+export const capture = (game: Game, ids: ReadonlyArray<string>, name: string): Clip | null => {
   const chosen = game.nodes.filter(
     (node) => ids.includes(node.id) && !COMPONENTS[node.type].fixed && !SHARED.includes(node.type),
   )
@@ -165,7 +162,7 @@ export const capture = (game: Game, ids: ReadonlyArray<string>, name: string): P
   }
 }
 
-export const ghostReason = (game: Game, node: PlaybookNode, region: RegionId): string | null => {
+export const ghostReason = (game: Game, node: ClipNode, region: RegionId): string | null => {
   const def = COMPONENTS[node.type]
   if (def.fixed) return `${def.name} is already on the Board.`
   if (!isUnlocked(game, node.type) && def.unlock) return RESEARCH[def.unlock].name
@@ -175,7 +172,7 @@ export const ghostReason = (game: Game, node: PlaybookNode, region: RegionId): s
 export type Placed = Readonly<{
   game: Game
   placed: number
-  ghosts: ReadonlyArray<PlaybookNode>
+  ghosts: ReadonlyArray<ClipNode>
   ids: ReadonlyMap<string, string>
 }>
 
@@ -239,17 +236,17 @@ const linkWith = (game: Game, from: string, to: string, settings: object): Game 
     : linked.success
 }
 
-export const placePlaybook = (
+export const placeClip = (
   game: Game,
-  playbook: Playbook,
+  clip: Clip,
   x: number,
   y: number,
   region: RegionId = HOME_REGION,
 ): Result.Result<Placed, Refusal> => {
   let next = game
   const ids = new Map<string, string>()
-  const ghosts: Array<PlaybookNode> = []
-  for (const entry of playbook.nodes) {
+  const ghosts: Array<ClipNode> = []
+  for (const entry of clip.nodes) {
     if (ghostReason(next, entry, region)) {
       ghosts.push(entry)
       continue
@@ -263,7 +260,7 @@ export const placePlaybook = (
   if (ids.size === 0)
     return Result.fail(
       Refusal.NotAllowed({
-        reason: `Nothing in ${playbook.name} can be built yet: ${ghosts
+        reason: `Nothing in ${clip.name} can be built yet: ${ghosts
           .map((ghost) => ghostReason(game, ghost, region))
           .filter((reason, index, all) => reason && all.indexOf(reason) === index)
           .join(', ')}.`,
@@ -277,12 +274,12 @@ export const placePlaybook = (
       next.nodes.find((node) => node.type === type)
     )?.id
   }
-  for (const link of playbook.links) {
+  for (const link of clip.links) {
     const from = endOf(link.from)
     const to = endOf(link.to)
     if (from && to) next = linkWith(next, from, to, link.settings)
   }
-  for (const box of playbook.boxes) {
+  for (const box of clip.boxes) {
     const members = box.keys.flatMap((key) => {
       const id = ids.get(key)
       return id ? [id] : []
@@ -294,12 +291,12 @@ export const placePlaybook = (
 
 export const duplicate = (
   game: Game,
-  playbook: Playbook,
+  clip: Clip,
   x: number,
   y: number,
   region: RegionId = HOME_REGION,
 ): Result.Result<Placed, Refusal> =>
-  Result.map(placePlaybook(game, playbook, x, y, region), (placed) => {
+  Result.map(placeClip(game, clip, x, y, region), (placed) => {
     const outside = (id: string) =>
       !placed.ids.has(id) &&
       game.nodes.some((node) => node.id === id && !SHARED.includes(node.type))
@@ -324,18 +321,3 @@ export const duplicate = (
     }
     return { ...placed, game: next }
   })
-
-const PREFIX = 'QPB1:'
-
-export const encodePlaybook = (playbook: Playbook): string =>
-  encodeText(PREFIX, Schema.encodeSync(Playbook)(playbook))
-
-const decode = Schema.decodeUnknownOption(Playbook)
-
-export const decodePlaybook = (text: string): Result.Result<Playbook, Refusal> => {
-  const parsed = decode(decodeText(PREFIX, text))
-  return Option.match(parsed, {
-    onNone: () => Result.fail(Refusal.NotAllowed({ reason: 'That is not a Playbook.' })),
-    onSome: (value) => Result.succeed(value),
-  })
-}

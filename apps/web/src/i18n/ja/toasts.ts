@@ -71,8 +71,6 @@ export const toasts: Messages['toasts'] = {
     topLevel: (name) => `${name}は最上位です。`,
     onTheBoard: (name) => `${name}はすでにボード上にあります。`,
     notPostgres: (name) => `${name}はPostgresではありません。`,
-    slotsFull: (slots) =>
-      `プレイブックのスロットはすべて埋まっています（${slots}）。1つ削除するか、レガシーショップで増やしてください。`,
     otherBuild: (version, current) =>
       `そのセーブは別のバージョンのものです（${version}、このビルドは${current}を読み込みます）。`,
     devHours: (spent, budget) => `設計には${spent} DH必要です。予算は${budget}です。`,
@@ -189,10 +187,6 @@ export const toasts: Messages['toasts'] = {
   noBridge: 'ブリッジの提案はありません。',
   bridgeTaken: (grant, share) => `ブリッジ: ${grant}で株式${share}%。`,
   perkBought: (name) => `${name}を購入しました。`,
-  playbookSaved: (name, nodes) => `${name}を保存しました: ${nodes}。`,
-  playbookImported: 'プレイブックを読み込みました。',
-  selectToSave: '先に保存するノードをShift+クリックで選んでください。',
-  copiedPlaybook: (name) => `${name}をコピーしました。`,
   noSaveHere: 'サンドボックスとチャレンジにはセーブがありません。',
   noCompanyToExport: '書き出す会社がありません。',
   copiedSave: 'セーブをテキストとしてコピーしました。',

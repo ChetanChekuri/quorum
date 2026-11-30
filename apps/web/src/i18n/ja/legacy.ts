@@ -29,7 +29,6 @@ export const legacy: Messages['legacy'] = {
   duplicateCtrlD: '複製 (Ctrl+D)',
   boxTheNodes: 'ノードを囲む',
   sellDel: '売却 (Del)',
-  saveAsPlaybook: 'プレイブックとして保存',
   clearSelectionEsc: '選択を解除 (Esc)',
   sell: (p0, p1) => `${p0}を${p1}売却しますか？`,
   n1Node: 'ノード1件',
@@ -38,12 +37,4 @@ export const legacy: Messages['legacy'] = {
   sell2: '売却',
   cancel: 'キャンセル',
   clickToPlaceEsc: (p0) => `クリックして${p0}を設置 · Esc`,
-  playbooks: 'プレイブック',
-  importText: 'インポート',
-  shiftClickOrShiftDragNodes:
-    'ShiftクリックかShiftドラッグでノードを選び、プレイブックを保存してください。',
-  place: '設置',
-  copy: 'コピー',
-  copyAsText: 'テキストとしてコピー',
-  deleteText: '削除',
 }

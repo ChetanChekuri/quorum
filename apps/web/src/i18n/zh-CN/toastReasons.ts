@@ -173,7 +173,6 @@ export const reasons: Messages['toasts']['reasons'] = {
   spotPricingNeedsResearchSpotInstances: '竞价计费需要先研究：竞价实例。',
   takeABackupBeforeDrillingARestore: '演练恢复之前请先做一次备份。',
   thatIsGone: '它已经不存在了。',
-  thatIsNotAPlaybook: '这不是运维手册。',
   thatIsNotASave: '这不是存档。',
   thatLinkWouldMakeALoop: '这条连线会形成环路。',
   thatMaxLengthIsNotOnOffer: '无法选择这个最大长度。',

@@ -2,13 +2,7 @@ import { Result } from 'effect'
 import { describe, expect, test } from 'vitest'
 import { place } from '../src/actions.ts'
 import { preseedGame } from '../src/company.ts'
-import {
-  capture,
-  decodePlaybook,
-  duplicate,
-  encodePlaybook,
-  placePlaybook,
-} from '../src/playbook.ts'
+import { capture, duplicate, placeClip } from '../src/clipboard.ts'
 import type { Game } from '../src/state.ts'
 import { assignService, nodesOfService, serviceOfNode } from '../src/work.ts'
 
@@ -22,12 +16,12 @@ const empty = (): Game => ({
   cash: 100_000,
 })
 
-describe('Playbooks', () => {
+describe('Clipboard', () => {
   test('capture then place rebuilds the Design: Stacks, sizes and Links', () => {
-    const playbook = capture(source, ids, 'Pre-seed')
-    expect(playbook?.nodes).toHaveLength(2)
-    if (!playbook) return
-    const placed = Result.getOrThrow(placePlaybook(empty(), playbook, 440, 280))
+    const clip = capture(source, ids, 'Pre-seed')
+    expect(clip?.nodes).toHaveLength(2)
+    if (!clip) return
+    const placed = Result.getOrThrow(placeClip(empty(), clip, 440, 280))
     expect(placed.placed).toBe(2)
     expect(placed.ghosts).toEqual([])
     const server = placed.game.nodes.find((node) => node.type === 'server')
@@ -46,10 +40,10 @@ describe('Playbooks', () => {
       nodes: [...source.nodes, second],
       boxes: [{ id: 'box1', name: 'Data', nodes: [database.id, second.id] }],
     }
-    const playbook = capture(grouped, [database.id, second.id], 'Data')
-    if (!playbook) throw new Error('no playbook')
-    expect(playbook.boxes).toEqual([{ name: 'Data', keys: [database.id, second.id] }])
-    const placed = Result.getOrThrow(placePlaybook(empty(), playbook, 400, 300))
+    const clip = capture(grouped, [database.id, second.id], 'Data')
+    if (!clip) throw new Error('no clip')
+    expect(clip.boxes).toEqual([{ name: 'Data', keys: [database.id, second.id] }])
+    const placed = Result.getOrThrow(placeClip(empty(), clip, 400, 300))
     expect(placed.game.boxes).toHaveLength(1)
     expect(placed.game.boxes[0]?.name).toBe('Data')
     expect(placed.game.boxes[0]?.nodes).toHaveLength(2)
@@ -69,28 +63,17 @@ describe('Playbooks', () => {
         },
       ],
     }
-    const playbook = capture(withCache, [...ids, 'c'], 'Cached')
-    if (!playbook) throw new Error('no playbook')
-    const placed = Result.getOrThrow(placePlaybook(empty(), playbook, 0, 0))
+    const clip = capture(withCache, [...ids, 'c'], 'Cached')
+    if (!clip) throw new Error('no clip')
+    const placed = Result.getOrThrow(placeClip(empty(), clip, 0, 0))
     expect(placed.placed).toBe(2)
     expect(placed.ghosts.map((ghost) => ghost.type)).toEqual(['cache'])
   })
 
   test('runs out of Cash part way: refused', () => {
-    const playbook = capture(source, ids, 'P')
-    if (!playbook) throw new Error('no playbook')
-    expect(Result.isFailure(placePlaybook({ ...empty(), cash: 10 }, playbook, 0, 0))).toBe(true)
-  })
-
-  test('the text form round-trips, and a bad string is refused', () => {
-    const playbook = capture(source, ids, 'Café')
-    if (!playbook) throw new Error('no playbook')
-    const text = encodePlaybook(playbook)
-    expect(text.startsWith('QPB1:')).toBe(true)
-    expect(text).toMatch(/^[A-Za-z0-9:_-]+$/)
-    expect(Result.getOrThrow(decodePlaybook(text))).toEqual(playbook)
-    expect(Result.isFailure(decodePlaybook('QPB1:!!!'))).toBe(true)
-    expect(Result.isFailure(decodePlaybook('hello'))).toBe(true)
+    const clip = capture(source, ids, 'P')
+    if (!clip) throw new Error('no clip')
+    expect(Result.isFailure(placeClip({ ...empty(), cash: 10 }, clip, 0, 0))).toBe(true)
   })
 })
 
@@ -121,8 +104,8 @@ describe('Duplicate', () => {
   test('a duplicated App Server keeps its Links to Nodes outside the selection', () => {
     const game = balanced()
     const lb = game.nodes.find((node) => node.type === 'lb')!.id
-    const playbook = capture(game, ['server'], 'Nodes')!
-    const copied = Result.getOrThrow(duplicate(game, playbook, 600, 400))
+    const clip = capture(game, ['server'], 'Nodes')!
+    const copied = Result.getOrThrow(duplicate(game, clip, 600, 400))
     const copy = copied.ids.get('server')!
     const linked = (from: string, to: string) =>
       copied.game.links.find((entry) => entry.from === from && entry.to === to)
@@ -132,10 +115,10 @@ describe('Duplicate', () => {
     expect(linked(lb, 'server')).toBeDefined()
   })
 
-  test('a pasted Playbook can land anywhere, so it keeps only its own and shared Links', () => {
+  test('a pasted Clip can land anywhere, so it keeps only its own and shared Links', () => {
     const game = balanced()
-    const playbook = capture(game, ['server'], 'Nodes')!
-    const pasted = Result.getOrThrow(placePlaybook(game, playbook, 600, 400))
+    const clip = capture(game, ['server'], 'Nodes')!
+    const pasted = Result.getOrThrow(placeClip(game, clip, 600, 400))
     const copy = pasted.ids.get('server')!
     expect(pasted.game.links.some((entry) => entry.from === copy && entry.to === 'database')).toBe(
       false,
@@ -143,7 +126,7 @@ describe('Duplicate', () => {
   })
 })
 
-test('a Playbook carries the data tier options, and a placed Cache keeps its strategy', () => {
+test('a Clip carries the data tier options, and a placed Cache keeps its strategy', () => {
   const hosted: Game = {
     ...source,
     researched: [...source.researched, 'retention', 'caching', 'cache-strategies'],
@@ -161,9 +144,9 @@ test('a Playbook carries the data tier options, and a placed Cache keeps its str
       },
     ],
   }
-  const playbook = capture(hosted, [...ids, 'c'], 'Retained')
-  if (!playbook) throw new Error('no playbook')
-  const placed = Result.getOrThrow(placePlaybook(hosted, playbook, 440, 280))
+  const clip = capture(hosted, [...ids, 'c'], 'Retained')
+  if (!clip) throw new Error('no clip')
+  const placed = Result.getOrThrow(placeClip(hosted, clip, 440, 280))
   const database = placed.game.nodes.at(-2)
   const cache = placed.game.nodes.at(-1)
   expect(database?.keep).toBe('archive')

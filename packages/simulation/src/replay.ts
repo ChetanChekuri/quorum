@@ -6,18 +6,18 @@ import { link } from './company.ts'
 import {
   LINK_SETTINGS,
   NODE_SETTINGS,
-  PlaybookNode,
+  ClipNode,
   SHARED,
   STACK_SETTINGS,
   pick,
-} from './playbook.ts'
+} from './clipboard.ts'
 import { FixId, GameLink, GameNode, RegionId, type Game } from './state.ts'
 import { openRegions } from './regions.ts'
 import { serviceOf } from './team.ts'
 import { setFix } from './work.ts'
 
 export const Design = Schema.Struct({
-  nodes: Schema.Array(PlaybookNode),
+  nodes: Schema.Array(ClipNode),
   links: Schema.Array(
     Schema.Struct({
       from: Schema.String,

@@ -233,7 +233,6 @@ const boardChanged = (before: Model, after: Model): boolean =>
   before.board.selection !== after.board.selection ||
   before.board.flow !== after.board.flow ||
   before.board.clipboard !== after.board.clipboard ||
-  before.founder.playbooks !== after.founder.playbooks ||
   before.board.nodeHistory !== after.board.nodeHistory ||
   halted(before) !== halted(after) ||
   (before.panel === 'research') !== (after.panel === 'research') ||

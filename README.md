@@ -119,9 +119,9 @@ systems in the game. Some carry action buttons. Some are traps.
 ### Exit and start again
 
 A Company ends in an Exit: an acqui-hire, an acquisition, an IPO, or stepping down. Equity times
-Valuation pays Legacy. Legacy buys permanent Perks, and your saved Playbooks carry into the next
-Company. Exits unlock new Ventures, such as Fintech, Streaming media, or an AI startup, and
-Mutators that make a Company harder for more Legacy.
+Valuation pays Legacy. Legacy buys permanent Perks that carry into the next Company. Exits unlock
+new Ventures, such as Fintech, Streaming media, or an AI startup, and Mutators that make a Company
+harder for more Legacy.
 
 ### Outside the Company
 

@@ -19,17 +19,13 @@
 (def perk-ids
   :type const
   ["angel-network" "alumni-network" "institutional-knowledge" "pattern-recognition"
-   "founders-reputation" "better-terms" "night-shift" "time-dilation" "playbooks" "war-stories"
-   "head-start" "autopilot"])
+   "founders-reputation" "better-terms" "night-shift" "time-dilation" "war-stories" "head-start"
+   "autopilot"])
 
 (constants autopilot
   (payroll 0.25)
   (hires 4)
   (load 0.7))
-
-(def playbook-slots
-  :type (array number)
-  [1 2 5 10 25])
 
 (def dilation-speeds
   :type (array (array number))

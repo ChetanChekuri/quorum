@@ -45,8 +45,8 @@ exponentially more, so the player keeps a reason to improve rather than repeat
 **What resets.** Cash, Insight, Dev Hours, users, research, the board, the team, the product levers,
 and Equity.
 
-**What stays.** Legacy, Legacy shop purchases, Playbooks, achievements, Challenge results, and the
-engineering glossary entries the player has discovered.
+**What stays.** Legacy, Legacy shop purchases, achievements, Challenge results, and the engineering
+glossary entries the player has discovered.
 
 ## The Legacy shop
 
@@ -60,29 +60,12 @@ engineering glossary entries the player has discovered.
 | Better terms            | 5      | 7, 14, 27, 54, 108 | Dilution per round −2 points                                                                                                                                                                                               |
 | Night shift             | 3      | 6, 17, 51          | Dev Hours +10% per level: the team runs a second shift                                                                                                                                                                     |
 | Time dilation           | 2      | 23, 90             | Unlocks 20× and then 40× speed                                                                                                                                                                                             |
-| Playbooks               | 4      | 6, 17, 51, 152     | Playbook slots: one free, then 2, 5, 10, 25 ([Playbooks](#playbooks))                                                                                                                                                      |
 | Autopilot               | 3      | 11, 34, 101        | Policies, each a switch in the Team panel: queue the cheapest Study; hire while payroll is under a quarter of revenue; buy the next size for App Servers above 70% load                                                    |
 | War stories             | 3      | 9, 27, 81          | Open action items raise incident odds by half as much                                                                                                                                                                      |
 | Head start              | 3      | 28, 84, 253        | Start the next company in the Pre-seed Era, then in Seed, then in Series A, with that Era's Cash, Equity, Users and research, and a Design that has a Cache (and a Load Balancer behind a second App Server from Series A) |
 
-The twelve perks cost 1,766 ★ in all. Costs grow so that a full shop takes several Exits, which is
+The eleven perks cost 1,540 ★ in all. Costs grow so that a full shop takes several Exits, which is
 the target for 80 to 150 hours.
-
-## Playbooks
-
-A **Playbook** is a saved sub-design: Nodes, links, Stacks, and settings. It plays the role of a
-Factorio blueprint ([Influences](/design/02-influences#factorio)). A Playbook does not carry Product
-levers, because a lever is product state rather than hardware.
-
-- The player saves a selection on the board as a Playbook.
-- Placing a Playbook places all its Nodes in one action, if the player has the Cash and the research.
-  Missing research shows as ghost Nodes.
-- Playbooks survive Exits. The second company's first hour is faster because the player places a
-  known-good Garage design in one action.
-- Playbooks export as a text string, so players can share them.
-
-Playbooks remove the post-prestige tedium that Upload Labs players report
-([Influences](/design/02-influences#why-players-quit)).
 
 ## Ventures
 

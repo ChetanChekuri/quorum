@@ -16,7 +16,7 @@ import type { Ledger } from '@quorum/simulation/ledger'
 import { solveFlow } from '@quorum/simulation/solve'
 import { exitOffers } from '@quorum/simulation/exit'
 import { Founder } from '@quorum/simulation/founder'
-import { Playbook } from '@quorum/simulation/playbook'
+import { Clip } from '@quorum/simulation/clipboard'
 import { Boot } from './boot-machine.ts'
 import { BoardSurface } from './board-surface-machine.ts'
 import { PwaInstall } from './pwa-machine.ts'
@@ -63,7 +63,6 @@ export const Panel = Schema.Literals([
   'team',
   'exit',
   'exited',
-  'playbooks',
   'help',
   'offer',
   'era',
@@ -300,7 +299,7 @@ export const Board = Schema.Struct({
   selected: Schema.NullOr(Schema.String),
   selection: Schema.Array(Schema.String),
   flow: BoardFlow,
-  clipboard: Schema.NullOr(Playbook),
+  clipboard: Schema.NullOr(Clip),
   buildGroup: Schema.NullOr(BuildGroupKey),
   team: Team,
   research: Research,
@@ -464,13 +463,8 @@ export const clockPaused = (model: Model): boolean =>
 
 export const clockAway = (model: Model): boolean => clockAwayOf(model.board.clock.mode)
 
-export const stampedPlaybook = (model: Model): Playbook | null => {
-  const flow = model.board.flow
-  if (flow._tag !== 'Stamping') return null
-  return flow.source === 'clipboard'
-    ? model.board.clipboard
-    : (model.founder.playbooks[flow.source] ?? null)
-}
+export const stampedClip = (model: Model): Clip | null =>
+  model.board.flow._tag === 'Stamping' ? model.board.clipboard : null
 
 export const placingOf = (model: Model): ComponentId | null =>
   model.board.flow._tag === 'Placing' ? model.board.flow.type : null

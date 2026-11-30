@@ -6,7 +6,6 @@ export const presence: Messages['presence'] = {
   research: 'recherche',
   team: 'panneau d’équipe',
   dashboard: 'tableau de bord',
-  playbooks: 'plans types',
   help: 'aide',
   dev: 'panneau de développement',
   inbox: 'boîte de réception',

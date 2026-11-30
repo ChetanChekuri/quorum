@@ -3,17 +3,12 @@ import { Schema } from 'effect'
 import { ComponentId } from '@quorum/simulation/state'
 import { planState } from './machine.ts'
 
-const StampSource = Schema.Union([Schema.Finite, Schema.Literal('clipboard')])
-export type StampSource = typeof StampSource.Type
-
 export const BoardFlow = Schema.TaggedUnion({
   Idle: {},
   Placing: {
     type: ComponentId,
   },
-  Stamping: {
-    source: StampSource,
-  },
+  Stamping: {},
   Linking: {
     from: Schema.String,
   },
@@ -27,9 +22,7 @@ const BoardFlowEvent = Schema.TaggedUnion({
   PartChosen: {
     type: ComponentId,
   },
-  StampChosen: {
-    source: StampSource,
-  },
+  StampChosen: {},
   Placed: {},
   LinkStarted: {
     from: Schema.String,
@@ -58,10 +51,7 @@ const boardMachine = Machine.make({ root: States, events: Events }).handle({
           target: 'Placing',
           data: ({ event }) => ({ _tag: 'Placing', type: event.type }),
         },
-        StampChosen: {
-          target: 'Stamping',
-          data: ({ event }) => ({ _tag: 'Stamping', source: event.source }),
-        },
+        StampChosen: { target: 'Stamping' },
         LinkStarted: {
           target: 'Linking',
           data: ({ event }) => ({ _tag: 'Linking', from: event.from }),
@@ -80,18 +70,12 @@ const boardMachine = Machine.make({ root: States, events: Events }).handle({
         },
         Placed: { target: 'Idle' },
         Cancelled: { target: 'Idle' },
-        StampChosen: {
-          target: 'Stamping',
-          data: ({ event }) => ({ _tag: 'Stamping', source: event.source }),
-        },
+        StampChosen: { target: 'Stamping' },
       },
     },
     Stamping: {
       on: {
-        StampChosen: {
-          target: 'Stamping',
-          data: ({ event }) => ({ _tag: 'Stamping', source: event.source }),
-        },
+        StampChosen: { target: 'Stamping' },
         Placed: { target: 'Idle' },
         Cancelled: { target: 'Idle' },
         PartChosen: {
@@ -111,10 +95,7 @@ const boardMachine = Machine.make({ root: States, events: Events }).handle({
           target: 'Placing',
           data: ({ event }) => ({ _tag: 'Placing', type: event.type }),
         },
-        StampChosen: {
-          target: 'Stamping',
-          data: ({ event }) => ({ _tag: 'Stamping', source: event.source }),
-        },
+        StampChosen: { target: 'Stamping' },
       },
     },
     ConfirmingSell: {
@@ -126,10 +107,7 @@ const boardMachine = Machine.make({ root: States, events: Events }).handle({
           target: 'Placing',
           data: ({ event }) => ({ _tag: 'Placing', type: event.type }),
         },
-        StampChosen: {
-          target: 'Stamping',
-          data: ({ event }) => ({ _tag: 'Stamping', source: event.source }),
-        },
+        StampChosen: { target: 'Stamping' },
       },
     },
   },

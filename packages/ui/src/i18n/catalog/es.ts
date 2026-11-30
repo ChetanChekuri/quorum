@@ -557,10 +557,6 @@ export const catalog: Catalog = {
       name: 'Dilatación temporal',
       effect: 'Desbloquea velocidad ×20 y luego ×40',
     },
-    playbooks: {
-      name: 'Playbooks',
-      effect: 'Espacios de playbook: 2, 5, 10, 25',
-    },
     'war-stories': {
       name: 'Historias de guerra',
       effect:

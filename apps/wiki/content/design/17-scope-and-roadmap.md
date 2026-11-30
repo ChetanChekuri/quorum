@@ -148,12 +148,11 @@ Code: `simulation/catalog/*.ts` (`catalog.ts` re-exports them)
 
 ### Prestige
 
-Code: `simulation/exit.ts`, `founder.ts`, `founding.ts`, `playbook.ts`, `catalog/legacy.ts`, `catalog/ventures.ts`, `components/lab/legacy.ts`, `game/title.ts`
+Code: `simulation/exit.ts`, `founder.ts`, `founding.ts`, `catalog/legacy.ts`, `catalog/ventures.ts`, `components/lab/legacy.ts`, `game/title.ts`
 
 - Exits (Acqui-hire, Acquisition, IPO, Step down) paying Legacy
 - The Founder record (`quorum.founder.v1`) with company history
-- The Legacy shop (12 perks)
-- Playbooks with board multi-select and `QPB1:` text
+- The Legacy shop (11 perks)
 - 12 Ventures and 10 Mutators chosen on the title screen
 
 ### Rooms
@@ -290,7 +289,7 @@ and the [dominance rule](/design/16-balancing#dominance) holding for the content
 | M4  | Team and Dev Hours           | Hiring, teams, backlog, features, tasks, migrations, tech debt, deploy frequency                                                                                                                                                         | Stubborn and Polyglot bots within limits                                                                                                                                              |
 | M5  | Seed to Series B             | Kinds to `ai`; Go, Java, C#, Elixir, Rust; Queue, Worker, Serverless Function, CDN, WAF, Search, Object Storage, zones, Autoscaler, Kubernetes, Warehouse, GPU; SLOs; incident director; the Seed, Series A, and Series B Sandbox tracks | Balanced bot raises Series B at 91–106 sim minutes on seeds 1–5 (`pacing.test.ts`); it does not reach Series C in that run, and 03's 6–10 h is a human player's pace, not the bot's   |
 | M6  | Series C to Public           | Regions as boards, quorum stores, distributed SQL, the IPO checklist, quarters; the Series C Sandbox track                                                                                                                               | Balanced bot reaches IPO in 9–12 hours                                                                                                                                                |
-| M7  | Exit and Legacy              | Exits, the Legacy shop, Playbooks, Ventures, Mutators, company history                                                                                                                                                                   | Second company 3–6 hours                                                                                                                                                              |
+| M7  | Exit and Legacy              | Exits, the Legacy shop, Ventures, Mutators, company history                                                                                                                                                                              | Second company 3–6 hours                                                                                                                                                              |
 | M8  | Challenges                   | Challenge mode and the daily drill, scored in the browser                                                                                                                                                                                | Golden-hash replays match in Chromium, Firefox, WebKit, and the API Worker runtime ([Determinism](/design/04-simulation#determinism-and-randomness))                                  |
 | M9  | Polish                       | Accessibility, sound, achievements, the glossary catalog                                                                                                                                                                                 | Accessibility checklist passes                                                                                                                                                        |
 | M10 | Product levers               | **Built in the browser.** The twelve levers, their backlog items, the lever row in the Research screen, and the free Sandbox's lever list                                                                                                | `levers.test.ts` holds the zero-sum mix, the flat revenue per user, the growth cost, the Era gate, the Venture cap, and the refund ([Balancing](/design/16-balancing#product-levers)) |

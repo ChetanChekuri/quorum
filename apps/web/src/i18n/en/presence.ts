@@ -4,7 +4,6 @@ export const presence = {
   research: 'research',
   team: 'team panel',
   dashboard: 'dashboard',
-  playbooks: 'playbooks',
   help: 'help',
   dev: 'developer panel',
   inbox: 'inbox',

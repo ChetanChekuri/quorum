@@ -73,8 +73,6 @@ export const toasts: Messages['toasts'] = {
     topLevel: (name: Value) => `${name} está en su nivel máximo.`,
     onTheBoard: (name: Value) => `${name} ya está en el tablero.`,
     notPostgres: (name: Value) => `${name} no es Postgres.`,
-    slotsFull: (slots: Value) =>
-      `Todos los huecos de Playbook están llenos (${slots}). Borra uno o compra más en la tienda de legado.`,
     otherBuild: (version: Value, current: Value) =>
       `Esa partida guardada es de otra versión (${version}; esta versión lee ${current}).`,
     devHours: (spent: Value, budget: Value) =>
@@ -198,10 +196,6 @@ export const toasts: Messages['toasts'] = {
   bridgeTaken: (grant: Value, share: Value) =>
     `Puente: ${grant} por el ${share}% de la participación.`,
   perkBought: (name: Value) => `Compra realizada: ${name}.`,
-  playbookSaved: (name: Value, nodes: Value) => `Guardado ${name}: ${nodes} nodos.`,
-  playbookImported: 'Playbook importado.',
-  selectToSave: 'Haz Mayús+clic en los nodos que quieres guardar primero.',
-  copiedPlaybook: (name: Value) => `Se copió ${name}.`,
   noSaveHere: 'Un Sandbox o un desafío no tiene partida guardada.',
   noCompanyToExport: 'No hay ninguna empresa que exportar.',
   copiedSave: 'Se copió la partida guardada como texto.',

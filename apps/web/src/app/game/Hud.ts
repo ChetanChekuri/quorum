@@ -4,7 +4,6 @@ import type { H } from '@effect/ui/html/Html'
 import { css, cx } from '@quorum/styled-system/css'
 import { Effect, Option } from 'effect'
 import {
-  BookCopy,
   BookOpen,
   Camera,
   CameraOff,
@@ -96,7 +95,7 @@ import { redoAvailable, settleProgress, undoAvailable } from '@/game/feedback.ts
 import { Message } from '@/game/message.ts'
 import { type MoreItem } from '@/game/more.ts'
 import { speedFactorOf } from '@/game/research.ts'
-import { glowing, playbooksShown, researchShown, shown } from '@/game/reveal.ts'
+import { glowing, researchShown, shown } from '@/game/reveal.ts'
 import { WIKI_URL } from '@/platform/analytics.ts'
 import { clock as mmss, compact, money, rate } from '@quorum/ui/game/format'
 import { POOL_ICONS, POOL_ORDER, poolColor } from '@quorum/ui/game/pools'
@@ -2507,7 +2506,6 @@ const exitButton = (h: H<Message>, model: Model): View.Input<Message> => {
 
 const moreOf = (t: Messages): Record<MoreItem, Readonly<{ label: string; glyph: IconNode }>> => ({
   exit: { label: t.hud.exit, glyph: DoorOpen },
-  playbooks: { label: t.hud.playbooks, glyph: BookCopy },
   dashboard: { label: t.hud.dashboard, glyph: ChartLine },
   help: { label: t.hud.howToPlay, glyph: CircleHelp },
   undo: { label: t.hud.undo, glyph: Undo2 },
@@ -2520,7 +2518,6 @@ const moreOf = (t: Messages): Record<MoreItem, Readonly<{ label: string; glyph: 
 
 const moreItems = (model: Model): ReadonlyArray<MoreItem> => [
   ...(exitLegacy(model) === null ? [] : (['exit'] as const)),
-  ...(playbooksShown(model) ? (['playbooks'] as const) : []),
   ...(has(model.board.game, 'metrics') ? (['dashboard'] as const) : []),
   'help',
   ...(shown(model, 'undo') ? (['undo', 'redo'] as const) : []),
@@ -3102,15 +3099,6 @@ export const toolbar = (h: H<Message>, model: Model): Content => {
       researchShown(model) ? researchButton : null,
       offCompany(model) || !shown(model, 'team') ? null : teamButton,
       desktopOnly(h, [
-        !playbooksShown(model)
-          ? null
-          : toolButton(
-              h,
-              t.hud.playbooksP,
-              BookCopy,
-              Message.PanelOpened({ panel: model.panel === 'playbooks' ? 'none' : 'playbooks' }),
-              model.panel === 'playbooks',
-            ),
         has(game, 'metrics')
           ? toolButton(
               h,

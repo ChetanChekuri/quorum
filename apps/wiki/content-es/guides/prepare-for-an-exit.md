@@ -98,8 +98,7 @@ puede rechazar.
    nuevo.
 
 La Caja, los usuarios, el tablero, la Investigación, el Equipo y la Participación se reinician. El
-Legado, las ventajas, los Playbooks y los logros se quedan. Guarda un Playbook de tu mejor subdiseño
-antes del Exit, porque hace que la siguiente Empresa arranque más rápido.
+Legado, las ventajas y los logros se quedan.
 
 La pantalla de Exit muestra entonces **+N de legado** y el pago, así que compáralo con la insignia que
 leíste en el botón **Exit**. La Tienda de legado muestra tu nuevo saldo.

@@ -61,7 +61,6 @@ La barra de herramientas es la franja de arriba a la derecha. Pasa el cursor por
 | -------------------------- | -------------- | ---------------------------------------------------------------------------------------- |
 | **Investigación**          | `R`            | Abre el árbol de Investigación. Una insignia cuenta los Estudios que puedes iniciar.     |
 | **Equipo**                 | `T`            | Abre el panel de Equipo. Un punto ámbar significa que el backlog está vacío.             |
-| **Playbooks**              | `P`            | Abre las partes del Diseño guardadas. Aparece tras tu primer Exit.                       |
 | **Exit**                   | Ninguna        | Abre el panel de Exit, desde la Serie A. Muestra el Legado que ganarías.                 |
 | **Cuadro de mando**        | `D`            | Abre los Gráficos. Necesita la Investigación `metrics`.                                  |
 | **Cómo jugar**             | `H`            | Abre las seis acciones básicas y la tabla de teclas.                                     |

@@ -1,14 +1,7 @@
 import { CARD_W, CARD_CLEARANCE_PX, boxOf, freeSpot, heightOf } from '@quorum/ui/board/geometry'
 import { FocusInspector, ToggleFullscreen } from '../commands.ts'
 import { Message } from '../message.ts'
-import {
-  Model,
-  confirmSellOf,
-  linkFromOf,
-  offCompany,
-  placingOf,
-  stampedPlaybook,
-} from '../model.ts'
+import { Model, confirmSellOf, linkFromOf, offCompany, placingOf, stampedClip } from '../model.ts'
 import { step as boardStep } from '../board-machine.ts'
 import { isExited } from '../company-machine.ts'
 import { NUDGE } from './canvas.ts'
@@ -16,7 +9,7 @@ import { PrefsMessage } from '../prefs.ts'
 import { clockIn } from './shell.ts'
 import { closePanel, type Dispatch, type MessageCases, type UpdateResult } from './shared.ts'
 import { step as tradeoffStep } from '../tradeoff-machine.ts'
-import { dockGroups, dockItems, playbooksShown, researchShown, shown } from '../reveal.ts'
+import { dockGroups, dockItems, researchShown, shown } from '../reveal.ts'
 import { leaveExited } from './companies.ts'
 import { has, priceOf, resizePrice } from '@quorum/simulation/lookups'
 import { mailKey } from './mail.ts'
@@ -160,12 +153,6 @@ export const keysHandlers = (
           model,
           Message.PanelOpened({ panel: model.panel === 'dashboard' ? 'none' : 'dashboard' }),
         )
-      case 'p':
-        if (!playbooksShown(model)) return { model }
-        return route(
-          model,
-          Message.PanelOpened({ panel: model.panel === 'playbooks' ? 'none' : 'playbooks' }),
-        )
       case '?':
       case 'h':
         return route(
@@ -233,12 +220,12 @@ export const keysHandlers = (
           const spot = keyboardSpot(model, CARD_W, heightOf(type))
           return route(model, Message.NodePlaced({ x: spot.x, y: spot.y }))
         }
-        const playbook = stampedPlaybook(model)
-        if (playbook) {
+        const clip = stampedClip(model)
+        if (clip) {
           const spot = keyboardSpot(
             model,
-            Math.max(...playbook.nodes.map((node) => node.dx)) + CARD_W,
-            Math.max(...playbook.nodes.map((node) => node.dy + heightOf(node.type))),
+            Math.max(...clip.nodes.map((node) => node.dx)) + CARD_W,
+            Math.max(...clip.nodes.map((node) => node.dy + heightOf(node.type))),
           )
           return route(model, Message.NodePlaced({ x: spot.x, y: spot.y }))
         }

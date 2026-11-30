@@ -4,7 +4,7 @@ summary: Why each Company ends in an Exit, how an Exit becomes Legacy, and how P
 section: explanation
 order: 13
 era: 3
-aliases: win, goal, end game, exit, legacy, prestige, acqui-hire, acquisition, ipo, step down, perks, legacy shop, ventures, mutators, founder, reset, new company, playbooks
+aliases: win, goal, end game, exit, legacy, prestige, acqui-hire, acquisition, ipo, step down, perks, legacy shop, ventures, mutators, founder, reset, new company
 gdd: /design/13-prestige
 ---
 
@@ -62,7 +62,6 @@ every Company you have not exited stays on the list, and you can open them in an
 The Founder keeps:
 
 - Legacy, and the Perks it bought.
-- Playbooks: saved parts of a Design that you can place again in one action.
 - Achievements, Challenge results, and the glossary terms you met.
 - The company history: one row per Exit, with its name, Venture, payout, Legacy, peak users, Stack,
   and a snapshot of the board.

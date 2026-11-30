@@ -206,7 +206,6 @@ export const reasons: Messages['toasts']['reasons'] = {
     'La tarification Spot exige une recherche : Instances Spot.',
   takeABackupBeforeDrillingARestore: 'Faites une sauvegarde avant de tester une restauration.',
   thatIsGone: "C'est parti.",
-  thatIsNotAPlaybook: 'Ce texte n’est pas un plan type.',
   thatIsNotASave: 'Ce n’est pas une sauvegarde.',
   thatLinkWouldMakeALoop: 'Ce lien ferait une boucle.',
   thatMaxLengthIsNotOnOffer: 'Cette longueur max. n’est pas proposée.',

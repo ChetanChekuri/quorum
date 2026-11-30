@@ -4,7 +4,6 @@ import {
   FALLACY_IDS,
   MUTATOR_IDS,
   PERKS,
-  PLAYBOOK_SLOTS,
   type AchievementId,
   type MutatorId,
   type PerkId,
@@ -13,7 +12,6 @@ import {
 } from './catalog.ts'
 import { Refusal } from './actions.ts'
 import { HistoryRow, type ExitResult } from './exit.ts'
-import { Playbook } from './playbook.ts'
 import {
   MutatorId as MutatorSchema,
   ResearchId as ResearchSchema,
@@ -31,7 +29,6 @@ export const Founder = Schema.Struct({
   venture: withDefault(VentureSchema, 'b2b-saas'),
   chosen: withDefault(Schema.Array(MutatorSchema), []),
   keep: withDefault(Schema.Array(ResearchSchema), []),
-  playbooks: withDefault(Schema.Array(Playbook), []),
   history: withDefault(Schema.Array(HistoryRow), []),
   erasReached: withDefault(Schema.Array(Schema.Finite), []),
   completed: withDefault(Schema.Array(Schema.String), []),
@@ -118,21 +115,6 @@ export const foundingOf = (founder: Founder): Founding => ({
 })
 
 export const founded = (founder: Founder): Founder => ({ ...founder, keep: [] })
-
-export const playbookSlots = (founder: Founder): number =>
-  PLAYBOOK_SLOTS[levelOf(founder, 'playbooks')] ?? PLAYBOOK_SLOTS[0] ?? 1
-
-export const savePlaybook = (founder: Founder, playbook: Playbook): Change =>
-  founder.playbooks.length >= playbookSlots(founder)
-    ? no(
-        `Every Playbook slot is full (${playbookSlots(founder)}). Delete one, or buy more in the Legacy shop.`,
-      )
-    : ok({ ...founder, playbooks: [...founder.playbooks, playbook] })
-
-export const removePlaybook = (founder: Founder, index: number): Founder => ({
-  ...founder,
-  playbooks: founder.playbooks.filter((_, at) => at !== index),
-})
 
 export const recordEra = (founder: Founder, stage: number): Founder =>
   founder.erasReached.includes(stage)

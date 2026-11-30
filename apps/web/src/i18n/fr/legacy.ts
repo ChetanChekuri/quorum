@@ -29,7 +29,6 @@ export const legacy: Messages['legacy'] = {
   duplicateCtrlD: 'Dupliquer (Ctrl+D)',
   boxTheNodes: 'Encadrer les nœuds',
   sellDel: 'Vendre (Supprimer)',
-  saveAsPlaybook: 'Enregistrer comme plan type',
   clearSelectionEsc: 'Effacer la sélection (Esc)',
   sell: (p0, p1) => `Vendre ${p0}${p1} ?`,
   n1Node: '1 nœud',
@@ -38,12 +37,4 @@ export const legacy: Messages['legacy'] = {
   sell2: 'Vendre',
   cancel: 'Annuler',
   clickToPlaceEsc: (p0) => `Cliquez pour placer ${p0} · Échap`,
-  playbooks: 'Plans types',
-  importText: 'Importer',
-  shiftClickOrShiftDragNodes:
-    'Maj-cliquez ou faites glisser les nœuds, puis enregistrez le plan type.',
-  place: 'Placer',
-  copy: 'Copier',
-  copyAsText: 'Copier sous forme de texte',
-  deleteText: 'Supprimer',
 }

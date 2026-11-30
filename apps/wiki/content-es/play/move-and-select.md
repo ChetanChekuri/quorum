@@ -40,14 +40,13 @@ La barra sustituye al dock de construcción en la parte inferior de la pantalla 
 
 Mira la fila de iconos: cada botón muestra su nombre y su tecla cuando pasas el cursor por encima.
 
-| Botón                     | Tecla    | Qué hace                                                                                                                                                                        |
-| ------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Copiar**                | `Ctrl+C` | Pone los Nodos y los Enlaces que hay entre ellos en el portapapeles. Aviso: **Se copiaron 3 nodos.**                                                                            |
-| **Duplicar**              | `Ctrl+D` | Coloca una copia de la selección 48 píxeles hacia abajo y a la derecha, en el hueco libre más cercano. Cada copia se paga como un Nodo nuevo.                                   |
-| **Enmarcar los nodos**    | ninguna  | Dibuja un marco discontinuo alrededor de la selección, lo que convierte esas Bases de datos en un Grupo de datos. Púlsalo de nuevo sobre los mismos Nodos para quitar el marco. |
-| **Vender**                | `Delete` | Pregunta primero y luego vende. Mira más abajo.                                                                                                                                 |
-| **Guardar como Playbook** | ninguna  | Guarda la selección como un Playbook que sobrevive a los Exits. Aviso: **Guardado Playbook 1: 3 nodos.**                                                                        |
-| **Quitar la selección**   | `Esc`    | Vacía la selección.                                                                                                                                                             |
+| Botón                   | Tecla    | Qué hace                                                                                                                                                                        |
+| ----------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Copiar**              | `Ctrl+C` | Pone los Nodos y los Enlaces que hay entre ellos en el portapapeles. Aviso: **Se copiaron 3 nodos.**                                                                            |
+| **Duplicar**            | `Ctrl+D` | Coloca una copia de la selección 48 píxeles hacia abajo y a la derecha, en el hueco libre más cercano. Cada copia se paga como un Nodo nuevo.                                   |
+| **Enmarcar los nodos**  | ninguna  | Dibuja un marco discontinuo alrededor de la selección, lo que convierte esas Bases de datos en un Grupo de datos. Púlsalo de nuevo sobre los mismos Nodos para quitar el marco. |
+| **Vender**              | `Delete` | Pregunta primero y luego vende. Mira más abajo.                                                                                                                                 |
+| **Quitar la selección** | `Esc`    | Vacía la selección.                                                                                                                                                             |
 
 `Ctrl+C`, `Ctrl+X` y `Ctrl+D` también funcionan sobre el único Nodo que abrió un clic normal, sin barra. La barra en sí necesita una selección con `Shift`, porque un clic normal abre el Inspector, así que para copiar un solo Nodo pulsa `Ctrl+C` justo después del clic.
 

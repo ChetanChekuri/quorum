@@ -199,10 +199,6 @@ _Avoid_: app, microservice, group
 One Request kind and every Feature that unlocks it or changes it. It is what moves between Services, so `search` and Search filters move together.
 _Avoid_: domain, module, feature set
 
-**Playbook**:
-A saved part of a Design that the player can place in one action. Playbooks survive Exits.
-_Avoid_: blueprint, template, preset
-
 ### Traffic
 
 **Request kind**:
@@ -528,7 +524,7 @@ The permanent currency earned at Exit and spent in the Legacy shop.
 _Avoid_: prestige points, souls, tokens
 
 **Founder**:
-The player across Companies: the record of Legacy, Legacy shop perks, Playbooks, Achievements, Glossary entries met, and the company history. It survives every Exit.
+The player across Companies: the record of Legacy, Legacy shop perks, Achievements, Glossary entries met, and the company history. It survives every Exit.
 _Avoid_: profile, account, player save, meta
 
 **Perk**:
@@ -630,7 +626,7 @@ _Avoid_: save, state dump
 - The **Simulation** turns the Design into the **Ledger** each **Step**. Every number on screen comes from the Ledger.
 - **Analytics** turns sampled traffic into **Insight** of each request kind. A **Study** takes Insight from its **Recipe**'s pools and completes a **Research** item. A **Spike** puts a **Team** on the running Study, and an idle **Team** can boost it.
 - An **Exit** turns **Equity** × **Valuation** into **Legacy**.
-- The **Founder** keeps **Legacy**, **Perks**, and **Playbooks** from one **Company** to the next.
+- The **Founder** keeps **Legacy** and **Perks** from one **Company** to the next.
 - A **Sandbox track** holds guided **Sandboxes** for one **Era**. **Challenges** form a separate list across Eras, and every one is open.
 - A **Challenge** run is a **Replay** that stays in the browser. A server that re-runs it and keeps **Histograms** waits for accounts.
 - A **Company** is offline, played by the browser, or **Online**, run by one **Room**. The owner takes it offline, which ends the Room with the Company's latest Game.

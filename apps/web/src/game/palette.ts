@@ -1,7 +1,6 @@
 import type { IconNode } from 'lucide'
 import {
   ArrowUp,
-  BookCopy,
   Camera,
   ChartLine,
   ChevronsRight,
@@ -52,7 +51,7 @@ import {
 } from '@quorum/simulation/catalog'
 import { has, researchReady, resizePrice } from '@quorum/simulation/lookups'
 import { openRegions, regionView } from '@quorum/simulation/regions'
-import { SHARED } from '@quorum/simulation/playbook'
+import { SHARED } from '@quorum/simulation/clipboard'
 import { studyList } from '@quorum/simulation/study-machine'
 import { COMPONENT_ICONS } from '@quorum/ui/game/component-icons'
 import { nodeTitle, type Messages } from '../i18n/messages.ts'
@@ -61,7 +60,7 @@ import { Message } from './message.ts'
 import { exitLegacy, offCompany, clockPaused, easyMode, type Model, type Panel } from './model.ts'
 import { ResearchMessage } from './research.ts'
 import { PrefsMessage } from './prefs.ts'
-import { dockGroups, dockItems, playbooksShown, researchShown, shown } from './reveal.ts'
+import { dockGroups, dockItems, researchShown, shown } from './reveal.ts'
 import { speedsOf } from './update/constant.ts'
 
 export const PALETTE_GROUPS = [
@@ -237,7 +236,6 @@ type PalettePanel = Extract<
   Panel,
   | 'dashboard'
   | 'inbox'
-  | 'playbooks'
   | 'help'
   | 'menu'
   | 'room'
@@ -270,7 +268,6 @@ const panelRows = (t: Messages, model: Model): ReadonlyArray<PaletteCommand> => 
       : [row('team', t.hud.team, UsersRound, ['T'])]),
     ...(has(game, 'metrics') ? [row('dashboard', t.hud.dashboard, ChartLine, ['D'])] : []),
     row('inbox', t.inbox.inbox, Mail, ['I']),
-    ...(playbooksShown(model) ? [row('playbooks', t.hud.playbooks, BookCopy, ['P'])] : []),
     row('help', t.hud.howToPlay, CircleHelp, ['H']),
     row('menu', t.panels.menu, Menu, ['Esc']),
     row('room', t.room.title, Users),

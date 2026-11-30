@@ -7,7 +7,6 @@ const PANEL_ACTIVITY: Partial<Record<Panel, SeatActivity>> = {
   room: 'room',
   research: 'research',
   team: 'team',
-  playbooks: 'playbooks',
   help: 'help',
   dev: 'dev',
   menu: 'menu',

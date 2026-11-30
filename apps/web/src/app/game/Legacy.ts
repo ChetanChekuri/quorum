@@ -3,19 +3,7 @@ import type { View } from '@effect/ui'
 import type { H } from '@effect/ui/html/Html'
 import { css, cx } from '@quorum/styled-system/css'
 import { Effect } from 'effect'
-import {
-  BookCopy,
-  Check,
-  Clipboard,
-  Copy,
-  CopyPlus,
-  Plus,
-  SquareDashed,
-  Stamp,
-  Trash2,
-  Upload,
-  X,
-} from 'lucide'
+import { Check, Copy, CopyPlus, SquareDashed, Stamp, Trash2, X } from 'lucide'
 import {
   COMPONENTS,
   EXITS,
@@ -24,14 +12,14 @@ import {
   type VentureId,
 } from '@quorum/simulation/catalog'
 import { exitOffers } from '@quorum/simulation/exit'
-import { keepSlots, playbookSlots } from '@quorum/simulation/founder'
+import { keepSlots } from '@quorum/simulation/founder'
 import { legacyMultiplier } from '@quorum/simulation/founding'
 import { refundOf } from '@quorum/simulation/lookups'
 import { valuationOf } from '@quorum/simulation/valuation'
 import { clock, compact, money } from '@quorum/ui/game/format'
 import { copy, localized, type Messages } from '@/i18n/messages.ts'
 import { Message } from '@/game/message.ts'
-import { confirmSellOf, ledgerOf, stampedPlaybook, type Model } from '@/game/model.ts'
+import { confirmSellOf, ledgerOf, stampedClip, type Model } from '@/game/model.ts'
 import { SurveyMessage } from '@/game/survey.ts'
 import { isSending, isSent, isSkipped } from '@/game/survey-machine.ts'
 import { EYEBROW, FIGURE, FIGURE_STYLE, FLOAT, NESTED, SCROLL, WELL } from '@quorum/ui/game/bits'
@@ -1087,7 +1075,6 @@ export const selectionBar = (h: H<Message>, model: Model): Child => {
               [Message.NodesDuplicated(), CopyPlus, t.legacy.duplicateCtrlD],
               [Message.NodesBoxed(), SquareDashed, t.legacy.boxTheNodes],
               [Message.SellAsked(), Trash2, t.legacy.sellDel],
-              [Message.PlaybookSaved(), BookCopy, t.legacy.saveAsPlaybook],
               [Message.SelectionCleared(), X, t.legacy.clearSelectionEsc],
             ] as const
           ).map(([onClick, glyph, label]) =>
@@ -1170,8 +1157,8 @@ export const sellBar = (h: H<Message>, model: Model): Child => {
 export const stampBar = (h: H<Message>, model: Model): Child => {
   const t = copy(h)
 
-  const playbook = stampedPlaybook(model)
-  return playbook
+  const clip = stampedClip(model)
+  return clip
     ? h.div
         .key('stamp')
         .class(
@@ -1200,163 +1187,7 @@ export const stampBar = (h: H<Message>, model: Model): Child => {
               color: 'primaryStrong',
             }),
           ),
-          t.legacy.clickToPlaceEsc(playbook.name),
+          t.legacy.clickToPlaceEsc(clip.name),
         )
     : undefined
-}
-
-export const playbooksPanel = (h: H<Message>, model: Model): Content => {
-  const t = copy(h)
-
-  const founder = model.founder
-  return shell(
-    h,
-    t,
-    t.legacy.playbooks,
-    [
-      h.span
-        .class(
-          cx(
-            FIGURE,
-            css({
-              fontSize: 'type.12',
-              color: 'mutedForeground',
-            }),
-          ),
-        )
-        .children(`${founder.playbooks.length}/${playbookSlots(founder)}`),
-      button(h, { onClick: Message.PlaybookImportAsked(), variant: 'outline', size: 'sm' }, [
-        icon(
-          h,
-          Upload,
-          css({
-            width: '3.5',
-            height: '3.5',
-          }),
-        ),
-        t.legacy.importText,
-      ]),
-    ],
-    [
-      h.div
-        .class(
-          cx(
-            css({
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '2',
-              paddingInline: '5',
-              paddingTop: '1',
-              paddingBottom: '5',
-            }),
-            SCROLL,
-          ),
-        )
-        .children(
-          ...(founder.playbooks.length === 0
-            ? [
-                h.span
-                  .key('empty')
-                  .class(
-                    css({
-                      fontSize: 'type.12-5',
-                      color: 'mutedForeground',
-                    }),
-                  )
-                  .children(t.legacy.shiftClickOrShiftDragNodes),
-              ]
-            : founder.playbooks.map((playbook, index) =>
-                h.div
-                  .key(`p${index}`)
-                  .class(
-                    cx(
-                      NESTED,
-                      css({
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '2',
-                        paddingInline: '3',
-                        paddingBlock: '2',
-                      }),
-                    ),
-                  )
-                  .children(
-                    h.span
-                      .class(
-                        css({
-                          minWidth: '0',
-                          flex: '1 1 0%',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                          fontSize: 'type.13',
-                          fontWeight: 'medium',
-                        }),
-                      )
-                      .children(playbook.name),
-                    h.span
-                      .class(
-                        cx(
-                          FIGURE,
-                          css({
-                            fontSize: 'type.11-5',
-                            color: 'mutedForeground',
-                          }),
-                        ),
-                      )
-                      .children(t.legacy.nodes(playbook.nodes.length)),
-                    button(h, { onClick: Message.PlaybookChosen({ index }), size: 'sm' }, [
-                      icon(
-                        h,
-                        Plus,
-                        css({
-                          width: '3.5',
-                          height: '3.5',
-                        }),
-                      ),
-                      t.legacy.place,
-                    ]),
-                    button(
-                      h,
-                      {
-                        onClick: Message.PlaybookExported({ index }),
-                        variant: 'ghost',
-                        size: 'icon-sm',
-                        attributes: { 'aria-label': t.legacy.copy, title: t.legacy.copyAsText },
-                      },
-                      icon(
-                        h,
-                        Clipboard,
-                        css({
-                          width: '3.5',
-                          height: '3.5',
-                        }),
-                      ),
-                    ),
-                    button(
-                      h,
-                      {
-                        onClick: Message.PlaybookDeleted({ index }),
-                        variant: 'ghost',
-                        size: 'icon-sm',
-                        attributes: {
-                          'aria-label': t.legacy.deleteText,
-                          title: t.legacy.deleteText,
-                        },
-                      },
-                      icon(
-                        h,
-                        Trash2,
-                        css({
-                          width: '3.5',
-                          height: '3.5',
-                        }),
-                      ),
-                    ),
-                  ),
-              )),
-        ),
-    ],
-    css({ maxWidth: '560px' }),
-  )
 }

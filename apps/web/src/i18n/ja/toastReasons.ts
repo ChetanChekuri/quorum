@@ -196,7 +196,6 @@ export const reasons: Messages['toasts']['reasons'] = {
     'スポット料金にはリサーチが必要です: スポットインスタンス。',
   takeABackupBeforeDrillingARestore: 'リストア訓練の前にバックアップを取ってください。',
   thatIsGone: 'もうありません。',
-  thatIsNotAPlaybook: 'これはプレイブックではありません。',
   thatIsNotASave: 'これはセーブではありません。',
   thatLinkWouldMakeALoop: 'そのリンクはループになります。',
   thatMaxLengthIsNotOnOffer: 'その最大長は選択肢にありません。',

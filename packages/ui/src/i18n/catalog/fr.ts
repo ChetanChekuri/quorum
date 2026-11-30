@@ -1623,7 +1623,6 @@ export const catalog: Catalog = {
     'better-terms': { name: 'De meilleures conditions', effect: 'Dilution par levée −2 points' },
     'night-shift': { name: 'Quart de nuit', effect: 'Heures de développement +10 %' },
     'time-dilation': { name: 'Dilatation du temps', effect: 'Débloque une vitesse 20×, puis 40×' },
-    playbooks: { name: 'Plans types', effect: 'Emplacements de plans types : 2, 5, 10, 25' },
     'war-stories': {
       name: 'Histoires de guerre',
       effect: 'Les actions correctives en attente augmentent le risque deux fois moins',

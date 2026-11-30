@@ -101,9 +101,7 @@ mientras tu Legado, tus ventajas y tu historial se quedan. La Empresa de la que 
 archivo sale de la lista de **Empresas** y no puedes continuarla, aunque su fila del historial y el
 Legado que pagó se quedan contigo.
 
-Tu siguiente Empresa también muestra todos los controles desde el principio, y añade los **Playbooks**.
-Pulsa **P** para abrirlos. Un Playbook guarda parte de un Diseño, así que puedes colocar una
-configuración de Garaje que ya funciona en una sola acción.
+Tu siguiente Empresa también muestra todos los controles desde el principio.
 
 Tu siguiente Empresa es el mismo tablero y el mismo primer cuello de botella, y se supera en menos
 tiempo. [Por qué termina una Empresa](/explanation/legacy) tiene la aritmética detrás del pago, y

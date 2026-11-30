@@ -17,7 +17,7 @@ import {
   roomLive,
   roomCode,
   onlineFileOf,
-  stampedPlaybook,
+  stampedClip,
   boardChallenge,
   ANNOTATION_GROUPS,
   type Board,
@@ -45,7 +45,7 @@ import { eraReachedOf, line } from '../telemetry.ts'
 import { fileOf, refreshedIndex } from '../saves.ts'
 import { savesOf } from '../saves-machine.ts'
 import { overlayClose, overlayOpen } from '../clock-machine.ts'
-import { ghostReason } from '@quorum/simulation/playbook'
+import { ghostReason } from '@quorum/simulation/clipboard'
 import { initTeam } from '../team.ts'
 import { nodeLabel, normalizeOrdinals } from '@quorum/simulation/labels'
 import { onBoard } from '../route.ts'
@@ -263,9 +263,9 @@ export const saveCommands = (model: Model, closing = false): ReadonlyArray<AnyCo
 }
 
 const stampOf = (model: Model) => {
-  const playbook = stampedPlaybook(model)
-  if (!playbook) return null
-  return playbook.nodes.map((node) => ({
+  const clip = stampedClip(model)
+  if (!clip) return null
+  return clip.nodes.map((node) => ({
     type: node.type,
     dx: node.dx,
     dy: node.dy,

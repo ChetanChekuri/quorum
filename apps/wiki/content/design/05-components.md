@@ -859,8 +859,8 @@ The three database choices are the patterns in [Multi-region data](/design/07-da
 and each one has the RPO and outage behavior that table gives.
 
 A Mirror costs no Dev Hours, because the research is the work of writing the code. It is not a
-Playbook: a Playbook is a part of a Design that survives Exits and uses a slot. A Mirror copies a
-whole region inside one Company, stays linked to it, and asks the data question.
+copy and paste: a pasted selection is a one-time copy of some Nodes. A Mirror copies a whole region
+inside one Company, stays linked to it, and asks the data question.
 
 ### Keeping a Mirror in sync
 

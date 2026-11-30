@@ -4,7 +4,7 @@ summary: Por qué cada Empresa termina en un Exit, cómo un Exit se convierte en
 section: explanation
 order: 13
 era: 3
-aliases: win, goal, end game, exit, legacy, prestige, acqui-hire, acquisition, ipo, step down, perks, legacy shop, ventures, mutators, founder, reset, new company, playbooks, ganar, objetivo, final del juego, legado, prestigio, adquisición, paso al lado, ventajas, tienda de legado, emprendimientos, mutadores, fundador, reinicio, nueva empresa
+aliases: win, goal, end game, exit, legacy, prestige, acqui-hire, acquisition, ipo, step down, perks, legacy shop, ventures, mutators, founder, reset, new company, ganar, objetivo, final del juego, legado, prestigio, adquisición, paso al lado, ventajas, tienda de legado, emprendimientos, mutadores, fundador, reinicio, nueva empresa
 gdd: /design/13-prestige
 ---
 
@@ -65,7 +65,6 @@ que todas las Empresas que no has terminado siguen en la lista, y puedes abrirla
 El Fundador conserva:
 
 - El Legado y las Ventajas que compró.
-- Los Playbooks: partes guardadas de un Diseño que puedes volver a colocar en una sola acción.
 - Los logros, los resultados de los Desafíos y los términos del glosario que has encontrado.
 - El historial de empresas: una fila por Exit, con su nombre, Emprendimiento, pago, Legado, pico de
   usuarios, Stack y una instantánea del tablero.

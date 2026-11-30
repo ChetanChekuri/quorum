@@ -133,13 +133,13 @@ flowchart LR
 
 - An **Exit** ends a company. Its payout depends on Equity and valuation
   ([Exit and Legacy](/design/13-prestige#exits)).
-- **Legacy** buys permanent perks. Playbooks keep a known-good setup for the next company.
+- **Legacy** buys permanent perks.
 - A **Venture** changes the rules of the next company: its request mix, its constraints, and its
   incidents. A fintech company and a game backend need different designs
   ([Exit and Legacy](/design/13-prestige#ventures)). Every Venture and Mutator is open at founding.
 
 The first company takes 9 to 12 hours. Later companies take 3 to 6 hours, because Legacy speeds
-the early Eras and Playbooks remove repeated setup.
+the early Eras.
 
 ## L5: Mastery (unbounded)
 

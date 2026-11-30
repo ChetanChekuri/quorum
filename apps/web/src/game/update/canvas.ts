@@ -6,11 +6,11 @@ import { COMPONENTS } from '@quorum/simulation/catalog'
 import { missingParts, provisioned } from '@quorum/simulation/parts'
 import { FocusInspector } from '../commands.ts'
 import { Message } from '../message.ts'
-import { Model, confirmSellOf, placingOf, stampedPlaybook } from '../model.ts'
+import { Model, confirmSellOf, placingOf, stampedClip } from '../model.ts'
 import { step as boardStep } from '../board-machine.ts'
 import { boardSurfaceStep } from '../board-surface-machine.ts'
 import { Result } from 'effect'
-import { capture, SHARED, duplicate, ghostReason, placePlaybook } from '@quorum/simulation/playbook'
+import { capture, SHARED, duplicate, ghostReason, placeClip } from '@quorum/simulation/clipboard'
 import { isOne } from '../../i18n/plural.ts'
 import { nameIn, reasonIn, refusalIn } from '../../i18n/refusal.ts'
 import { redoGame, undoGame } from '../feedback.ts'
@@ -123,19 +123,19 @@ export const canvasHandlers = (
   },
 
   NodePlaced: ({ x, y }) => {
-    const playbook = stampedPlaybook(model)
+    const clip = stampedClip(model)
     const others = regionView(model.board.game, model.board.region).nodes.map(boxOf)
-    if (playbook) {
+    if (clip) {
       const spot = freeSpot(others, {
         x,
         y,
-        w: Math.max(...playbook.nodes.map((node) => node.dx)) + CARD_W,
-        h: Math.max(...playbook.nodes.map((node) => node.dy + heightOf(node.type))),
+        w: Math.max(...clip.nodes.map((node) => node.dx)) + CARD_W,
+        h: Math.max(...clip.nodes.map((node) => node.dy + heightOf(node.type))),
       })
-      const placed = placePlaybook(model.board.game, playbook, spot.x, spot.y, model.board.region)
+      const placed = placeClip(model.board.game, clip, spot.x, spot.y, model.board.region)
       return act(
         model,
-        `Placed ${playbook.name}`,
+        `Placed ${clip.name}`,
         Result.map(placed, (result) => result.game),
         {
           undoable: true,
@@ -162,7 +162,7 @@ export const canvasHandlers = (
                       ),
                       'warn',
                     ]
-                  : [say(model).toasts.placedOne(playbook.name), 'ok'],
+                  : [say(model).toasts.placedOne(clip.name), 'ok'],
             }),
         },
       )
@@ -293,34 +293,31 @@ export const canvasHandlers = (
   },
 
   NodesCopied: () => {
-    const playbook = capture(model.board.game, chosenIds(model), 'Nodes')
-    if (!playbook) return withToast(model, say(model).toasts.selectToCopy, 'plain')
-    const next: Model = { ...model, board: { ...model.board, clipboard: playbook } }
+    const clip = capture(model.board.game, chosenIds(model), 'Nodes')
+    if (!clip) return withToast(model, say(model).toasts.selectToCopy, 'plain')
+    const next: Model = { ...model, board: { ...model.board, clipboard: clip } }
     return withToast(
       next,
       say(model).toasts.copiedNodes(
-        say(model).toasts.nodes(
-          playbook.nodes.length,
-          isOne(model.prefs.locale, playbook.nodes.length),
-        ),
+        say(model).toasts.nodes(clip.nodes.length, isOne(model.prefs.locale, clip.nodes.length)),
       ),
       'ok',
     )
   },
 
   NodesCut: () => {
-    const playbook = capture(model.board.game, chosenIds(model), 'Nodes')
-    if (!playbook) return withToast(model, say(model).toasts.selectToCut, 'plain')
+    const clip = capture(model.board.game, chosenIds(model), 'Nodes')
+    if (!clip) return withToast(model, say(model).toasts.selectToCut, 'plain')
     return act(
       model,
-      `Cut ${countNodes(playbook.nodes.length)}`,
+      `Cut ${countNodes(clip.nodes.length)}`,
       intent(
         'sellAll',
-        playbook.nodes.map((node) => node.key),
+        clip.nodes.map((node) => node.key),
       ),
       {
         undoable: true,
-        patch: () => ({ clipboard: playbook, selected: null, selection: [] }),
+        patch: () => ({ clipboard: clip, selected: null, selection: [] }),
       },
     )
   },
@@ -332,7 +329,7 @@ export const canvasHandlers = (
       panel: 'none',
       board: {
         ...model.board,
-        flow: { _tag: 'Stamping', source: 'clipboard' },
+        flow: { _tag: 'Stamping' },
         selected: null,
         selection: [],
       },
@@ -341,22 +338,22 @@ export const canvasHandlers = (
   },
 
   NodesDuplicated: () => {
-    const playbook = capture(model.board.game, chosenIds(model), 'Nodes')
-    if (!playbook) return withToast(model, say(model).toasts.selectToDuplicate, 'plain')
-    const keys = playbook.nodes.map((node) => node.key)
+    const clip = capture(model.board.game, chosenIds(model), 'Nodes')
+    if (!clip) return withToast(model, say(model).toasts.selectToDuplicate, 'plain')
+    const keys = clip.nodes.map((node) => node.key)
     const chosen = model.board.game.nodes.filter((node) => keys.includes(node.id))
     const left = Math.min(...chosen.map((node) => node.x))
     const top = Math.min(...chosen.map((node) => node.y))
     const spot = freeSpot(regionView(model.board.game, model.board.region).nodes.map(boxOf), {
       x: left + 48,
       y: top + 48,
-      w: Math.max(...playbook.nodes.map((node) => node.dx)) + CARD_W,
-      h: Math.max(...playbook.nodes.map((node) => node.dy + heightOf(node.type))),
+      w: Math.max(...clip.nodes.map((node) => node.dx)) + CARD_W,
+      h: Math.max(...clip.nodes.map((node) => node.dy + heightOf(node.type))),
     })
-    const placed = duplicate(model.board.game, playbook, spot.x, spot.y, model.board.region)
+    const placed = duplicate(model.board.game, clip, spot.x, spot.y, model.board.region)
     return act(
       model,
-      `Duplicated ${countNodes(playbook.nodes.length)}`,
+      `Duplicated ${countNodes(clip.nodes.length)}`,
       Result.map(placed, (result) => result.game),
       { undoable: true },
     )

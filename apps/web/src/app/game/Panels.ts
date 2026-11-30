@@ -432,7 +432,7 @@ const keyGroupsOf = (t: Messages, easy: boolean): ReadonlyArray<KeyGroup> => [
       [t.panels.arrows, t.panels.selectNearestNode],
       [t.panels.shiftArrows, t.panels.nudgeNodes16Px],
       ['U', t.panels.resizeSelected],
-      [t.panels.shiftClick, t.panels.selectForAPlaybook],
+      [t.panels.shiftClick, t.panels.addToSelection],
       ['Ctrl+A', t.panels.selectAll],
       [t.panels.ctrlCXV, t.panels.copyCutPasteNodes],
       ['Ctrl+D', t.panels.duplicateNodes],
@@ -445,7 +445,6 @@ const keyGroupsOf = (t: Messages, easy: boolean): ReadonlyArray<KeyGroup> => [
     [
       ['R', t.panels.research],
       ['T', t.panels.team],
-      ['P', t.panels.playbooks],
       ['D', t.panels.dashboard],
       ['I', t.panels.inbox],
       ['$', t.panels.cost],

@@ -99,7 +99,6 @@ const foldDashboard = foldChild({
 
 const MORE_ACTIONS: Record<MoreItem, Message> = {
   exit: Message.PanelOpened({ panel: 'exit' }),
-  playbooks: Message.PanelOpened({ panel: 'playbooks' }),
   dashboard: Message.PanelOpened({ panel: 'dashboard' }),
   help: Message.PanelOpened({ panel: 'help' }),
   undo: Message.UndoChosen(),

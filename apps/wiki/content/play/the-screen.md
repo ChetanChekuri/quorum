@@ -61,7 +61,6 @@ The toolbar is the strip at the top right. Hover a button to read its name and k
 | ----------------------- | -------------- | -------------------------------------------------------------------------------- |
 | **Research**            | `R`            | Opens the research tree. A badge counts the Studies you can start.               |
 | **Team**                | `T`            | Opens the Team panel. An amber dot means the backlog is empty.                   |
-| **Playbooks**           | `P`            | Opens saved Design parts. Appears after your first Exit.                         |
 | **Exit**                | None           | Opens the Exit panel, from Series A. It shows the Legacy you would earn.         |
 | **Dashboard**           | `D`            | Opens the Charts. Needs the `metrics` research.                                  |
 | **How to play**         | `H`            | Opens the six core actions and the key table.                                    |

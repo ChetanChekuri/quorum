@@ -8,7 +8,6 @@ export {
   AUTOPILOT_PAYROLL,
   AUTOPILOT_HIRES,
   AUTOPILOT_LOAD,
-  PLAYBOOK_SLOTS,
   DILATION_SPEEDS,
 } from '../generated/legacy.ts'
 import type { PerkId } from '../generated/ids.ts'
@@ -89,12 +88,6 @@ export const PERKS: Record<PerkId, PerkDef> = {
     name: 'Time dilation',
     costs: shopPrice([20, 80]),
     effect: 'Unlocks 20×, then 40× speed',
-  },
-  playbooks: {
-    id: 'playbooks',
-    name: 'Playbooks',
-    costs: shopPrice(tripling(5, 4)),
-    effect: 'Playbook slots 2, 5, 10, 25',
   },
   'war-stories': {
     id: 'war-stories',

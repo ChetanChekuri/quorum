@@ -72,8 +72,6 @@ export const toasts = {
     topLevel: (name: Value) => `${name} is at its top level.`,
     onTheBoard: (name: Value) => `${name} is already on the Board.`,
     notPostgres: (name: Value) => `${name} is not Postgres.`,
-    slotsFull: (slots: Value) =>
-      `Every Playbook slot is full (${slots}). Delete one, or buy more in the Legacy shop.`,
     otherBuild: (version: Value, current: Value) =>
       `That save is from another version (${version}; this build reads ${current}).`,
     devHours: (spent: Value, budget: Value) =>
@@ -191,10 +189,6 @@ export const toasts = {
   noBridge: 'No bridge is on the table.',
   bridgeTaken: (grant: Value, share: Value) => `Bridge: ${grant} for ${share}% of Equity.`,
   perkBought: (name: Value) => `${name} bought.`,
-  playbookSaved: (name: Value, nodes: Value) => `Saved ${name}: ${nodes} Nodes.`,
-  playbookImported: 'Playbook imported.',
-  selectToSave: 'Shift-click the Nodes to save first.',
-  copiedPlaybook: (name: Value) => `Copied ${name}.`,
   noSaveHere: 'A Sandbox or Challenge has no save.',
   noCompanyToExport: 'There is no Company to export.',
   copiedSave: 'Copied the save as text.',
