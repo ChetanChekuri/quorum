@@ -9,6 +9,31 @@ toc: top
 
 Quorum has no versions. It changes all the time, and this page lists the latest days, newest first, so you can see what moved since you last played. A page on this wiki can lag behind the game by a few days. Older days are in the [full changelog](/about/changelog/all).
 
+## Monday, 30 November 2026
+
+### Changed
+
+- Rest every shelf key on its row's center line ([8864c6d](https://github.com/elianiva/quorum/commit/8864c6d47b514014cfff647d02a5b55d283c090f))
+- Show shelf items as rows in one list, with the key as the only control ([7046456](https://github.com/elianiva/quorum/commit/7046456aaea31d0e563fb272bd19c719c5e8badb))
+- Add small Engineering tasks that a live incident or a served kind opens ([c6b5bfe](https://github.com/elianiva/quorum/commit/c6b5bfed76dcc459e135e633b5bb8b26586b62b6))
+- Show each Product lever on its Feature's shelf and name its step ([cf86e85](https://github.com/elianiva/quorum/commit/cf86e8533e55af4f8812ad03c2e3fd07446baa77))
+- Show the Team backlog as a belt over shelves of cartridges ([650b35c](https://github.com/elianiva/quorum/commit/650b35cc2dd004355c75c34dd8c06e724e6c5bf4))
+- Split large Features into stages that ship in smaller releases ([1636a79](https://github.com/elianiva/quorum/commit/1636a79dcf4234a4ee9b6b89e4276f2866b0ba0d))
+- Reconnect the Room socket from the board page, so an online Company runs again ([5aacbcc](https://github.com/elianiva/quorum/commit/5aacbcce5c888f50158642dbae44608d659a7579))
+- Allow the Cloudflare beacon, add the mobile web app meta, keep an unbounded capacity JSON-safe ([cdde308](https://github.com/elianiva/quorum/commit/cdde3086ffdcbe1d377c1c4beddd2ec0ada3c642))
+- Allow undo and redo in a Room by sending the restore as an Intent ([7e9c04e](https://github.com/elianiva/quorum/commit/7e9c04eebb945871b65fe90a8dff9dbdfd60c6f5))
+- Start the founding form's trunk below the node ring, on one shared rail ([9534ccc](https://github.com/elianiva/quorum/commit/9534ccca35cec430abdaa4c45975b6a908e816fa))
+- Center the title menu vertically on the screen ([d4baaad](https://github.com/elianiva/quorum/commit/d4baaad7717ef08102ea04dbd195a856a58a65b6))
+- Keep the parent menu whole beside an open column, and quiet the install offer ([8f44964](https://github.com/elianiva/quorum/commit/8f44964653115fa90e746dcb49514fccef848dd7))
+- Stop clearing the browser cache on the first page load ([c8a2f36](https://github.com/elianiva/quorum/commit/c8a2f364078afedb999884ce0b8dd8855e23bd09))
+- Show the Company story at an Exit and when the Company runs out of Cash ([50cdaf9](https://github.com/elianiva/quorum/commit/50cdaf9b5bca8374af7b1b21505459f5d9797732))
+- Remove the Playbook ([cc8ddf3](https://github.com/elianiva/quorum/commit/cc8ddf3f5f825114c8dac538708b47d49f0279b9))
+- Close the Research screen on the system back gesture on phones ([96e8202](https://github.com/elianiva/quorum/commit/96e820200df99529149d100ef7d04ad060986989))
+- Add a close button to the Research header on phones ([2ab52f8](https://github.com/elianiva/quorum/commit/2ab52f84a2d9f39ad30cd1bfb7c5c72215301304))
+- Let mobile bottom sheets scroll as one region with the footer pinned (#82) ([83fc916](https://github.com/elianiva/quorum/commit/83fc916f5184dd9ce1d5f58c05d06bfa37d678f0))
+- Let the Read replicas Study start once reads move off the Database ([748f636](https://github.com/elianiva/quorum/commit/748f63640be27e0e761025a393823bb299f90942))
+- Add R&D roadmap so the Autopilot boosts research and patches first (#80) ([60f6b99](https://github.com/elianiva/quorum/commit/60f6b9982d03a488d9563cd5eff05e3bea6810a6))
+
 ## Sunday, 29 November 2026
 
 ### Changed
@@ -134,16 +159,3 @@ Quorum has no versions. It changes all the time, and this page lists the latest 
 - Move the vec component's data tables to content ([56f8b3e](https://github.com/elianiva/quorum/commit/56f8b3e59e0d2a6c835747e591d17059989acdde))
 - Move the storage component's data tables to content ([d360ee8](https://github.com/elianiva/quorum/commit/d360ee81c02570867ec471931bc1699fd7d78b25))
 - Move the server component's data tables to content ([d3a8c00](https://github.com/elianiva/quorum/commit/d3a8c00645a62b8c3fb33daeb7fa36184c743e87))
-
-## Monday, 23 November 2026
-
-### Changed
-
-- Restyle the Node card around a frame hierarchy and add a Placement row ([97fbe08](https://github.com/elianiva/quorum/commit/97fbe08735e32d2f102438ca0df81d6bcf974cb4))
-- Draw earned badges flat on the tree and drop the bus wire's pointer block ([6e6c728](https://github.com/elianiva/quorum/commit/6e6c72863d71bec90f51502192eb44e3d2b046e1))
-- Gate Chat, AI assistant, Push notifications and Activity feed on the research that fixes their kind ([491c7c0](https://github.com/elianiva/quorum/commit/491c7c05987974d3ecdf4d2670ef03cb89a41650))
-- Fix the Exit and describe each Era in full ([64b6de9](https://github.com/elianiva/quorum/commit/64b6de96bf56dd15c4a89e790a4ba6152d3c81af))
-- Add the changelog entry for 2026-11-22 (#67) ([9a07ffd](https://github.com/elianiva/quorum/commit/9a07ffd7b34f5cdae74e7d4e661ee1d510d401db))
-- Add the changelog entry for 2026-11-21 (#66) ([252a851](https://github.com/elianiva/quorum/commit/252a8515bcfd3738ab0973d5431832784706e49e))
-- Add the changelog entry for 2026-11-20 (#65) ([cb1273f](https://github.com/elianiva/quorum/commit/cb1273f5ea69a761a834a4e993ce1f2a613ad05c))
-- Add the changelog entry for 2026-11-19 (#64) ([3643879](https://github.com/elianiva/quorum/commit/364387940d7fbef23ba8d4d5281b89b1baf0539c))
