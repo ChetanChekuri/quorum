@@ -14,7 +14,7 @@ fn blend_with_last_pass(carried: f64, fresh: f64) -> f64 {
     (carried + fresh) / 2.0
 }
 
-#[derive(Clone, Default)]
+#[derive(Default)]
 pub struct State {
     pub call_latency: Vec<[f64; NK]>,
     pub inflight: Vec<f64>,
@@ -25,6 +25,32 @@ pub struct State {
     pub connection_used: Vec<f64>,
     pub nominal: Vec<f64>,
     pub sick: Vec<bool>,
+
+    /// Reused between passes, so a solve does not allocate them again.
+    scratch_inflight: Vec<f64>,
+    scratch_latency: Vec<[f64; NK]>,
+    scratch_failures: Vec<[f64; NK]>,
+    scratch_task_failure: Vec<f64>,
+    scratch_task_capacity: Vec<f64>,
+}
+
+/// The carried state is copied into a Bottleneck candidate; the scratch buffers
+/// are not, so a clone stays small and each solve allocates them once.
+impl Clone for State {
+    fn clone(&self) -> State {
+        State {
+            call_latency: self.call_latency.clone(),
+            inflight: self.inflight.clone(),
+            weights: self.weights.clone(),
+            failures: self.failures.clone(),
+            task_failure: self.task_failure.clone(),
+            task_capacity: self.task_capacity.clone(),
+            connection_used: self.connection_used.clone(),
+            nominal: self.nominal.clone(),
+            sick: self.sick.clone(),
+            ..State::default()
+        }
+    }
 }
 
 pub struct Setup<'a> {
@@ -158,7 +184,8 @@ pub fn solve_with(
         for slot in 0..count {
             state.nominal[slot] = probe_capacity(setup, slot, boost, &state);
         }
-        state.weights = state.nominal.clone();
+        state.weights.clear();
+        state.weights.extend_from_slice(&state.nominal);
     } else if let Some(slot) = boost {
         state.nominal[slot] = probe_capacity(setup, slot, boost, &state);
     }
@@ -167,11 +194,13 @@ pub fn solve_with(
 
     let mut previous: Option<Pass> = None;
 
-    let mut pending_weights_and_sick: Option<(Vec<f64>, Vec<usize>)> = None;
+    let mut pending_weights = vec![1.0; count];
+    let mut pending_sick: Vec<usize> = Vec::new();
+    let mut pending = false;
     let mut passes_ran = 0;
     for index in 0..passes {
-        if let Some(update) = pending_weights_and_sick.take() {
-            apply(&mut state, update);
+        if pending {
+            apply(&mut state, &mut pending_weights, &mut pending_sick);
             splits.reset(board.design);
         }
         let current = forward(
@@ -199,10 +228,9 @@ pub fn solve_with(
         }
 
         let feeds_next_pass = !(want == Want::Candidate && index + 1 == passes);
-        let mut next_weights = vec![1.0; count];
         for (slot, node) in board.nodes.iter().enumerate() {
             let rate = ledger::sum_rates(current.rates(slot));
-            next_weights[slot] = if is_down(node) {
+            pending_weights[slot] = if is_down(node) {
                 0.0
             } else if rate > 0.0 {
                 current
@@ -218,13 +246,12 @@ pub fn solve_with(
             feed_back(board, &current, &mut state, splits, memo, index);
         }
 
-        let sick = (0..count)
-            .filter(|&slot| {
-                board.nodes[slot].type_code == component::SERVER
-                    && ledger::database_sick(board.design, &current, board.nodes, slot)
-            })
-            .collect();
-        pending_weights_and_sick = Some((next_weights, sick));
+        pending_sick.clear();
+        pending_sick.extend((0..count).filter(|&slot| {
+            board.nodes[slot].type_code == component::SERVER
+                && ledger::database_sick(board.design, &current, board.nodes, slot)
+        }));
+        pending = true;
         previous = Some(current);
     }
     let current = match previous {
@@ -248,8 +275,8 @@ pub fn solve_with(
         setup.routes,
     );
     let ledger = (want == Want::Ledger).then(|| ledger::ledger_of(setup, &current, &mut tree));
-    if let Some(update) = pending_weights_and_sick {
-        apply(&mut state, update);
+    if pending {
+        apply(&mut state, &mut pending_weights, &mut pending_sick);
     }
     Solved {
         ledger,
@@ -259,9 +286,9 @@ pub fn solve_with(
     }
 }
 
-fn apply(state: &mut State, (weights, sick): (Vec<f64>, Vec<usize>)) {
-    state.weights = weights;
-    for slot in sick {
+fn apply(state: &mut State, weights: &mut Vec<f64>, sick: &mut Vec<usize>) {
+    core::mem::swap(&mut state.weights, weights);
+    for slot in sick.drain(..) {
         state.sick[slot] = true;
     }
 }
@@ -285,7 +312,9 @@ fn feed_back(
     index: usize,
 ) {
     let count = board.nodes.len();
-    let mut task_capacity = vec![f64::INFINITY; count];
+    let edge_count = board.design.edges.len();
+    state.scratch_task_capacity.clear();
+    state.scratch_task_capacity.resize(count, f64::INFINITY);
     for (slot, node) in board.nodes.iter().enumerate() {
         if node.type_code != component::WORKER {
             continue;
@@ -297,19 +326,29 @@ fn feed_back(
             .unwrap_or(0.0);
         let offered = current.rates(slot)[NR + backend::TASK];
         if utilization > 0.0 && offered > 0.0 {
-            task_capacity[slot] = offered / utilization;
+            state.scratch_task_capacity[slot] = offered / utilization;
         }
     }
-    let mut next_inflight = vec![0.0; count];
-    let mut next_latency = vec![[0.0f64; NK]; count];
-    let mut next_failures = vec![[f64::NAN; NK]; board.design.edges.len()];
-    let mut next_task_failure = vec![f64::NAN; count];
+    state.scratch_inflight.clear();
+    state.scratch_inflight.resize(count, 0.0);
+    state.scratch_latency.clear();
+    state.scratch_latency.resize(count, [0.0; NK]);
+    state.scratch_failures.clear();
+    state.scratch_failures.resize(edge_count, [f64::NAN; NK]);
+    state.scratch_task_failure.clear();
+    state.scratch_task_failure.resize(count, f64::NAN);
+    // The tree borrows `state`, so the buffers it would fill are taken out for the walk.
+    let mut scratch_inflight = core::mem::take(&mut state.scratch_inflight);
+    let mut scratch_latency = core::mem::take(&mut state.scratch_latency);
+    let mut scratch_failures = core::mem::take(&mut state.scratch_failures);
+    let mut scratch_task_failure = core::mem::take(&mut state.scratch_task_failure);
+    let mut scratch_task_capacity = core::mem::take(&mut state.scratch_task_capacity);
     {
         let mut tree = tree(board, current, weights_of(state, board.game), splits, memo);
         let hop = hop_ms(board.game);
         for (slot, node) in board.nodes.iter().enumerate() {
             let model = current.models.get(slot);
-            next_inflight[slot] = blend_with_last_pass(
+            scratch_inflight[slot] = blend_with_last_pass(
                 state.inflight[slot],
                 model.map(|model| model.inflight).unwrap_or(0.0),
             );
@@ -317,7 +356,7 @@ fn feed_back(
             if !COMPONENT_STACK[node.type_code] {
                 continue;
             }
-            for (kind, latency) in next_latency[slot].iter_mut().enumerate().skip(NR) {
+            for (kind, latency) in scratch_latency[slot].iter_mut().enumerate().skip(NR) {
                 if (COMPONENT_SENDS[node.type_code] >> kind) & 1 == 0 {
                     continue;
                 }
@@ -346,7 +385,7 @@ fn feed_back(
             let result = tree.outcome(slot, NR + backend::TASK);
             let fresh = (1.0 - (result.success + result.fail[crate::dist::DROPPED])).max(0.0);
             let carried = state.task_failure[slot];
-            next_task_failure[slot] = if carried.is_nan() {
+            scratch_task_failure[slot] = if carried.is_nan() {
                 fresh
             } else {
                 blend_with_last_pass(carried, fresh)
@@ -373,7 +412,7 @@ fn feed_back(
                 }
                 let fresh = tree.failure_on(edge, kind);
                 let carried = state.failures[edge][kind];
-                next_failures[edge][kind] = if carried.is_nan() {
+                scratch_failures[edge][kind] = if carried.is_nan() {
                     fresh
                 } else {
                     blend_with_last_pass(carried, fresh)
@@ -386,11 +425,16 @@ fn feed_back(
         .iter()
         .map(|pool| pool.map(|(used, _)| used).unwrap_or(0.0))
         .collect();
-    state.call_latency = next_latency;
-    state.inflight = next_inflight;
-    state.failures = next_failures;
-    state.task_failure = next_task_failure;
-    state.task_capacity = task_capacity;
+    core::mem::swap(&mut state.call_latency, &mut scratch_latency);
+    core::mem::swap(&mut state.inflight, &mut scratch_inflight);
+    core::mem::swap(&mut state.failures, &mut scratch_failures);
+    core::mem::swap(&mut state.task_failure, &mut scratch_task_failure);
+    core::mem::swap(&mut state.task_capacity, &mut scratch_task_capacity);
+    state.scratch_latency = scratch_latency;
+    state.scratch_inflight = scratch_inflight;
+    state.scratch_failures = scratch_failures;
+    state.scratch_task_failure = scratch_task_failure;
+    state.scratch_task_capacity = scratch_task_capacity;
 }
 
 pub fn bottleneck_of(
