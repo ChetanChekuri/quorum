@@ -185,8 +185,12 @@ impl Design {
             }
         }
 
-        for straggler in 0..count {
-            if !order.contains(&straggler) {
+        let mut ordered = vec![false; count];
+        for &node in &order {
+            ordered[node] = true;
+        }
+        for (straggler, seen) in ordered.iter().enumerate() {
+            if !seen {
                 order.push(straggler);
             }
         }
@@ -815,8 +819,7 @@ pub fn compile(inputs: &crate::abi::Inputs) -> Result<Design, i32> {
         .take(total)
         .map(|&edge| edge.max(0) as u32)
         .collect();
-    if let Some(&edge) = adjacency.iter().find(|&&edge| edge as usize >= edges.len()) {
-        let _ = edge;
+    if adjacency.iter().any(|&edge| edge as usize >= edges.len()) {
         return Err(crate::abi::BAD_EDGE);
     }
     Ok(Design::new(nodes, edges, adjacency, starts, false, 0.0))
