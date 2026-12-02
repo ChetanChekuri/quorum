@@ -142,6 +142,12 @@ impl Design {
         time: f64,
     ) -> Design {
         let count = nodes.len();
+        let inside = |slot: u32| (slot as usize) < count;
+        let sane = edges.iter().all(|edge| inside(edge.from) && inside(edge.to))
+            && out_starts.len() > count
+            && out_starts.last().copied().unwrap_or(0) as usize <= out_edges.len()
+            && out_edges.iter().all(|&edge| (edge as usize) < edges.len());
+        debug_assert!(sane, "a Design is built from checked nodes, edges, and adjacency");
         let mut mirror_starts = vec![0u32; count + 1];
         let into_cdc =
             |edge: &RouteEdge| nodes[edge.to as usize].type_code as usize == component::CDC;

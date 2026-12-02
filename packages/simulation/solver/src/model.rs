@@ -71,6 +71,7 @@ impl Order {
 
     #[inline]
     pub fn push(&mut self, kind: usize) {
+        debug_assert!(kind < u64::BITS as usize, "an Order's seen mask holds 64 kinds");
         if self.seen & 1 << kind == 0 {
             self.seen |= 1 << kind;
             self.kinds[self.len as usize] = kind as u8;
