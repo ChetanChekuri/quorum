@@ -1,5 +1,5 @@
-import { UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Check, RotateCcw, X } from 'lucide'
 import { css, cx } from '@quorum/styled-system/css'
 import { Schema } from 'effect'

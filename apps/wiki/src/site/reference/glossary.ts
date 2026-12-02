@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import type { View } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { CVE_TERMS, GLOSSARY_CATEGORIES, type GlossaryEntry } from '@quorum/simulation/catalog'
 import { css, cx } from '@quorum/styled-system/css'
 import { proseStyle } from '../../prose-style.ts'

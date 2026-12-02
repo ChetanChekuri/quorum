@@ -5,7 +5,7 @@
 - Verify with `pnpm check`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
 - Write commit subjects as plain sentences, with no `feat:` or `chore:` prefix.
 - Never run `pnpm deploy` without explicit approval.
-- Use only `tsrs` and `effect-tsrs` for diagnostics. `vp lint` runs its type-aware rules through the `tsrs` that Vite+ bundles. Never run `tsc`, `tsgo`, or `vp lint --type-check`; do not add `typescript` or turn on `typeCheck` in `vite.config.ts`.
+- Use only `tsrs` and `effect-tsgo` for diagnostics. `effect-tsgo` uses the pinned TypeScript 7 binary; `vp lint` runs its type-aware rules through the `tsrs` that Vite+ bundles. Never run `tsc` or `tsgo` directly, or `vp lint --type-check`; do not turn on `typeCheck` in `vite.config.ts`.
 - Alchemy and infrastructure live only in the root `alchemy.run.ts`; `src/worker.ts` files never import Alchemy.
 - Game rules, catalog, and Game schema live in `packages/simulation`; rendering, input, and storage live in `apps/web`.
 - Catalog data lives in `packages/simulation/content/*.qm` (ADR 0030). `src/generated`, `solver/src/catalog.rs`, and `src/solver.wasm` are uncommitted build output; `pnpm --filter @quorum/simulation content` writes all three, and `dev`, `check`, `typecheck`, `test`, and `build` run it first.

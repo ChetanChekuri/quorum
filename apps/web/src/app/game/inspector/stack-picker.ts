@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import type { View } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { css, cx } from '@quorum/styled-system/css'
 import { Check, Lock, Search } from 'lucide'
 import {
@@ -108,8 +108,8 @@ const row = <Item extends string>(
   const hovered =
     config.previewOf && !isDisabled && !isSelected
       ? base
-          .on('mouseenter', () => config.previewOf?.(item))
-          .on('mouseleave', () => Message.OptionLeft())
+          .on('pointerenter', () => config.previewOf?.(item))
+          .on('pointerleave', () => Message.OptionLeft())
       : base
   const clickable = isDisabled ? hovered : hovered.on('click', () => config.onChoose(item))
   return clickable.children(

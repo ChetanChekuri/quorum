@@ -1,7 +1,7 @@
 import { css } from '@quorum/styled-system/css'
 import { formats } from '@/i18n/format.ts'
 import { copy } from '@/i18n/messages.ts'
-import type { H } from '@effect/ui/html/Html'
+import type { H } from 'effect/ui/html/Html'
 import { EDGE_CPU_MS, EDGE_MEMORY_MB, EDGE_MS, EDGE_READ_HIT } from '@quorum/simulation/catalog'
 import { edgeRuns } from '@quorum/simulation/rules'
 import { burnOf, edgeBurnOf } from '@quorum/simulation/lookups'

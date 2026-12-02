@@ -1,4 +1,4 @@
-import type { Markdown } from '@effect/ui/html'
+import type { Markdown } from 'effect/ui/html'
 
 export const linksIn = (
   document: Markdown.Document,

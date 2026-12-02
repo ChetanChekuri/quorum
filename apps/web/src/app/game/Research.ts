@@ -1,6 +1,6 @@
-import type { View } from '@effect/ui'
-import { Mount } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import type { View } from 'effect/ui'
+import { Mount } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { css, cx } from '@quorum/styled-system/css'
 import { Effect, Option, Queue, Stream } from 'effect'
 import {

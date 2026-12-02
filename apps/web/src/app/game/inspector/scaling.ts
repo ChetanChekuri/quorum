@@ -1,5 +1,5 @@
 import { css } from '@quorum/styled-system/css'
-import type { H } from '@effect/ui/html/Html'
+import type { H } from 'effect/ui/html/Html'
 import type { Ledger } from '@quorum/simulation/ledger'
 import { autoscalerFor, scaleStateOf } from '@quorum/simulation/scaling'
 import type { Game, GameNode } from '@quorum/simulation/state'

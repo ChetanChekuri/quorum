@@ -29,7 +29,7 @@ export const voteMachine = Machine.make({ root: States, events: Events }).handle
     },
     Open: {
       on: {
-        Balloted: { update: 'Open', data: ({ event }) => ({ vote: event.vote }) },
+        Balloted: { update: { Open: ({ event }) => ({ vote: event.vote }) } },
         Closed: { target: 'Idle' },
       },
     },

@@ -91,27 +91,20 @@ const Events = Machine.eventsFromSchemas(DisclosureEvent)
 const disclosureMachine = Machine.make({
   root: States,
   events: Events,
-  branches: {
-    settle: {
-      cue: { target: 'Cueing' },
-      queued: { target: 'Queued' },
-      idle: { target: 'Idle' },
-      unchanged: { none: true },
-    },
-  },
 }).handle({
   initial: { target: 'Idle', data: { revealed: [] } },
   states: {
     Idle: {
       on: {
         Ticked: {
-          branches: 'settle',
-          guard: ({ state, event }) => fresh(state.revealed, [], event.triggered).length > 0,
+          branches: [{ stay: true }, { target: 'Cueing' }, { decline: true }],
           resolve: ({ state, event, select }) => {
-            const [key, ...rest] = fresh(state.revealed, [], event.triggered)
+            const found = fresh(state.revealed, [], event.triggered)
+            if (found.length === 0) return select.decline()
+            const [key, ...rest] = found
             return key === undefined
-              ? select.unchanged()
-              : select.cue({ data: cue(state.revealed, rest, key) })
+              ? select.stay()
+              : select.target('Cueing', { data: cue(state.revealed, rest, key) })
           },
         },
         Used: {
@@ -140,15 +133,15 @@ const disclosureMachine = Machine.make({
           },
         },
         Used: {
-          branches: 'settle',
-          guard: ({ state, event }) =>
-            !state.revealed.includes(event.key) || state.pending.includes(event.key),
+          branches: [{ target: 'Idle' }, { target: 'Queued' }, { decline: true }],
           resolve: ({ state, event, select }) => {
+            if (state.revealed.includes(event.key) && !state.pending.includes(event.key))
+              return select.decline()
             const revealed = shown(state.revealed, event.key)
             const [next, ...rest] = waiting(state.pending, event.key)
             return next === undefined
-              ? select.idle({ data: idle(revealed) })
-              : select.queued({ data: queued(revealed, [next, ...rest]) })
+              ? select.target('Idle', { data: idle(revealed) })
+              : select.target('Queued', { data: queued(revealed, [next, ...rest]) })
           },
         },
         RevealedAtStart: {
@@ -160,35 +153,42 @@ const disclosureMachine = Machine.make({
     Cueing: {
       on: {
         Ticked: {
-          branches: 'settle',
+          branches: [{ target: 'Cueing' }, { target: 'Idle' }],
           resolve: ({ state, event, select }) => {
             const pending = [
               ...state.pending,
               ...fresh(state.revealed, state.pending, event.triggered),
             ]
             const left = state.left - 1
-            if (left > 0) return select.cue({ data: { ...state, pending, left } })
+            if (left > 0) return select.target('Cueing', { data: { ...state, pending, left } })
             const [next, ...rest] = pending
             return next === undefined
-              ? select.idle({ data: idle(state.revealed) })
-              : select.cue({ data: cue(state.revealed, rest, next) })
+              ? select.target('Idle', { data: idle(state.revealed) })
+              : select.target('Cueing', { data: cue(state.revealed, rest, next) })
           },
         },
         Used: {
-          branches: 'settle',
-          guard: ({ state, event }) =>
-            state.key === event.key ||
-            state.pending.includes(event.key) ||
-            !state.revealed.includes(event.key),
+          branches: [
+            { target: 'Cueing' },
+            { target: 'Idle' },
+            { target: 'Queued' },
+            { decline: true },
+          ],
           resolve: ({ state, event, select }) => {
+            if (
+              state.key !== event.key &&
+              !state.pending.includes(event.key) &&
+              state.revealed.includes(event.key)
+            )
+              return select.decline()
             const revealed = shown(state.revealed, event.key)
             const pending = waiting(state.pending, event.key)
             if (state.key !== event.key)
-              return select.cue({ data: { ...state, revealed, pending } })
+              return select.target('Cueing', { data: { ...state, revealed, pending } })
             const [next, ...rest] = pending
             return next === undefined
-              ? select.idle({ data: idle(revealed) })
-              : select.queued({ data: queued(revealed, [next, ...rest]) })
+              ? select.target('Idle', { data: idle(revealed) })
+              : select.target('Queued', { data: queued(revealed, [next, ...rest]) })
           },
         },
         RevealedAtStart: {

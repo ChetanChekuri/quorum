@@ -1,7 +1,7 @@
 import { css } from '@quorum/styled-system/css'
 import { formats } from '@/i18n/format.ts'
 import { copy } from '@/i18n/messages.ts'
-import type { H } from '@effect/ui/html/Html'
+import type { H } from 'effect/ui/html/Html'
 import { VEC_AI_LIFT, VEC_INDEXES, VEC_QUERIES } from '@quorum/simulation/catalog'
 import { burnOf } from '@quorum/simulation/lookups'
 import type { Game, GameNode, VecIndexType } from '@quorum/simulation/state'

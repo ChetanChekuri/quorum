@@ -47,12 +47,6 @@ const started = (event: { startedAt: number; rpo: number }) => ({
 export const drillMachine = Machine.make({
   root: States,
   events: Events,
-  branches: {
-    tick: {
-      recovered: { target: 'Recovered' },
-      failed: { target: 'Failed' },
-    },
-  },
 }).handle({
   initial: { target: 'Idle' },
   states: {
@@ -67,13 +61,14 @@ export const drillMachine = Machine.make({
     Running: {
       on: {
         Ticked: {
-          branches: 'tick',
-          guard: ({ event }) =>
-            (event.errorShare < DRILL_RECOVERED && event.elapsed > 0) ||
-            event.elapsed >= DRILL_SECONDS + DRILL_RTO,
+          branches: [{ target: 'Recovered' }, { target: 'Failed' }, { decline: true }],
           resolve: ({ state, event, select }) => {
+            const done =
+              (event.errorShare < DRILL_RECOVERED && event.elapsed > 0) ||
+              event.elapsed >= DRILL_SECONDS + DRILL_RTO
+            if (!done) return select.decline()
             if (event.errorShare < DRILL_RECOVERED && event.elapsed > 0)
-              return select.recovered({
+              return select.target('Recovered', {
                 data: {
                   _tag: 'Recovered',
                   startedAt: state.startedAt,
@@ -81,7 +76,7 @@ export const drillMachine = Machine.make({
                   rpo: state.rpo,
                 },
               })
-            return select.failed({
+            return select.target('Failed', {
               data: {
                 _tag: 'Failed',
                 startedAt: state.startedAt,

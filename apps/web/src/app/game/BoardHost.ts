@@ -1,5 +1,5 @@
-import { Mount } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import { Mount } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { css } from '@quorum/styled-system/css'
 import { Effect, Queue, Stream } from 'effect'
 import { attachBoard, type BoardEvents } from '@quorum/ui/board/board'

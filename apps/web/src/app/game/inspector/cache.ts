@@ -1,7 +1,7 @@
 import { css } from '@quorum/styled-system/css'
 import { formats } from '@/i18n/format.ts'
 import { copy } from '@/i18n/messages.ts'
-import type { H } from '@effect/ui/html/Html'
+import type { H } from 'effect/ui/html/Html'
 import { CACHE_ENGINES, CACHE_TTLS, CACHE_STRATEGIES } from '@quorum/simulation/catalog'
 import { has } from '@quorum/simulation/lookups'
 import type { CacheEngine, Game, GameNode, CacheStrategy } from '@quorum/simulation/state'

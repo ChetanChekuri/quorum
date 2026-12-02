@@ -14,20 +14,20 @@
 | `everystate`               | TLA+ model checker (one native binary, no Java); `pnpm verify` runs every model        |
 | Playwright                 | Browsers for the cross-engine check (`pnpm test:engines`)                              |
 | `tsrs`                     | Rust port of the TypeScript 7 compiler; type checks and type-aware lint                |
-| `effect-tsrs`              | Effect diagnostics on `tsrs`; runs in `pnpm typecheck`                                 |
+| `effect-tsgo`              | Effect diagnostics; runs in `pnpm typecheck`                                           |
 | `@effect/language-service` | Effect diagnostics config and editor support, including per-file `allowedUnstableApis` |
 
 Use `pnpm check` for the Vite+ checks, and `pnpm verify` to model-check the state machines (about a second). Use `pnpm typecheck`, `pnpm test`, and `pnpm build` for Turbo tasks. Do not add standalone Prettier or ESLint configurations alongside Vite+.
 
-Dependencies are pinned to exact versions in workspace manifests and `pnpm-lock.yaml`. Keep Effect on one version across the workspace. `@effect/ui` is experimental, so review its release notes when upgrading it.
+Dependencies are pinned to exact versions in workspace manifests and `pnpm-lock.yaml`. Keep Effect on one version across the workspace. `effect/ui` ships inside `effect` and is unstable, so review its release notes when upgrading Effect.
 
 ## TypeScript and unstable Effect APIs
 
-`pnpm typecheck` runs `tsrs --noEmit`, then `effect-tsrs diagnostics --strict`, which reads the `@effect/language-service` plugin entry in each tsconfig. Effect warnings fail the command. Quick fixes, refactors, and completions are editor features that `effect-tsrs` does not provide.
+`pnpm typecheck` runs `tsrs --noEmit`, then `effect-tsgo diagnostics --strict`, which reads the `@effect/language-service` plugin entry in each tsconfig. Effect warnings fail the command. Quick fixes, refactors, and completions are editor features that the diagnostics command does not provide.
 
-`tsrs` and `effect-tsrs` are the only type checkers. The workspace does not install `typescript`. Do not use `tsc` or `tsgo`.
+`tsrs` and `effect-tsgo` are the only type checkers. The workspace installs TypeScript 7 only because `effect-tsgo diagnostics` needs a TypeScript binary; do not run `tsc` or `tsgo` directly.
 
-`vp lint` runs Oxlint's type-aware rules through the `tsrs` that Vite+ bundles. `effect-tsrs` checks the Effect rules in `pnpm typecheck`. Its Oxlint integration replaces the `oxlint-tsgolint` backend, which Vite+ no longer uses, so the Effect rules do not run in `vp lint`.
+`vp lint` runs Oxlint's type-aware rules through the `tsrs` that Vite+ bundles. `effect-tsgo` checks the Effect rules in `pnpm typecheck`. Its Oxlint integration replaces the `oxlint-tsgolint` backend, which Vite+ no longer uses, so the Effect rules do not run in `vp lint`.
 
 Unstable Effect APIs fail typecheck unless a tsconfig override allows them for named files. Each override lives beside the code that needs it, for example in `apps/backend/tsconfig.json`. See [Guardrails](guardrails.md) for the rule and the current exceptions.
 

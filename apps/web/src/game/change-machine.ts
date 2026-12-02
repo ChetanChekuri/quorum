@@ -92,17 +92,6 @@ const Events = Machine.eventsFromSchemas(ChangeEvent)
 const changeMachine = Machine.make({
   root: States,
   events: Events,
-  branches: {
-    tick: {
-      settling: { target: 'Settling' },
-      settled: { target: 'Settled' },
-      lasting: { target: 'Lasting' },
-    },
-    countdown: {
-      settled: { target: 'Settled' },
-      idle: { target: 'Idle' },
-    },
-  },
 }).handle({
   initial: { target: 'Idle' },
   states: {
@@ -118,17 +107,19 @@ const changeMachine = Machine.make({
           data: ({ state, event }) => extended(state.change, event),
         },
         Ticked: {
-          branches: 'tick',
+          branches: [{ target: 'Settling' }, { target: 'Lasting' }, { target: 'Settled' }],
           resolve: ({ state, event, select }) => {
             const recent = [...state.change.recent, event.sample].slice(-STEADY_TICKS)
             const steady = steadyCount(recent)
             const change = { ...state.change, recent, steady }
             if (steady < STEADY_TICKS || event.warming)
-              return select.settling({ data: { _tag: 'Settling', change } })
+              return select.target('Settling', { data: { _tag: 'Settling', change } })
             const delta = deltaOf(change, event.after, event.at, event.seq)
             return delta.worse
-              ? select.lasting({ data: { _tag: 'Lasting', delta } })
-              : select.settled({ data: { _tag: 'Settled', delta, ticks: STABLE_TICKS } })
+              ? select.target('Lasting', { data: { _tag: 'Lasting', delta } })
+              : select.target('Settled', {
+                  data: { _tag: 'Settled', delta, ticks: STABLE_TICKS },
+                })
           },
         },
       },
@@ -137,13 +128,13 @@ const changeMachine = Machine.make({
       on: {
         Changed: { target: 'Settling', data: ({ event }) => begun(event) },
         Ticked: {
-          branches: 'countdown',
+          branches: [{ target: 'Settled' }, { target: 'Idle' }],
           resolve: ({ state, select }) =>
             state.ticks > 1
-              ? select.settled({
+              ? select.target('Settled', {
                   data: { _tag: 'Settled', delta: state.delta, ticks: state.ticks - 1 },
                 })
-              : select.idle(),
+              : select.target('Idle'),
         },
       },
     },

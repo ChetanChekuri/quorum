@@ -1,4 +1,4 @@
-import type { Markdown } from '@effect/ui/html'
+import type { Markdown } from 'effect/ui/html'
 import { Option, Schema } from 'effect'
 import { COMPONENTS, ERAS, KINDS, RESEARCH_TRACKS, researchList } from '@quorum/simulation/catalog'
 import { GUIDED_SUMMARY } from '@quorum/simulation/sandbox-summary'

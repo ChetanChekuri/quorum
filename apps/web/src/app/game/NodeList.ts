@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import type { View } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { css } from '@quorum/styled-system/css'
 import { copy, type Messages } from '@/i18n/messages.ts'
 import type { Ledger } from '@quorum/simulation/ledger'

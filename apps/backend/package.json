@@ -3,16 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsrs --noEmit -p tsconfig.json && effect-tsrs diagnostics --strict --project tsconfig.json",
+    "typecheck": "tsrs --noEmit -p tsconfig.json && effect-tsgo diagnostics --strict --project tsconfig.json",
     "test": "vitest run"
   },
   "dependencies": {
     "@quorum/agent": "workspace:*",
     "@quorum/rpc": "workspace:*",
     "@quorum/simulation": "workspace:*",
-    "@sentry/cloudflare": "11.13.0",
-    "@sentry/effect": "11.13.0",
-    "@typeonce/effect-machine": "0.46.0",
-    "effect": "4.1.4"
+    "@sentry/cloudflare": "11.23.0",
+    "@sentry/effect": "11.23.0",
+    "@typeonce/effect-machine": "0.48.0",
+    "effect": "4.2.0"
   }
 }

@@ -1,5 +1,5 @@
-import { HtmlScene } from '@effect/ui/html/testing'
-import { Locator } from '@effect/ui/testing'
+import { HtmlScene } from 'effect/ui/html/testing'
+import { Locator } from 'effect/ui/testing'
 import { afterEach, it, vi } from 'vitest'
 import { PREFS_KEY } from '../game/storage.ts'
 import { splashWords } from '../i18n/splash/index.ts'

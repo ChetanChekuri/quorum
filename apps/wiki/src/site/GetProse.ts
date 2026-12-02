@@ -1,4 +1,4 @@
-import { Query } from '@effect/ui'
+import { Query } from 'effect/ui'
 import { Effect, Schema } from 'effect'
 import type { Locale } from '../i18n/locale.ts'
 import { Locale as LocaleSchema } from '../i18n/locale.ts'

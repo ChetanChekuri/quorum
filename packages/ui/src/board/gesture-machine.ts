@@ -238,30 +238,16 @@ const Events = Machine.eventsFromSchemas(GestureEvent)
 export const gestureMachine = Machine.make({
   root: States,
   events: Events,
-  branches: {
-    empty: {
-      pan: { target: 'Panning' },
-      box: { target: 'Boxing' },
-    },
-    hold: {
-      held: { target: 'Holding' },
-      done: { target: 'Idle' },
-    },
-    pinch: {
-      held: { target: 'Pinching' },
-      idle: { target: 'Idle' },
-    },
-  },
 }).handle({
   initial: { target: 'Idle' },
   states: {
     Idle: {
       on: {
         EmptyPressed: {
-          branches: 'empty',
+          branches: [{ target: 'Boxing' }, { target: 'Panning' }],
           resolve: ({ event, select }) =>
             event.box
-              ? select.box({
+              ? select.target('Boxing', {
                   data: GestureState.cases.Boxing.make({
                     pointerId: event.pointerId,
                     from: event.at,
@@ -269,7 +255,7 @@ export const gestureMachine = Machine.make({
                     snapTo: null,
                   }),
                 })
-              : select.pan({
+              : select.target('Panning', {
                   data: GestureState.cases.Panning.make({
                     pointerId: event.pointerId,
                     x: event.x,
@@ -359,12 +345,12 @@ export const gestureMachine = Machine.make({
           data: ({ state, event }) => dragFrom(state, event),
         },
         HoldTicked: {
-          branches: 'hold',
+          branches: [{ target: 'Idle' }, { target: 'Holding' }],
           resolve: ({ state, event, select }) => {
             const progress = holdProgress(state.since, event.now)
             return progress >= 1
-              ? select.done()
-              : select.held({
+              ? select.target('Idle')
+              : select.target('Holding', {
                   data: GestureState.cases.Holding.make({ ...state, progress }),
                 })
           },
@@ -469,12 +455,12 @@ export const gestureMachine = Machine.make({
           },
         },
         TouchEnded: {
-          branches: 'pinch',
+          branches: [{ target: 'Idle' }, { target: 'Pinching' }],
           resolve: ({ state, event, select }) => {
             const touches = state.touches.filter((touch) => touch.id !== event.pointerId)
             return touches.length === 0
-              ? select.idle()
-              : select.held({
+              ? select.target('Idle')
+              : select.target('Pinching', {
                   data: GestureState.cases.Pinching.make({ touches, distance: state.distance }),
                 })
           },

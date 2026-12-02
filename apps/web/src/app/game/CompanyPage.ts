@@ -1,5 +1,5 @@
-import { Subscription } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Subscription } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { css, cx } from '@quorum/styled-system/css'
 import { Duration, Effect, Queue, Schema, Stream } from 'effect'
 import { Message } from '../../game/message.ts'

@@ -1,5 +1,5 @@
-import { Component, Mount } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import { Component, Mount } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { css, cx } from '@quorum/styled-system/css'
 import { Effect, Queue, Stream } from 'effect'
 import { Locale } from '../../i18n/index.ts'

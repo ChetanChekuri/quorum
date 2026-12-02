@@ -1,5 +1,5 @@
 import { Schema } from 'effect'
-import { UiSchema } from '@effect/ui'
+import { UiSchema } from 'effect/ui'
 
 import { canvasCases } from './message/canvas.ts'
 import { clockCases } from './message/clock.ts'

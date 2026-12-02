@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { MarkdownParser } from '@effect/ui/html'
+import { MarkdownParser } from 'effect/ui/html'
 import { Option, Schema } from 'effect'
 import type { Plugin } from 'vite'
 import { Frontmatter } from './frontmatter.ts'

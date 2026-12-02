@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { MarkdownParser, type Markdown } from '@effect/ui/html'
+import { MarkdownParser, type Markdown } from 'effect/ui/html'
 import { Option, Schema } from 'effect'
 import { Frontmatter } from '../frontmatter.ts'
 import { islandAttributes } from '../islands.ts'

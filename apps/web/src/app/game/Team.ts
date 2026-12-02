@@ -1,6 +1,6 @@
-import { Component, Mount } from '@effect/ui'
-import type { View } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import { Component, Mount } from 'effect/ui'
+import type { View } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { css, cx } from '@quorum/styled-system/css'
 import { Effect, Option, Queue, Result, Stream } from 'effect'
 import {
@@ -2524,9 +2524,9 @@ const languageTile = (
   const hovered =
     live && choice.onPreview
       ? base
-          .on('mouseenter', () => choice.onPreview?.(language))
+          .on('pointerenter', () => choice.onPreview?.(language))
           .on('focus', () => choice.onPreview?.(language))
-          .on('mouseleave', () => Message.OptionLeft())
+          .on('pointerleave', () => Message.OptionLeft())
       : base
   const clickable = live ? hovered.on('click', () => choice.onLanguage(language)) : hovered
   return clickable.children(
@@ -5271,7 +5271,7 @@ const autopilot = (model: Model, h: H<Message>): Content => {
   return h.button
     .attr('type', 'button')
     .attr('role', 'switch')
-    .attr('aria-checked', String(game.autopilot))
+    .attr('aria-checked', game.autopilot ? 'true' : 'false')
     .on('click', () => Message.AutopilotToggled())
     .class(
       cx(
@@ -5360,7 +5360,7 @@ const policies = (model: Model, h: H<Message>): ReadonlyArray<Child> => {
         .key(`policy-${policy}`)
         .attr('type', 'button')
         .attr('role', 'switch')
-        .attr('aria-checked', String(game.policies[policy]))
+        .attr('aria-checked', game.policies[policy] ? 'true' : 'false')
         .on('click', () => Message.PolicyToggled({ policy, on: !game.policies[policy] }))
         .class(
           cx(
@@ -5407,7 +5407,7 @@ const chaos = (model: Model, h: H<Message>): Content => {
   return h.button
     .attr('type', 'button')
     .attr('role', 'switch')
-    .attr('aria-checked', String(game.chaos))
+    .attr('aria-checked', game.chaos ? 'true' : 'false')
     .attr('aria-label', target ? t.team.chaosNextHitsLabel(target) : t.team.chaosExperiments)
     .attr('title', target ? t.team.chaosNextHits(target) : t.team.chaosExperiments)
     .on('click', () => Message.ChaosChosen({ chaos: !game.chaos }))

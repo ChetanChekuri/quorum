@@ -1,7 +1,7 @@
-import { Command, Component, Mount, UiSchema } from '@effect/ui'
-import type { View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
-import type { H } from '@effect/ui/html/Html'
+import { Command, Component, Mount, UiSchema } from 'effect/ui'
+import type { View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
+import type { H } from 'effect/ui/html/Html'
 import { css, cx } from '@quorum/styled-system/css'
 import { Effect, Schema, Stream } from 'effect'
 import {

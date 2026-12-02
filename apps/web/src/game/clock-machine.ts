@@ -74,15 +74,6 @@ const stronger = (left: PauseCause, right: PauseCause): PauseCause => {
 export const clockMachine = Machine.make({
   root: States,
   events: Events,
-  branches: {
-    release: {
-      running: { target: 'Running' },
-      player: { target: 'PausedByPlayer' },
-      blur: { target: 'PausedByBlur' },
-      incident: { target: 'PausedByIncident' },
-      held: { target: 'PausedByOverlay' },
-    },
-  },
 }).handle({
   initial: { target: 'Running' },
   states: {
@@ -143,21 +134,27 @@ export const clockMachine = Machine.make({
           data: ({ state, event }) => overlay(state, event),
         },
         OverlayClosed: {
-          branches: 'release',
+          branches: [
+            { target: 'Running' },
+            { target: 'PausedByPlayer' },
+            { target: 'PausedByBlur' },
+            { target: 'PausedByIncident' },
+            { target: 'PausedByOverlay' },
+          ],
           resolve: ({ state, event, select }) => {
             const causes = state.causes.filter((cause) => cause !== event.cause)
             if (causes.length > 0)
-              return select.held({
+              return select.target('PausedByOverlay', {
                 data: { _tag: 'PausedByOverlay', causes, before: state.before },
               })
             const next = pausedCause(state.before)
             return next._tag === 'Running'
-              ? select.running({ data: { _tag: 'Running' } })
+              ? select.target('Running', { data: { _tag: 'Running' } })
               : next._tag === 'PausedByPlayer'
-                ? select.player({ data: { _tag: 'PausedByPlayer' } })
+                ? select.target('PausedByPlayer', { data: { _tag: 'PausedByPlayer' } })
                 : next._tag === 'PausedByBlur'
-                  ? select.blur({ data: { _tag: 'PausedByBlur' } })
-                  : select.incident({ data: { _tag: 'PausedByIncident' } })
+                  ? select.target('PausedByBlur', { data: { _tag: 'PausedByBlur' } })
+                  : select.target('PausedByIncident', { data: { _tag: 'PausedByIncident' } })
           },
         },
         Blurred: {

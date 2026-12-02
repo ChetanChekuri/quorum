@@ -1,5 +1,5 @@
-import { plugin as effectUi } from '@effect/ui/html/HtmlServerVite'
-import { markdown } from '@effect/ui/html/MarkdownVite'
+import { plugin as effectUi } from 'effect/ui/html/HtmlServerVite'
+import { markdown } from 'effect/ui/html/MarkdownVite'
 import pandacss from '@pandacss/vite'
 import { defineConfig, type Plugin } from 'vite'
 import { simVersion } from '../../packages/simulation/sim-version.ts'

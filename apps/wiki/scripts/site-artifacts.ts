@@ -4,8 +4,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import '@quorum/simulation/host/node'
 import { Effect } from 'effect'
-import { Router } from '@effect/ui'
-import { HtmlServer } from '@effect/ui/html'
+import { Router } from 'effect/ui'
+import { HtmlServer } from 'effect/ui/html'
 import { createServer } from 'vite'
 
 const lastChanged = (root: string): Map<string, string> => {
@@ -49,7 +49,7 @@ try {
     withLocale: (locale: 'en' | 'es' | 'ja', path: string) => string
     LOCALES: ReadonlyArray<'en' | 'es' | 'ja'>
   }
-  const { document } = (await server.ssrLoadModule('virtual:@effect/ui/document')) as {
+  const { document } = (await server.ssrLoadModule('virtual:effect/ui/document')) as {
     document: (rendered: unknown) => string
   }
   const { searchIndexes } = (await server.ssrLoadModule('/src/site/search-index.ts')) as {

@@ -1,6 +1,6 @@
 import { css } from '@quorum/styled-system/css'
 import { copy, nodeTitle } from '@/i18n/messages.ts'
-import type { H } from '@effect/ui/html/Html'
+import type { H } from 'effect/ui/html/Html'
 import { SYNC_MS } from '@quorum/simulation/catalog'
 import { databasesOf, has, primaryOf } from '@quorum/simulation/lookups'
 import type { Game, GameNode } from '@quorum/simulation/state'

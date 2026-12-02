@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import type { View } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { COMPONENT_IDS, type ComponentId, type IncidentId } from '@quorum/simulation/catalog'
 import type { SandboxId } from '@quorum/simulation/sandbox-ids'
 import { linksFrom } from '../content.ts'

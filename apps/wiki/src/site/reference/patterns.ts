@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import type { View } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { css } from '@quorum/styled-system/css'
 import { proseStyle } from '../../prose-style.ts'
 import type { Page } from '../page.ts'

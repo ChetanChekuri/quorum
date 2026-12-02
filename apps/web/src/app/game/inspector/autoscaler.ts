@@ -1,6 +1,6 @@
 import { css } from '@quorum/styled-system/css'
 import { copy, nodeTitle } from '@/i18n/messages.ts'
-import type { H } from '@effect/ui/html/Html'
+import type { H } from 'effect/ui/html/Html'
 import { EYEBROW } from '@quorum/ui/game/bits'
 import { SCALE_MAXIMA, SCALE_MINIMA, SCALE_TARGETS } from '@quorum/simulation/catalog'
 import { has } from '@quorum/simulation/lookups'

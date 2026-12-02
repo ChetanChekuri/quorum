@@ -1,6 +1,6 @@
-import { Component, type View } from '@effect/ui'
-import { Html } from '@effect/ui/html'
-import type { H } from '@effect/ui/html/Html'
+import { Component, type View } from 'effect/ui'
+import { Html } from 'effect/ui/html'
+import type { H } from 'effect/ui/html/Html'
 import {
   COMPONENTS,
   COMPONENT_IDS,

@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import type { View } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { css, cx } from '@quorum/styled-system/css'
 import { perSecond } from '@/game/per-second.ts'
 import { formats } from '@/i18n/format.ts'
@@ -673,7 +673,7 @@ const composedChart = (props: ComposedChartProps, h: H<Message>): Content => {
           .attr('width', String(size))
           .attr('height', String(bottom - top))
           .attr('fill', 'transparent')
-          .on('mouseenter', () => onActiveIndexChange(group.index))
+          .on('pointerenter', () => onActiveIndexChange(group.index))
           .children()
       }),
     )
@@ -714,7 +714,7 @@ const composedChart = (props: ComposedChartProps, h: H<Message>): Content => {
   const svg =
     onActiveIndexChange === undefined
       ? interactive
-      : interactive.on('mouseleave', () => onActiveIndexChange(null))
+      : interactive.on('pointerleave', () => onActiveIndexChange(null))
   return frame.children(svg.children(...elements))
 }
 

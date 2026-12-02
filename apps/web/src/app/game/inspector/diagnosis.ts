@@ -1,5 +1,5 @@
 import { css, cx } from '@quorum/styled-system/css'
-import type { H } from '@effect/ui/html/Html'
+import type { H } from 'effect/ui/html/Html'
 import { ArrowUpRight, ChevronRight } from 'lucide'
 import { REQUEST_KINDS, type Kind } from '@quorum/simulation/catalog'
 import type { Ledger } from '@quorum/simulation/ledger'

@@ -1,6 +1,6 @@
-import { Component, Mount } from '@effect/ui'
-import type { View } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import { Component, Mount } from 'effect/ui'
+import type { View } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { css, cx } from '@quorum/styled-system/css'
 import { Effect, Option } from 'effect'
 import {
@@ -886,7 +886,7 @@ const insightCard = (h: H<Message>, model: Model, ledger: Ledger): Content => {
             .attr('type', 'button')
             .attr('title', t.hud.aboutInsight)
             .attr('aria-label', t.hud.aboutInsight)
-            .attr('aria-expanded', String(model.board.insightHelp))
+            .attr('aria-expanded', model.board.insightHelp ? 'true' : 'false')
             .on('click', () => Message.InsightHelpToggled())
             .class(
               cx(
@@ -2725,7 +2725,7 @@ const moreButton = (h: H<Message>, model: Model): Content => {
     .attr('id', 'more-menu-button')
     .attr('type', 'button')
     .attr('aria-haspopup', 'menu')
-    .attr('aria-expanded', String(isVisible))
+    .attr('aria-expanded', isVisible ? 'true' : 'false')
     .attr('aria-controls', isVisible ? 'more-menu-items' : undefined)
     .attr('aria-label', t.hud.more)
     .on('click', () => moreMenuChanged({ _tag: 'ClickedButton' }))
@@ -2848,7 +2848,7 @@ const moreButton = (h: H<Message>, model: Model): Content => {
                   const pressable = interactive
                     ? row
                         .on('click', () => moreMenuChanged({ _tag: 'SelectedItem', index, item }))
-                        .on('mouseenter', (payload) =>
+                        .on('pointerenter', (payload) =>
                           isActive
                             ? undefined
                             : moreMenuChanged({
@@ -2858,7 +2858,7 @@ const moreButton = (h: H<Message>, model: Model): Content => {
                                 screenY: payload.y,
                               }),
                         )
-                        .on('mouseleave', () => moreMenuChanged({ _tag: 'DeactivatedItem' }))
+                        .on('pointerleave', () => moreMenuChanged({ _tag: 'DeactivatedItem' }))
                     : row
                   return pressable.children(
                     h.span.class(MORE_CONTENT).children(

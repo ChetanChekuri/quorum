@@ -1,4 +1,4 @@
-import { UiSchema } from '@effect/ui'
+import { UiSchema } from 'effect/ui'
 import { Option, Schema } from 'effect'
 
 export const DropTarget = Schema.Struct({

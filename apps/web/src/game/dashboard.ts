@@ -1,5 +1,5 @@
 import { Schema } from 'effect'
-import { UiSchema } from '@effect/ui'
+import { UiSchema } from 'effect/ui'
 import { REQUEST_KINDS } from '@quorum/simulation/catalog'
 import { RegionId } from '@quorum/simulation/state'
 import { AnnotationGroup, type Dashboard } from './model.ts'

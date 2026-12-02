@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import type { View } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { Check, ChevronDown, ChevronRight, Shield, ShieldOff } from 'lucide'
 import { FIGURE, SCROLL } from '@quorum/ui/game/bits'
 import { css, cx } from '@quorum/styled-system/css'

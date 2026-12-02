@@ -1,7 +1,7 @@
 import { css } from '@quorum/styled-system/css'
 import { formats } from '@/i18n/format.ts'
 import { copy, localized } from '@/i18n/messages.ts'
-import type { H } from '@effect/ui/html/Html'
+import type { H } from 'effect/ui/html/Html'
 import { RT_HOLD_SECONDS, RUNTIMES } from '@quorum/simulation/catalog'
 import { distributedErlang, hubConnections } from '@quorum/simulation/rules'
 import { burnOf } from '@quorum/simulation/lookups'

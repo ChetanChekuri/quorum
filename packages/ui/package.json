@@ -9,26 +9,26 @@
     "./i18n/*": "./src/i18n/*.ts"
   },
   "scripts": {
-    "typecheck": "tsrs --noEmit -p tsconfig.json && effect-tsrs diagnostics --strict --project tsconfig.json",
+    "typecheck": "tsrs --noEmit -p tsconfig.json && effect-tsgo diagnostics --strict --project tsconfig.json",
     "test": "vitest run",
     "stress": "node src/board/stress.perf.ts"
   },
   "dependencies": {
     "@quorum/simulation": "workspace:*",
     "@quorum/styled-system": "workspace:*",
-    "@typeonce/effect-machine": "0.46.0",
+    "@typeonce/effect-machine": "0.48.0",
     "d3-shape": "^3.2.1",
-    "effect": "4.1.4",
-    "lucide": "1.73.0",
+    "effect": "4.2.0",
+    "lucide": "1.86.0",
     "pixi.js": "8.23.0",
-    "simple-icons": "16.38.0"
+    "simple-icons": "16.39.0"
   },
   "devDependencies": {
     "@pandacss/dev": "catalog:",
     "@pandacss/preset-base": "catalog:",
     "@pandacss/preset-panda": "catalog:",
     "@types/d3-shape": "^3.2.0",
-    "@types/node": "26.6.6",
-    "vitest": "5.1.0"
+    "@types/node": "26.6.11",
+    "vitest": "5.1.2"
   }
 }

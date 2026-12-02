@@ -1,4 +1,4 @@
-import { markdown } from '@effect/ui/html/MarkdownVite'
+import { markdown } from 'effect/ui/html/MarkdownVite'
 import { defineConfig } from 'vitest/config'
 import pandacss from '@pandacss/vite'
 import { simVersion } from '../../packages/simulation/sim-version.ts'

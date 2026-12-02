@@ -1,4 +1,4 @@
-import { UiSchema } from '@effect/ui'
+import { UiSchema } from 'effect/ui'
 import { PERK_IDS } from '@quorum/simulation/catalog'
 import { Founder } from '@quorum/simulation/founder'
 import { Game, MutatorId, VentureId } from '@quorum/simulation/state'

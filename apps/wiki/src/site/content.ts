@@ -1,4 +1,4 @@
-import { Markdown } from '@effect/ui/html'
+import { Markdown } from 'effect/ui/html'
 import type { Heading, Page } from './page.ts'
 import { slug } from './page.ts'
 import { CONTENT as CONTENT_EN, LINKS } from 'virtual:content-index'

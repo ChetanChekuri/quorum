@@ -14,7 +14,7 @@ rule and its check in the same commit.
 | UI package        | `packages/ui` imports no app and not `packages/rpc`; its primitives import neither its game views, its board, nor the Simulation.                                                                                               | `packages/ui/src/boundary.test.ts`                                                                                                                            |
 | Localization      | Views read copy from typed `Messages` through `copy(h)`, and every language has the same shape. English catalog copy is read from the Simulation's tables. Text composed at runtime goes through the English-keyed `translate`. | `Messages` in typecheck; `apps/web/src/i18n/catalog.test.ts`                                                                                                  |
 | Wire contract     | Only `packages/rpc` declares RPC groups, schemas, declared errors, and path prefixes.                                                                                                                                           | Dependency direction in `docs/architecture.md`                                                                                                                |
-| Unstable APIs     | Unstable Effect APIs are allowed only in the files named by a tsconfig override.                                                                                                                                                | `effect-tsrs diagnostics --strict` during `pnpm typecheck`                                                                                                    |
+| Unstable APIs     | Unstable Effect APIs are allowed only in the files named by a tsconfig override.                                                                                                                                                | `effect-tsgo diagnostics --strict` during `pnpm typecheck`                                                                                                    |
 | Routing           | The API prefix has one definition.                                                                                                                                                                                              | `packages/rpc/src/paths.ts`, imported by `alchemy.run.ts`                                                                                                     |
 | API surface       | The API Worker has no public URL.                                                                                                                                                                                               | `workersDev: false` in `alchemy.run.ts`                                                                                                                       |
 | Telemetry         | Observability configuration lives on the host resources, never in contexts or a shared runtime. Only the app edges import Sentry; contexts use `Effect.withSpan`, and trace headers go to the API prefix only.                  | `apps/backend/src/contexts/boundary.test.ts` and review of `alchemy.run.ts`                                                                                   |
@@ -25,7 +25,7 @@ rule and its check in the same commit.
 
 ## Unstable API allowances
 
-`effect-tsrs` fails typecheck when code calls an Effect API marked
+`effect-tsgo` fails typecheck when code calls an Effect API marked
 `@stability unstable`. A tsconfig override grants the exception per file. The
 backend allows `effect/rpc` and `effect/http` in its Worker entry and Worker test, and
 `effect/ErrorReporter` there and in each context's `handlers.ts`, where a store failure reaches the
@@ -39,9 +39,10 @@ error reporters:
 ```
 
 Add an allowance only when the unstable call is the point of the file, and keep
-the pattern narrow. Contexts and UI code have no allowance, so unstable Effect
-APIs cannot reach them by accident. `apps/web` allows `effect/rpc` in
-`src/platform/**` only, where its RPC client lives.
+the pattern narrow. Contexts and the game views in `packages/ui` have no
+allowance, so unstable Effect APIs cannot reach them by accident. The two apps
+allow the unstable `effect/ui` modules they render with. `apps/web` allows
+`effect/rpc` in `src/platform/**` only, where its RPC client lives.
 
 ## Review checklist
 

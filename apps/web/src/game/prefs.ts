@@ -1,4 +1,4 @@
-import { UiSchema } from '@effect/ui'
+import { UiSchema } from 'effect/ui'
 import { Schema } from 'effect'
 import { Locale } from '../i18n/index.ts'
 import type { Prefs } from './model.ts'

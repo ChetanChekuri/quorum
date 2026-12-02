@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import type { View } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { ArrowUpRight, ChevronRight, Coffee, Pencil } from 'lucide'
 import { css, cx } from '@quorum/styled-system/css'
 import { FIGURE } from '@quorum/ui/game/bits'

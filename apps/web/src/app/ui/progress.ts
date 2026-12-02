@@ -1,5 +1,5 @@
-import type { H } from '@effect/ui/html/Html'
-import type { View } from '@effect/ui'
+import type { H } from 'effect/ui/html/Html'
+import type { View } from 'effect/ui'
 import { css, cx } from '@quorum/styled-system/css'
 
 type Child<Msg> = View.Input<Msg>

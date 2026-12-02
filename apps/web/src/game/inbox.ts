@@ -1,5 +1,5 @@
 import { Effect, Option, Schema } from 'effect'
-import { UiSchema } from '@effect/ui'
+import { UiSchema } from 'effect/ui'
 import type { Game } from '@quorum/simulation/state'
 import { EASY_MODE_KEY, SAMPLES, needsAction, randomSample, senderOf, type Fact } from './mail.ts'
 import { Folder, MailLabel, Mail as MailSchema, MailMute, type Inbox, type Mail } from './model.ts'

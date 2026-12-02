@@ -1,6 +1,6 @@
 import { css } from '@quorum/styled-system/css'
 import { copy, nodeTitle } from '@/i18n/messages.ts'
-import type { H } from '@effect/ui/html/Html'
+import type { H } from 'effect/ui/html/Html'
 import { MESH_HOP_MS, MESH_OVERHEAD, MESH_INSIGHT } from '@quorum/simulation/catalog'
 import { platformTax } from '@quorum/simulation/team'
 import { burnOf, meshMembers } from '@quorum/simulation/lookups'

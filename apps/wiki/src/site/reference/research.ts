@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import type { View } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { Maximize2, Minimize2, type IconNode } from 'lucide'
 import {
   COMPONENT_IDS,
@@ -13,8 +13,9 @@ import { css, cx } from '@quorum/styled-system/css'
 import { EYEBROW, FIGURE, SCROLL } from '@quorum/ui/game/bits'
 import { compact } from '@quorum/ui/game/format'
 import { POOL_ICONS, poolColor, recipeOf } from '@quorum/ui/game/pool-visuals'
-import { NODE_SIZE, researchLayout } from '@quorum/ui/game/research-layouts'
-import { TRACK_ICONS } from '@quorum/ui/game/research-marks'
+import { areaTracks, researchAreas, type Areas, type Spot } from '@quorum/ui/game/research-areas'
+import { TRACK_GROUPS, TRACK_ICONS } from '@quorum/ui/game/research-marks'
+import { groupBadge } from '../badge.ts'
 import { proseStyle } from '../../prose-style.ts'
 import { icon } from '../icon.ts'
 import type { Page } from '../page.ts'
@@ -226,242 +227,297 @@ const entity = <Msg>(l: Lang, entry: ResearchDef): Page<Msg> => {
   })
 }
 
-const tree = <Msg>(l: Lang, h: H<Msg>, full = false): View.Content<Msg> => {
-  const layout = researchLayout()
-  const research = l.cat.RESEARCH
-  return h.div
-    .attr('aria-label', l.t.reference.research.treeLabel)
+const RAIL = css({
+  stroke: 'color-mix(in oklab, var(--foreground) 18%, transparent)',
+})
+
+const eraColumns = <Msg>(
+  track: ResearchDef['track'],
+  layout: Areas,
+  h: H<Msg>,
+): ReadonlyArray<View.Content<Msg>> =>
+  layout.columns.map((column) =>
+    h.div
+      .key(`band-${track}-${column.x}`)
+      .class(
+        css({
+          position: 'absolute',
+          top: '0',
+          borderLeftWidth: '1px',
+          borderLeftStyle: 'solid',
+          borderColor: 'hairline',
+        }),
+      )
+      .style({
+        left: `${column.x}px`,
+        width: `${column.w}px`,
+        height: `${layout.height}px`,
+      })
+      .children(),
+  )
+
+const eraStrip = <Msg>(
+  l: Lang,
+  track: ResearchDef['track'],
+  layout: Areas,
+  h: H<Msg>,
+): View.Content<Msg> =>
+  h.div
+    .key(`eras-${track}`)
+    .style({ minWidth: `${layout.width}px` })
+    .class(
+      css({
+        position: 'sticky',
+        top: '0',
+        zIndex: '10',
+        height: '6',
+        borderBottomWidth: '1px',
+        borderBottomStyle: 'solid',
+        borderColor: 'hairline',
+        backgroundColor: 'canvas',
+      }),
+    )
+    .children(
+      ...layout.columns.map((column) =>
+        h.a
+          .key(`era-${track}-${column.x}`)
+          .attr('href', eraPath(column.era))
+          .class(
+            cx(
+              EYEBROW,
+              css({
+                position: 'absolute',
+                top: '0',
+                display: 'flex',
+                height: '100%',
+                alignItems: 'center',
+                borderLeftWidth: '1px',
+                borderLeftStyle: 'solid',
+                borderColor: 'hairline',
+                paddingLeft: '2',
+                whiteSpace: 'nowrap',
+                _hover: {
+                  color: 'foreground',
+                },
+              }),
+            ),
+          )
+          .style({ left: `${column.x}px`, width: `${column.w}px` })
+          .children(eraName(l, column.era)),
+      ),
+    )
+
+const rails = <Msg>(track: ResearchDef['track'], layout: Areas, h: H<Msg>): View.Content<Msg> =>
+  h.svg
+    .key(`rails-${track}`)
+    .attr('aria-hidden', 'true')
+    .attr('xmlns', 'http://www.w3.org/2000/svg')
+    .class(
+      css({
+        pointerEvents: 'none',
+        position: 'absolute',
+        top: '0',
+        left: '0',
+        zIndex: '2',
+        overflow: 'visible',
+      }),
+    )
+    .attr('width', String(layout.width))
+    .attr('height', String(layout.height))
+    .attr('fill', 'none')
+    .attr('stroke-linecap', 'round')
+    .attr('stroke-linejoin', 'round')
+    .children(
+      ...layout.rails.map((rail) =>
+        h.path.key(rail.key).attr('d', rail.d).attr('stroke-width', '1.5').class(RAIL).children(),
+      ),
+    )
+
+/* One reference item, drawn the way the Research screen draws it: its mark with its name under it,
+   with no card around it. */
+const node = <Msg>(l: Lang, layout: Areas, spot: Spot, h: H<Msg>): View.Content<Msg> => {
+  const entry = spot.entry
+  return h.a
+    .key(entry.id)
+    .attr('href', researchPath(entry.id))
+    .attr('data-research', entry.id)
+    .style({
+      left: `${spot.x - layout.cell.w / 2 + 6}px`,
+      top: `${spot.y - layout.icon / 2 - 8}px`,
+      width: `${layout.cell.w - 12}px`,
+    })
     .class(
       cx(
-        SCROLL,
-        cx(
-          css({
-            display: 'flex',
-            flexDirection: 'column-reverse',
-            overflow: 'auto',
-            borderRadius: 'lg',
-            borderWidth: '1px',
-            borderStyle: 'solid',
-            borderColor: 'border',
-            backgroundColor: 'canvas',
-          }),
-          'not-prose',
-        ),
-        full
-          ? css({
-              height: 'calc(100dvh - 210px)',
-            })
-          : css({
-              maxHeight: '72vh',
-            }),
+        css({
+          position: 'absolute',
+          zIndex: '3',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: '0.5',
+          borderRadius: 'lg',
+          paddingInline: '1',
+          paddingBlock: '2',
+          textAlign: 'center',
+          textDecorationLine: 'none',
+          _hover: {
+            backgroundColor: 'color-mix(in oklab, var(--foreground) 4%, transparent)',
+          },
+        }),
+        'press',
       ),
     )
     .children(
-      h.div
+      researchMark(entry, 'md', false, h),
+      h.span
         .class(
           css({
-            position: 'relative',
-            flexShrink: '0',
+            maxWidth: '100%',
+            fontSize: 'type.11-5',
+            lineHeight: '1.25',
+            fontWeight: 'medium',
+            lineClamp: '2',
+            overflowWrap: 'anywhere',
+            color: 'foreground',
           }),
         )
-        .style({ width: `${layout.width}px`, height: `${layout.height}px` })
+        .children(l.cat.RESEARCH[entry.id].name),
+    )
+}
+
+const trackArea = <Msg>(l: Lang, track: ResearchDef['track'], h: H<Msg>): View.Content<Msg> => {
+  const layout = researchAreas({ track, compact: false, scale: 1 })
+  const count = researchList.filter((entry) => entry.track === track).length
+  return h.section
+    .key(track)
+    .attr('id', `track-${track}`)
+    .class(css({ marginTop: '6', scrollMarginTop: '24' }))
+    .children(
+      h.div
+        .class(
+          cx(
+            css({
+              marginBottom: '3',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '2',
+            }),
+            'not-prose',
+          ),
+        )
         .children(
-          ...layout.bands.map((band) =>
-            h.div
-              .key(`era-${band.era}`)
-              .class(
-                css({
-                  position: 'absolute',
-                  borderTopWidth: '1px',
-                  borderTopStyle: 'solid',
-                  borderColor: 'hairline',
-                }),
-              )
-              .style({
-                left: `${band.x}px`,
-                top: `${band.y}px`,
-                width: `${band.w}px`,
-                height: `${band.h}px`,
-              })
-              .children(
-                h.a
-                  .attr('href', eraPath(band.era))
-                  .class(
-                    cx(
-                      EYEBROW,
-                      css({
-                        position: 'absolute',
-                        top: '3',
-                        left: '5',
-                        _hover: {
-                          color: 'foreground',
-                        },
-                      }),
-                    ),
-                  )
-                  .children(eraName(l, band.era)),
-              ),
-          ),
-          ...layout.tracks.map((track) =>
-            h.div
-              .key(`root-${track.track}`)
-              .class(
-                css({
-                  position: 'absolute',
-                  display: 'flex',
-                  width: '180px',
-                  translate: '-50% -50%',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: '2',
-                }),
-              )
-              .style({ left: `${track.x}px`, top: `${track.y}px` })
-              .children(
-                h.span
-                  .class(
-                    css({
-                      display: 'grid',
-                      width: '14',
-                      height: '14',
-                      placeItems: 'center',
-                      borderRadius: 'xl',
-                      borderWidth: '1px',
-                      borderStyle: 'solid',
-                      borderColor: 'border',
-                      backgroundColor: 'background',
-                    }),
-                  )
-                  .children(
-                    icon(
-                      h,
-                      TRACK_ICONS[track.track],
-                      css({
-                        width: '6',
-                        height: '6',
-                      }),
-                    ),
-                  ),
-                h.span
-                  .class(
-                    css({
-                      fontSize: 'type.14',
-                      fontWeight: 'semibold',
-                    }),
-                  )
-                  .children(trackLabel(l, track.track)),
-              ),
-          ),
-          h.svg
-            .attr('aria-hidden', 'true')
+          groupBadge(TRACK_GROUPS[track], TRACK_ICONS[track], css({ width: '8', height: '8' }), h),
+          h.h3
             .class(
               css({
-                pointerEvents: 'none',
-                position: 'absolute',
-                inset: '0',
-                overflow: 'visible',
+                margin: '0',
+                fontSize: 'type.16',
+                fontWeight: 'semibold',
               }),
             )
-            .attr('width', String(layout.width))
-            .attr('height', String(layout.height))
-            .attr('fill', 'none')
-            .children(
-              ...layout.wires.map((wire) =>
-                h.path
-                  .key(wire.key)
-                  .attr('d', wire.d)
-                  .attr('stroke-width', wire.root ? '2' : '1.5')
-                  .attr('stroke-linecap', 'round')
-                  .attr('stroke-linejoin', 'round')
-                  .class(
-                    wire.root
-                      ? css({
-                          stroke: 'color-mix(in oklab, var(--foreground) 15%, transparent)',
-                        })
-                      : css({
-                          stroke: 'color-mix(in oklab, var(--foreground) 25%, transparent)',
-                        }),
-                  )
-                  .children(),
+            .children(trackLabel(l, track)),
+          h.span
+            .class(
+              cx(
+                FIGURE,
+                css({
+                  marginLeft: 'auto',
+                  fontSize: 'type.12',
+                  fontWeight: 'normal',
+                  color: 'mutedForeground',
+                }),
               ),
-            ),
-          ...[...layout.placed.values()].map(({ entry, x, y }) =>
-            h.a
-              .key(entry.id)
-              .attr('href', researchPath(entry.id))
-              .style({
-                left: `${x}px`,
-                top: `${y}px`,
-                width: `${NODE_SIZE.w}px`,
-                height: `${NODE_SIZE.h}px`,
-              })
-              .class(
-                cx(
-                  css({
-                    position: 'absolute',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '2.5',
-                    overflow: 'hidden',
-                    borderRadius: 'xl',
-                    layerStyle: 'raised',
-                    paddingInline: '2.5',
-                    paddingBlock: '1',
-                    boxShadow: 'raised',
-                    transitionProperty: 'filter',
-                    transitionDuration: 'fast',
-                    transitionTimingFunction: 'default',
-                    _hover: {
-                      filter: 'brightness(0.985)',
-                    },
-                  }),
-                  'press',
-                ),
-              )
+            )
+            .children(String(count)),
+        ),
+      h.div
+        .class(
+          cx(
+            SCROLL,
+            css({
+              overflowX: 'auto',
+              overflowY: 'hidden',
+              borderRadius: 'lg',
+              borderWidth: '1px',
+              borderStyle: 'solid',
+              borderColor: 'border',
+              backgroundColor: 'canvas',
+            }),
+            'not-prose',
+          ),
+        )
+        .children(
+          h.div.class(css({ width: 'max-content', minWidth: '100%' })).children(
+            eraStrip(l, track, layout, h),
+            h.div
+              .class(css({ position: 'relative' }))
+              .style({ minWidth: `${layout.width}px`, height: `${layout.height}px` })
               .children(
-                researchMark(entry, 'sm', false, h),
-                h.span
-                  .class(
-                    css({
-                      display: 'flex',
-                      minWidth: '0',
-                      flex: '1 1 0%',
-                      flexDirection: 'column',
-                      gap: '1',
-                    }),
-                  )
-                  .children(
-                    h.span
-                      .class(
-                        css({
-                          lineClamp: '2',
-                          fontSize: 'type.12',
-                          lineHeight: 'tight',
-                          fontWeight: 'semibold',
-                        }),
-                      )
-                      .children(research[entry.id].name),
-                    h.span
-                      .class(
-                        css({
-                          display: 'flex',
-                          width: 'fit-content',
-                          alignItems: 'center',
-                          gap: '2',
-                          fontSize: 'type.11',
-                        }),
-                      )
-                      .children(
-                        ...recipeOf(entry.id).map(([pool, cost]) =>
-                          chip(l, pool, compact(cost), h),
-                        ),
-                      ),
-                  ),
+                ...eraColumns(track, layout, h),
+                rails(track, layout, h),
+                ...[...layout.spots.values()].map((spot) => node(l, layout, spot, h)),
               ),
           ),
         ),
     )
 }
+
+/* The current Research screen picks one track at a time. The wiki shows every track's area in
+   reading order, with the same marks, eras and rails. */
+const tree = <Msg>(l: Lang, h: H<Msg>): View.Content<Msg> =>
+  h.div.children(
+    h.nav
+      .attr('aria-label', l.t.reference.research.treeLabel)
+      .class(
+        cx(
+          css({
+            marginBottom: '4',
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '1',
+          }),
+          'not-prose',
+        ),
+      )
+      .children(
+        ...areaTracks.map((track) =>
+          h.a
+            .key(track)
+            .attr('href', `#track-${track}`)
+            .class(
+              css({
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '2',
+                borderRadius: 'lg',
+                borderWidth: '1px',
+                borderStyle: 'solid',
+                borderColor: 'border',
+                backgroundColor: 'background',
+                paddingInline: '2.5',
+                paddingBlock: '1.5',
+                fontSize: 'type.12',
+                fontWeight: 'medium',
+                color: 'foreground',
+                textDecorationLine: 'none',
+                _hover: {
+                  backgroundColor: 'muted',
+                },
+              }),
+            )
+            .children(
+              groupBadge(
+                TRACK_GROUPS[track],
+                TRACK_ICONS[track],
+                css({ width: '6', height: '6' }),
+                h,
+              ),
+              trackLabel(l, track),
+            ),
+        ),
+      ),
+    ...areaTracks.map((track) => trackArea(l, track, h)),
+  )
 
 const byTrack = <Msg>(l: Lang, h: H<Msg>): View.Content<Msg> =>
   h.div
@@ -814,7 +870,7 @@ export const researchPages = <Msg>(l: Lang): ReadonlyArray<Page<Msg>> => {
             }),
           )
           .children(treeButton('/research', t.backToPage, Minimize2, h)),
-        tree(l, h, true),
+        tree(l, h),
       ),
   })
   const hub = pageOf<Msg>(l, {

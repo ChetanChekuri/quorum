@@ -7,10 +7,10 @@
     "./system": "./src/system.ts"
   },
   "scripts": {
-    "typecheck": "tsrs --noEmit -p tsconfig.json && effect-tsrs diagnostics --strict --project tsconfig.json",
+    "typecheck": "tsrs --noEmit -p tsconfig.json && effect-tsgo diagnostics --strict --project tsconfig.json",
     "test": "vitest run"
   },
   "dependencies": {
-    "effect": "4.1.4"
+    "effect": "4.2.0"
   }
 }

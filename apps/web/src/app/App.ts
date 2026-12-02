@@ -1,5 +1,5 @@
-import { Command, Component, Head, Router, UiSchema } from '@effect/ui'
-import { Html } from '@effect/ui/html'
+import { Command, Component, Head, Router, UiSchema } from 'effect/ui'
+import { Html } from 'effect/ui/html'
 import { Effect, Option, Schema } from 'effect'
 import { parsePrefs } from '../game/prefs-schema.ts'
 import { play, setMuted, setVolume } from '../game/sound.ts'

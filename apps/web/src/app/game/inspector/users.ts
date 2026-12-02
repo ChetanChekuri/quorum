@@ -1,7 +1,7 @@
 import { css, cx } from '@quorum/styled-system/css'
 import { formats } from '@/i18n/format.ts'
 import { copy } from '@/i18n/messages.ts'
-import type { H } from '@effect/ui/html/Html'
+import type { H } from 'effect/ui/html/Html'
 import { PROFILES, REQUEST_KINDS, type Kind } from '@quorum/simulation/catalog'
 import { regional, regionUsers } from '@quorum/simulation/regions'
 import type { ErrorCause } from '@quorum/simulation/distribution'

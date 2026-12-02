@@ -1,5 +1,5 @@
 import * as Effect from 'effect/Effect'
-import { Command } from '@effect/ui'
+import { Command } from 'effect/ui'
 import { WritePrefs } from '../commands.ts'
 import { Message } from '../message.ts'
 import type { Model } from '../model.ts'

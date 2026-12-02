@@ -1,4 +1,4 @@
-import type { H } from '@effect/ui/html/Html'
+import type { H } from 'effect/ui/html/Html'
 import type { IconNode } from 'lucide'
 
 const svgElement = <Msg>(h: H<Msg>, tag: string, attrs: Readonly<Record<string, unknown>>) => {

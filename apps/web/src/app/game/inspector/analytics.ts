@@ -7,7 +7,7 @@ import type { Game, GameNode } from '@quorum/simulation/state'
 import { money, rate } from '@quorum/ui/game/format'
 import { Message } from '@/game/message.ts'
 import { type Content, type Panel, choice, row, section, segmented } from './shared.ts'
-import type { H } from '@effect/ui/html/Html'
+import type { H } from 'effect/ui/html/Html'
 
 const sampler = (game: Game, node: GameNode, h: H<Message>): Content => {
   const t = copy(h)

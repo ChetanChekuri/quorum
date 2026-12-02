@@ -1,4 +1,4 @@
-import { Command } from '@effect/ui'
+import { Command } from 'effect/ui'
 import { encodeText } from '@quorum/simulation/codec'
 import { newGame } from '@quorum/simulation/company'
 import { Founder } from '@quorum/simulation/founder'

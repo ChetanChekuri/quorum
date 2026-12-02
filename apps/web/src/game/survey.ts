@@ -1,5 +1,5 @@
 import { Schema } from 'effect'
-import { UiSchema } from '@effect/ui'
+import { UiSchema } from 'effect/ui'
 import type { Survey } from './model.ts'
 import type { UpdateReturn } from './step.ts'
 

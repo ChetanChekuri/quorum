@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import type { View } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { RPS_PER_USER } from '@quorum/simulation/catalog'
 import { langOf } from '../i18n/lang.ts'
 import type { Locale } from '../i18n/locale.ts'

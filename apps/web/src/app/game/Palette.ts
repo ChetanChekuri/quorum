@@ -1,6 +1,6 @@
-import { Component, Mount } from '@effect/ui'
-import type { View } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import { Component, Mount } from 'effect/ui'
+import type { View } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { css, cx } from '@quorum/styled-system/css'
 import { Effect } from 'effect'
 import { Search } from 'lucide'
@@ -187,7 +187,7 @@ const row = (command: PaletteCommand, active: boolean, h: H<Message>): Content =
     .attr('type', 'button')
     .attr('role', 'option')
     .attr('tabindex', '-1')
-    .attr('aria-selected', String(active))
+    .attr('aria-selected', active ? 'true' : 'false')
     .attr('data-palette-active', active ? '' : undefined)
   const disabled = short
     ? button
@@ -197,7 +197,7 @@ const row = (command: PaletteCommand, active: boolean, h: H<Message>): Content =
     : button
   return disabled
     .on('click', () => Message.PaletteChosen({ id: command.id }))
-    .on('mouseenter', () => Message.PaletteHighlighted({ id: command.id }))
+    .on('pointerenter', () => Message.PaletteHighlighted({ id: command.id }))
     .class(
       cx(
         cx(

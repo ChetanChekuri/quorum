@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import type { View } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { css, cx, keyframes } from '@quorum/styled-system/css'
 import { copy } from '@/i18n/messages.ts'
 import { ChartLine, Lock, Mail, MessagesSquare, Plug, Wrench, X, type IconNode } from 'lucide'

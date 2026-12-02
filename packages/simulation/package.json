@@ -11,22 +11,22 @@
     "./*": "./src/*.ts"
   },
   "scripts": {
-    "typecheck": "tsrs --noEmit -p tsconfig.json && tsrs --noEmit -p tsconfig.hosts.json && effect-tsrs diagnostics --strict --project tsconfig.json",
+    "typecheck": "tsrs --noEmit -p tsconfig.json && tsrs --noEmit -p tsconfig.hosts.json && effect-tsgo diagnostics --strict --project tsconfig.json",
     "content": "cargo run --quiet --release --manifest-path ../qmc/Cargo.toml -- build content src/generated --solver solver/src/catalog.rs && solver/build.sh",
     "test": "vitest run",
     "test:full": "FULL_TESTS=1 vitest run",
     "test:engines": "vitest run --config vitest.engines.config.ts && node engines/workerd.mjs"
   },
   "dependencies": {
-    "@typeonce/effect-machine": "0.46.0",
-    "effect": "4.1.4"
+    "@typeonce/effect-machine": "0.48.0",
+    "effect": "4.2.0"
   },
   "devDependencies": {
-    "@vitest/browser-playwright": "5.1.0",
+    "@vitest/browser-playwright": "5.1.2",
     "esbuild": "0.28.2",
-    "fast-check": "4.10.2",
-    "playwright": "1.65.1",
-    "vitest": "5.1.0",
-    "workerd": "1.20261116.1"
+    "fast-check": "4.11.0",
+    "playwright": "1.65.2",
+    "vitest": "5.1.2",
+    "workerd": "1.20261201.1"
   }
 }

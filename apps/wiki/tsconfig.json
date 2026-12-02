@@ -4,8 +4,26 @@
     "types": [
       "vite/client",
       "node",
-      "@effect/ui/html/HtmlServerViteDocument",
-      "@effect/ui/html/MarkdownContent"
+      "effect/ui/html/HtmlServerViteDocument",
+      "effect/ui/html/MarkdownContent"
+    ],
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "overrides": [
+          {
+            "include": ["src/**/*.ts"],
+            "options": {
+              "allowedUnstableApis": [
+                "effect/ui",
+                "effect/ui/html",
+                "effect/ui/kit",
+                "effect/ui/testing"
+              ]
+            }
+          }
+        ]
+      }
     ]
   },
   "include": ["src/**/*.ts", "vite.site.config.ts", "vitest.config.ts", "scripts/**/*.ts"]

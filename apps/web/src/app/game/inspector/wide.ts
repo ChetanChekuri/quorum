@@ -1,5 +1,5 @@
 import { copy } from '@/i18n/messages.ts'
-import type { H } from '@effect/ui/html/Html'
+import type { H } from 'effect/ui/html/Html'
 import { has } from '@quorum/simulation/lookups'
 import type { Game, GameNode } from '@quorum/simulation/state'
 import { Message } from '@/game/message.ts'

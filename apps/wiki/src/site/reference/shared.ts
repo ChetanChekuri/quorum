@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import type { View } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { ERAS, type BuildGroup, type ResearchId } from '@quorum/simulation/catalog'
 import { css, cx } from '@quorum/styled-system/css'
 import { FIGURE } from '@quorum/ui/game/bits'

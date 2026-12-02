@@ -1,6 +1,6 @@
 import '@quorum/simulation/host/node'
-import { layerHttp } from '@effect/ui/html/HtmlServerHttp'
-import { document } from 'virtual:@effect/ui/document'
+import { layerHttp } from 'effect/ui/html/HtmlServerHttp'
+import { document } from 'virtual:effect/ui/document'
 import { pageAt } from '../site/pages.ts'
 import { loadAllProse } from '../site/content.ts'
 import '../locales/es.ts'

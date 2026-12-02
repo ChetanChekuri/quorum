@@ -121,21 +121,17 @@ const QueueEvents = Machine.eventsFromSchemas(StudyQueueEvent)
 export const studyQueueMachine = Machine.make({
   root: QueueStates,
   events: QueueEvents,
-  branches: {
-    insert: { empty: { target: 'Empty' }, working: { target: 'Working' } },
-    remove: { empty: { target: 'Empty' }, working: { target: 'Working' } },
-  },
 }).handle({
   initial: { target: 'Empty' },
   states: {
     Empty: {
       on: {
         Added: {
-          branches: 'insert',
+          branches: [{ target: 'Empty' }, { target: 'Working' }],
           resolve: ({ event, select }) =>
             event.studies.length === 0
-              ? select.empty()
-              : select.working({ data: working(event.studies) }),
+              ? select.target('Empty')
+              : select.target('Working', { data: working(event.studies) }),
         },
       },
     },
@@ -146,10 +142,12 @@ export const studyQueueMachine = Machine.make({
           data: ({ state, event }) => merge(state, event.studies, event.first),
         },
         Cancelled: {
-          branches: 'remove',
+          branches: [{ target: 'Empty' }, { target: 'Working' }],
           resolve: ({ state, event, select }) => {
             const left = without(state, event.ids)
-            return left._tag === 'Working' ? select.working({ data: left }) : select.empty()
+            return left._tag === 'Working'
+              ? select.target('Working', { data: left })
+              : select.target('Empty')
           },
         },
         Moved: {
@@ -167,10 +165,12 @@ export const studyQueueMachine = Machine.make({
           }),
         },
         Finished: {
-          branches: 'remove',
+          branches: [{ target: 'Empty' }, { target: 'Working' }],
           resolve: ({ state, select }) => {
             const left = queueOf(studyList(state).slice(1))
-            return left._tag === 'Working' ? select.working({ data: left }) : select.empty()
+            return left._tag === 'Working'
+              ? select.target('Working', { data: left })
+              : select.target('Empty')
           },
         },
       },

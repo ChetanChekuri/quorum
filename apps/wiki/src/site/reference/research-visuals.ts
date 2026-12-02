@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import type { View } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { COMPONENTS, type InsightPool, type ResearchDef } from '@quorum/simulation/catalog'
 import { css, cx } from '@quorum/styled-system/css'
 import { FIGURE } from '@quorum/ui/game/bits'
@@ -16,17 +16,23 @@ import { icon } from '../icon.ts'
  */
 export const researchMark = <Msg>(
   entry: ResearchDef,
-  size: 'sm' | 'lg',
+  size: 'sm' | 'md' | 'lg',
   muted: boolean,
   h: H<Msg>,
 ): View.Content<Msg> => {
   const look = LOOKS[entry.id]
+  const badgeSize =
+    size === 'lg'
+      ? css({ width: '11', height: '11' })
+      : size === 'md'
+        ? css({ width: '8', height: '8' })
+        : css({ width: '7', height: '7' })
   const badge =
     'component' in look
       ? groupBadge(
           COMPONENTS[look.component].group,
           COMPONENT_ICONS[look.component],
-          size === 'lg' ? css({ width: '11', height: '11' }) : css({ width: '7', height: '7' }),
+          badgeSize,
           h,
           muted,
         )
@@ -35,7 +41,7 @@ export const researchMark = <Msg>(
           'glyph' in look
             ? look.glyph
             : { path: 'logo' in look ? STACK_LOGOS[look.logo].path : look.brand.path },
-          size === 'lg' ? css({ width: '11', height: '11' }) : css({ width: '7', height: '7' }),
+          badgeSize,
           h,
           muted,
           colorOf(look),

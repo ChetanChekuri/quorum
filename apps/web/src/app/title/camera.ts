@@ -1,4 +1,4 @@
-import { Component, Mount } from '@effect/ui'
+import { Component, Mount } from 'effect/ui'
 import { Effect } from 'effect'
 import { play } from '../../game/sound.ts'
 

@@ -1,5 +1,5 @@
 import { copy } from '@/i18n/messages.ts'
-import type { H } from '@effect/ui/html/Html'
+import type { H } from 'effect/ui/html/Html'
 import { DEPLOY_STRATEGIES, DEPLOY_STRATEGY_IDS } from '@quorum/simulation/catalog'
 import { deploysPerDay } from '@quorum/simulation/team'
 import { burnOf } from '@quorum/simulation/lookups'

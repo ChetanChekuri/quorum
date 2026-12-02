@@ -1,7 +1,7 @@
 import { css } from '@quorum/styled-system/css'
 import { formats } from '@/i18n/format.ts'
 import { copy } from '@/i18n/messages.ts'
-import type { H } from '@effect/ui/html/Html'
+import type { H } from 'effect/ui/html/Html'
 import { CDN_TTLS, CACHE_KEYS } from '@quorum/simulation/catalog'
 import type { GameNode, CacheKey } from '@quorum/simulation/state'
 import { Message } from '@/game/message.ts'

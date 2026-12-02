@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import type { View } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { COMPONENTS, type BuildGroup, type ComponentId } from '@quorum/simulation/catalog'
 import { COMPONENT_ICONS } from '@quorum/ui/game/component-icons'
 import { css, cx } from '@quorum/styled-system/css'

@@ -1,6 +1,6 @@
 import { css } from '@quorum/styled-system/css'
 import { copy } from '@/i18n/messages.ts'
-import type { H } from '@effect/ui/html/Html'
+import type { H } from 'effect/ui/html/Html'
 import {
   AUTH_CHECK_MS,
   GATEWAY_AUTH_MS,

@@ -1,4 +1,4 @@
-import { Command } from '@effect/ui'
+import { Command } from 'effect/ui'
 import { Option } from 'effect'
 
 export type IssuedCommand<Message, R = never> = Extract<

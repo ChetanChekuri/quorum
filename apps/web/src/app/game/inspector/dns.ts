@@ -1,6 +1,6 @@
 import { formats } from '@/i18n/format.ts'
 import { copy } from '@/i18n/messages.ts'
-import type { H } from '@effect/ui/html/Html'
+import type { H } from 'effect/ui/html/Html'
 import { DNS_TTLS } from '@quorum/simulation/catalog'
 import { has } from '@quorum/simulation/lookups'
 import type { GameNode } from '@quorum/simulation/state'

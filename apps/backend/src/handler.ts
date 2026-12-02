@@ -1,10 +1,8 @@
 import * as Sentry from '@sentry/cloudflare'
-import { SentryEffectLogger, SentryEffectTracer } from '@sentry/effect'
+import * as SentryEffect from '@sentry/effect'
 import { Cause, ErrorReporter, Schema } from 'effect'
 import * as HttpRouter from 'effect/http/HttpRouter'
 import * as Layer from 'effect/Layer'
-import * as Logger from 'effect/Logger'
-import * as Tracer from 'effect/Tracer'
 import { RpcSerialization, RpcServer } from 'effect/rpc'
 import { Api, ApiError, RPC_PATH } from '@quorum/rpc'
 import { RoomDirectory } from './contexts/room/directory.ts'
@@ -42,11 +40,7 @@ const SentryErrors = ErrorReporter.layer(
   { mergeWithExisting: true },
 )
 
-const SentryLive = Layer.mergeAll(
-  SentryErrors,
-  Layer.succeed(Tracer.Tracer, SentryEffectTracer),
-  Logger.layer([SentryEffectLogger], { mergeWithExisting: true }),
-)
+const SentryLive = Layer.mergeAll(SentryErrors, SentryEffect.layerTracer, SentryEffect.layerLogger)
 
 export type HandlerInput = Readonly<{
   feedback: SqlRunner

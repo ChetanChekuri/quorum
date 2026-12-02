@@ -1,5 +1,5 @@
 import { copy } from '@/i18n/messages.ts'
-import type { H } from '@effect/ui/html/Html'
+import type { H } from 'effect/ui/html/Html'
 import { COLLECTORS, GOGC, RUNTIMES } from '@quorum/simulation/catalog'
 import { regional } from '@quorum/simulation/regions'
 import { has } from '@quorum/simulation/lookups'

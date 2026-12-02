@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import type { View } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import { css, cx } from '@quorum/styled-system/css'
 import type { IconNode } from 'lucide'
 import { ChevronRight, X } from 'lucide'
@@ -264,7 +264,7 @@ export const choice = (
     )
   const hoverable =
     hover !== undefined && !selected && ready
-      ? base.on('mouseenter', () => hover).on('mouseleave', () => Message.OptionLeft())
+      ? base.on('pointerenter', () => hover).on('pointerleave', () => Message.OptionLeft())
       : base
   return hoverable.children(...children)
 }

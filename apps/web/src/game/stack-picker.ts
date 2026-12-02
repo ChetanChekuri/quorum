@@ -1,5 +1,5 @@
 import { Schema } from 'effect'
-import { UiSchema } from '@effect/ui'
+import { UiSchema } from 'effect/ui'
 
 export const StackPicker = Schema.Struct({
   query: Schema.String,

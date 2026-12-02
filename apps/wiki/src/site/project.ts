@@ -1,4 +1,4 @@
-import { Query } from '@effect/ui'
+import { Query } from 'effect/ui'
 import { Effect, Schema } from 'effect'
 import { REPOSITORY_API } from '../site.ts'
 

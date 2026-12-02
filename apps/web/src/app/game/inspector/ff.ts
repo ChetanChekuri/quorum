@@ -1,6 +1,6 @@
 import { css } from '@quorum/styled-system/css'
 import { copy } from '@/i18n/messages.ts'
-import type { H } from '@effect/ui/html/Html'
+import type { H } from 'effect/ui/html/Html'
 import { BAD_DEPLOY_ERRORS, ROLLOUT_STEPS } from '@quorum/simulation/catalog'
 import { badDeployShareOf, blastService, rolloutOf } from '@quorum/simulation/team'
 import { liveFeatures } from '@quorum/simulation/features'

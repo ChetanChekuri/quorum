@@ -1,5 +1,5 @@
-import { Command, Component, Head, Router, UiSchema } from '@effect/ui'
-import { Html, HtmlHead } from '@effect/ui/html'
+import { Command, Component, Head, Router, UiSchema } from 'effect/ui'
+import { Html, HtmlHead } from 'effect/ui/html'
 import { Effect, Schema } from 'effect'
 import { css, cx } from '@quorum/styled-system/css'
 import { langOf } from '../i18n/lang.ts'

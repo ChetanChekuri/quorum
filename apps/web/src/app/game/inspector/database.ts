@@ -1,6 +1,6 @@
 import { css } from '@quorum/styled-system/css'
 import { copy, type Messages } from '@/i18n/messages.ts'
-import type { H } from '@effect/ui/html/Html'
+import type { H } from 'effect/ui/html/Html'
 import {
   BACKUPS,
   SHARD_COUNTS,

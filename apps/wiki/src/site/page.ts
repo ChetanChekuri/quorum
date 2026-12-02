@@ -1,5 +1,5 @@
-import type { View } from '@effect/ui'
-import type { H } from '@effect/ui/html/Html'
+import type { View } from 'effect/ui'
+import type { H } from 'effect/ui/html/Html'
 import type { Section } from '../frontmatter.ts'
 import type { Locale } from '../i18n/locale.ts'
 
