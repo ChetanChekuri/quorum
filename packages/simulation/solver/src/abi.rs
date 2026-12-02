@@ -680,3 +680,69 @@ pub fn node_of(row: &[f64]) -> Node {
         shut: flag(S_SHUT),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The host writes one Node per `SCALARS` row, so a field added past the
+    /// last constant would read zero for every Node.
+    #[test]
+    fn every_node_field_fits_in_a_scalar_row() {
+        const { assert!(S_SHED < SCALARS && S_DEGRADE < SCALARS) };
+        let row = vec![0.0; SCALARS];
+        let node = node_of(&row);
+        assert_eq!(node.type_code, 0);
+        assert!(!node.down);
+    }
+
+    #[test]
+    fn a_node_row_reads_its_slots() {
+        let mut row = vec![0.0; SCALARS];
+        row[S_ID] = 7.0;
+        row[S_TYPE_CODE] = component::SERVER as f64;
+        row[S_DOWN] = 1.0;
+        row[S_DOWN_OOM] = 1.0;
+        row[S_CLUSTER] = -1.0;
+        row[S_CERT_UNTIL] = -1.0;
+        row[S_BLAST] = 0.0;
+        let node = node_of(&row);
+        assert_eq!(node.id, 7);
+        assert_eq!(node.type_code, component::SERVER);
+        assert!(node.down);
+        assert!(node.down_oom);
+        assert_eq!(node.cluster, NO_NODE);
+        assert_eq!(node.cert_expires_at_seconds, None);
+        assert_eq!(node.blast, 1.0, "an unwritten blast covers the whole Node");
+    }
+
+    #[test]
+    fn a_certificate_that_expires_is_read_as_a_time() {
+        let mut row = vec![0.0; SCALARS];
+        row[S_CERT_UNTIL] = 42.0;
+        assert_eq!(node_of(&row).cert_expires_at_seconds, Some(42.0));
+    }
+
+    #[test]
+    fn research_bits_arrive_little_endian() {
+        let mut bytes = vec![0u8; RESEARCH_COUNT.div_ceil(BITS_PER_BYTE)];
+        bytes[0] = 0b0000_0101;
+        bytes[1] = 0b1000_0000;
+        let bits = research_of(&bytes);
+        assert_eq!(bits[0] & 0b1, 1, "research 0 is set");
+        assert_eq!((bits[0] >> 2) & 1, 1, "research 2 is set");
+        assert_eq!((bits[0] >> 1) & 1, 0, "research 1 is clear");
+        assert_eq!((bits[0] >> 15) & 1, 1, "research 15 is set");
+    }
+
+    #[test]
+    fn an_unknown_incident_is_refused_rather_than_guessed() {
+        assert_eq!(incident_of(0), None);
+        let known = INCIDENT_IDS
+            .iter()
+            .position(|id| *id == "bad-deploy")
+            .expect("bad-deploy is in the catalog");
+        assert_eq!(incident_of(known + INCIDENT_CODE_OFFSET), Some(Incident::BadDeploy));
+        assert_eq!(incident_of(INCIDENT_IDS.len() + INCIDENT_CODE_OFFSET), None);
+    }
+}

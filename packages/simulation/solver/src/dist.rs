@@ -475,3 +475,130 @@ pub fn hedged(call: Outcome) -> Outcome {
     next.tail_ms = call.tail_ms / HEDGED_COPIES;
     next
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn close(a: f64, b: f64) -> bool {
+        (a - b).abs() <= 1e-9 * a.abs().max(b.abs()).max(1.0)
+    }
+
+    #[test]
+    fn a_single_entry_blend_is_that_entry() {
+        let entry = through_one(hop(3.0, 7.0), answered(2.0, 4.0), false);
+        let mixed = blend(&[(entry, 5.0)]).expect("one entry blends");
+        assert!(close(mixed.success, entry.success));
+        assert!(close(mixed.fixed_ms, entry.fixed_ms));
+        assert!(close(mixed.variable_ms, entry.variable_ms));
+        assert!(close(mixed.tail_p, entry.tail_p));
+        for cause in 0..CAUSE_COUNT {
+            assert!(close(mixed.fail[cause], entry.fail[cause]), "cause {cause}");
+        }
+    }
+
+    #[test]
+    fn no_entries_has_nothing_to_blend() {
+        assert!(blend(&[]).is_none());
+        assert!(blend(&[(answered(1.0, 1.0), 0.0)]).is_none());
+    }
+
+    #[test]
+    fn going_through_never_keeps_more_than_its_own_share() {
+        let failing = failed(DROPPED);
+        let ok = answered(1.0, 1.0);
+        for share in [0.0, 0.25, 1.0] {
+            let own = Hop {
+                share,
+                ..hop(0.0, 0.0)
+            };
+            let out = through(own, &[(failing, 1.0), (ok, 2.0)], false);
+            assert!(out.success <= share + 1e-12, "share {share} gave {}", out.success);
+            assert!(out.success >= 0.0);
+        }
+    }
+
+    #[test]
+    fn a_share_of_zero_reaches_nothing() {
+        let own = Hop {
+            share: 0.0,
+            ..hop(1.0, 1.0)
+        };
+        let out = through_one(own, answered(1.0, 1.0), false);
+        assert_eq!(out.success, 0.0);
+    }
+
+    #[test]
+    fn every_failure_leaves_one_cause() {
+        let out = through_one(hop(0.0, 0.0), failed(TIMEOUT), false);
+        let total: f64 = out.fail.iter().sum();
+        assert!(close(total, 1.0));
+        assert!(close(out.fail[TIMEOUT], 1.0));
+    }
+
+    #[test]
+    fn decay_falls_from_one_to_zero() {
+        assert_eq!(decay(0.0), 1.0);
+        assert_eq!(decay(-5.0), 1.0);
+        assert_eq!(decay(DECAY_UNDERFLOW_X + 1.0), 0.0);
+        let mut last = 1.0;
+        for x in [0.5, 1.0, 5.0, 20.0] {
+            let value = decay(x);
+            assert!(value < last, "decay({x}) = {value} did not fall below {last}");
+            assert!(value >= 0.0);
+            last = value;
+        }
+    }
+
+    #[test]
+    fn percentile_moves_up_with_q() {
+        let out = answered(10.0, 5.0);
+        let p50 = percentile(&out, 0.5);
+        let p99 = percentile(&out, 0.99);
+        assert!(p50 < p99, "p50 {p50} should sit below p99 {p99}");
+        assert!(p50 >= out.fixed_ms);
+    }
+
+    #[test]
+    fn a_timed_out_call_keeps_its_success_and_failure() {
+        let out = timed_out(answered(10.0, 5.0), 1.0);
+        assert!(out.success < 1.0);
+        assert!(out.fail[TIMEOUT] > 0.0);
+    }
+
+    #[test]
+    fn one_retry_leaves_a_fourth_power_of_failure() {
+        let half = Outcome {
+            success: 0.5,
+            ..answered(1.0, 0.0)
+        };
+        let once = retried(half, 1.0);
+        assert!(close(once.success, 1.0 - 0.5f64.powi(4)));
+    }
+
+    #[test]
+    fn attempts_grow_with_failure() {
+        assert_eq!(attempts_for(0.0), 1.0);
+        assert_eq!(task_attempts(0.0, 3.0), 1.0);
+        assert_eq!(task_attempts(0.5, 3.0), 1.75);
+        assert_eq!(task_lost(0.5, 3.0), 0.125);
+        let mut last = 0.0;
+        for failure in [0.1, 0.5, 0.9] {
+            let attempts = attempts_for(failure);
+            assert!(attempts > last);
+            last = attempts;
+        }
+    }
+
+    #[test]
+    fn a_hedged_call_is_faster_but_less_sure_of_its_tail() {
+        let call = Outcome {
+            tail_p: 0.5,
+            tail_ms: 100.0,
+            ..answered(10.0, 5.0)
+        };
+        let next = hedged(call);
+        assert!(next.variable_ms < call.variable_ms);
+        assert!(next.tail_p < call.tail_p);
+    }
+}
