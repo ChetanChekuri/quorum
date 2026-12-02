@@ -1,5 +1,4 @@
 use crate::catalog::*;
-use crate::dist::CAUSE_COUNT;
 use crate::ledger::{Keyed, Ledger, LinkRow, NodeRow};
 use crate::model::{Gauge, Order, Resources};
 
@@ -169,8 +168,8 @@ impl Wire {
         }
         wire.num(ledger.demand);
         wire.num(ledger.served);
-        for cause in 0..CAUSE_COUNT {
-            wire.num(ledger.errors[cause]);
+        for error in &ledger.errors {
+            wire.num(*error);
         }
         for figure in [
             ledger.error_share,
