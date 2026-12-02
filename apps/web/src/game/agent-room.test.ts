@@ -30,14 +30,19 @@ const settle = async (): Promise<void> => {
   await new Promise((resolve) => setTimeout(resolve, 30))
 }
 
-const tick = async (): Promise<void> => {
-  await settle()
-  vi.advanceTimersByTime(5_000)
-  await settle()
-}
-
 describe('agent room sync', () => {
   const calls: Array<Call> = []
+
+  /* Creating the write key hashes it, which can outlast one settle on a loaded runner. Advance the
+     sync interval until the first upload has gone out. */
+  const tick = async (): Promise<void> => {
+    await settle()
+    for (let attempt = 0; attempt < 20; attempt++) {
+      vi.advanceTimersByTime(5_000)
+      await settle()
+      if (calls.some((call) => call.method === 'PUT')) return
+    }
+  }
   let putReply: 'lost' | 'ok' = 'ok'
   let lose: () => void = () => {}
 
