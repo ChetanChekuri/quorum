@@ -9,6 +9,12 @@ toc: top
 
 Quorum has no versions. It changes all the time, and this page lists the latest days, newest first, so you can see what moved since you last played. A page on this wiki can lag behind the game by a few days. Older days are in the [full changelog](/about/changelog/all).
 
+## Tuesday, 1 December 2026
+
+### Changed
+
+- Add the changelog entry for 2026-11-30 ([182e0dc](https://github.com/elianiva/quorum/commit/182e0dcea15edc935b275edaf2875ac783a2c177))
+
 ## Monday, 30 November 2026
 
 ### Changed
@@ -134,28 +140,3 @@ Quorum has no versions. It changes all the time, and this page lists the latest 
 - Write the catalog in Lisp and compile it with qmc ([bbfaf6c](https://github.com/elianiva/quorum/commit/bbfaf6ccbcba4c0ed8a7282cd56d511b6025616e))
 - Hang Settings from its own line and frame each new menu column in full ([6c2f4e8](https://github.com/elianiva/quorum/commit/6c2f4e8e04c41834a7523a5d41579a4b31d6e57c))
 - Give every Sandbox Easy mode's pause and speed controls ([ecccd2a](https://github.com/elianiva/quorum/commit/ecccd2a99fcf990ea7bd4b0b71663470dea88d3e))
-
-## Tuesday, 24 November 2026
-
-### Changed
-
-- Fit the phone Board at a readable scale ([84b8085](https://github.com/elianiva/quorum/commit/84b808569e8d2010d961d80b159de5a615a9c3fd))
-- Keep the exit survey and the next Venture in view ([a9784fc](https://github.com/elianiva/quorum/commit/a9784fc50e4197e2e600e4a3c4fd1cdb71568501))
-- Cover the remaining refusal paths with affordances and translations ([27c2549](https://github.com/elianiva/quorum/commit/27c254983500e7d81d2df8650392f16b434bffcc))
-- Make the first minute of a Company easier to start ([f0ddf11](https://github.com/elianiva/quorum/commit/f0ddf1140f5c44070eb3ef19f81597f6cfddcf02))
-- Add the changelog entry for 2026-11-23 (#68) ([7e67fcd](https://github.com/elianiva/quorum/commit/7e67fcd1a7487e10a8a59cc6ddbcc1dce07534a0))
-- Build the generated catalog and solver.wasm instead of committing them ([7afd353](https://github.com/elianiva/quorum/commit/7afd35330363983e3fd6a4c6ec6d6a585c93f98d))
-- Document the qmc content compiler and where catalog data lives ([801b470](https://github.com/elianiva/quorum/commit/801b470b5935d839b3756d2d06e7cf2d02d9c90d))
-- Move the GPU precision and cache stampede locks to gates ([93f51b6](https://github.com/elianiva/quorum/commit/93f51b689af243d18b24aed53fea618f81c0d084))
-- Declare research gates in content and refuse locked settings from GATES ([64f686b](https://github.com/elianiva/quorum/commit/64f686be274b2e548e7b1d73008b3a1c09d56291))
-- Move the features table to content, with its defaults as a spread record ([1be2b71](https://github.com/elianiva/quorum/commit/1be2b7140c21480dd74832924f1ad0a2fe2db39f))
-- Move the ventures table to content, with its defaults as a spread record ([5ee1740](https://github.com/elianiva/quorum/commit/5ee1740a736e0f61491264e800cf4e5d306b8279))
-- Move the achievements table to content ([12faed4](https://github.com/elianiva/quorum/commit/12faed4cab418c2131c73b0de58fed2a9b409bbd))
-- Move the ws component's data tables to content ([8e8cd90](https://github.com/elianiva/quorum/commit/8e8cd908047b8641bd8eaf423b46a3b42dfa8bfb))
-- Move the worker component's data tables to content ([187d683](https://github.com/elianiva/quorum/commit/187d68330c7126edcd99a1cdecc657dec331d054))
-- Move the wide component's data tables to content ([8eb095a](https://github.com/elianiva/quorum/commit/8eb095a049900064cd633c54757009c1d86caa20))
-- Move the warehouse component's data tables to content ([3f07127](https://github.com/elianiva/quorum/commit/3f071276efa218f17d255f3bee2c34ca893cc52b))
-- Move the waf component's data tables to content ([7e41dcf](https://github.com/elianiva/quorum/commit/7e41dcf417680760ddf6986df2312714bb19ce63))
-- Move the vec component's data tables to content ([56f8b3e](https://github.com/elianiva/quorum/commit/56f8b3e59e0d2a6c835747e591d17059989acdde))
-- Move the storage component's data tables to content ([d360ee8](https://github.com/elianiva/quorum/commit/d360ee81c02570867ec471931bc1699fd7d78b25))
-- Move the server component's data tables to content ([d3a8c00](https://github.com/elianiva/quorum/commit/d3a8c00645a62b8c3fb33daeb7fa36184c743e87))
