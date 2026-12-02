@@ -1,4 +1,5 @@
 use crate::catalog::*;
+use crate::dist::combine_tail;
 use crate::extra::*;
 use crate::pass::{Calls, Code};
 
@@ -1507,19 +1508,6 @@ pub fn server_model_shed(
 }
 
 #[inline]
-fn combine_tail(a_p: f64, a_ms: f64, b_p: f64, b_ms: f64) -> (f64, f64) {
-    let either_p = 1.0 - (1.0 - a_p) * (1.0 - b_p);
-    (
-        either_p,
-        if a_p + b_p > 0.0 {
-            (a_p * a_ms + b_p * b_ms) / (a_p + b_p)
-        } else {
-            0.0
-        },
-    )
-}
-
-#[inline]
 pub fn wait_of(calls: &Calls, latency: &[f64; NK]) -> f64 {
     let mut sum = 0.0;
     for (&count, &each) in calls.iter().zip(&latency[NR..]) {
@@ -2546,8 +2534,6 @@ pub fn database_model(
     let per_request = cores.min(1.0);
     let cost = db_cpu(game, node, arriving, cores, scatter, disk, database_count);
     let DbCpu {
-        warmth,
-        scan,
         retention,
         scans,
         evicted,
@@ -2560,7 +2546,6 @@ pub fn database_model(
         scan_cpu,
         ..
     } = cost;
-    let _ = (warmth, scan);
 
     let reads = arriving[NR + backend::Q_READ];
     let writes = arriving[NR + backend::Q_WRITE];
