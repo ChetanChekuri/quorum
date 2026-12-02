@@ -229,25 +229,6 @@ impl Inputs {
         self.scalars.get(slot).copied().unwrap_or(0.0)
     }
 
-    pub fn column(&self, slot: usize) -> Vec<f64> {
-        let count = self.scalars.len() / SCALARS;
-        (0..count)
-            .map(|node| {
-                self.scalars
-                    .get(node * SCALARS + slot)
-                    .copied()
-                    .unwrap_or(0.0)
-            })
-            .collect()
-    }
-
-    pub fn flags(&self, slot: usize) -> Vec<bool> {
-        self.column(slot)
-            .into_iter()
-            .map(|value| value != 0.0)
-            .collect()
-    }
-
     #[inline]
     pub fn row(&self, node: usize) -> &[f64] {
         let start = node.saturating_mul(SCALARS);
