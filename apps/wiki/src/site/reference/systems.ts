@@ -16,7 +16,7 @@ import {
 } from '@quorum/simulation/catalog'
 import { SANDBOX_IDS, SANDBOX_THEMES } from '@quorum/simulation/sandbox-ids'
 import { type GuidedSummary } from '@quorum/simulation/sandbox-summary'
-import { css } from '@quorum/styled-system/css'
+import { css, cx } from '@quorum/styled-system/css'
 import { compact, money } from '@quorum/ui/game/format'
 import { proseStyle } from '../../prose-style.ts'
 import type { Page } from '../page.ts'
@@ -460,6 +460,22 @@ const sandbox = <Msg>(l: Lang, def: GuidedSummary): Page<Msg> => {
   })
 }
 
+const SANDBOX_GRID = css({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(1, minmax(0, 1fr))',
+  columnGap: '6',
+  rowGap: '1.5',
+  marginTop: '2',
+  paddingLeft: '0',
+  listStyle: 'none',
+  '@media (min-width: 600px)': {
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+  },
+  '@media (min-width: 900px)': {
+    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+  },
+})
+
 export const systemPages = <Msg>(l: Lang): ReadonlyArray<Page<Msg>> => {
   const t = l.t.reference.sandboxes
   const sandboxes = SANDBOX_IDS.map((id) => sandbox<Msg>(l, l.cat.GUIDED[id]))
@@ -488,11 +504,13 @@ export const systemPages = <Msg>(l: Lang): ReadonlyArray<Page<Msg>> => {
             section(
               themeTitles[index] ?? { id: theme.key, text: theme.key },
               [
-                h.ul.children(
-                  ...theme.sandboxes.map((id) =>
-                    h.li.key(id).children(link(sandboxPath(id), l.cat.GUIDED[id].name, h)),
+                h.ul
+                  .class(cx(SANDBOX_GRID, 'not-prose'))
+                  .children(
+                    ...theme.sandboxes.map((id) =>
+                      h.li.key(id).children(link(sandboxPath(id), l.cat.GUIDED[id].name, h)),
+                    ),
                   ),
-                ),
               ],
               h,
             ),
