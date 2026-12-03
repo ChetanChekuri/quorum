@@ -645,9 +645,7 @@ impl Lower {
                 self.catalog.sandbox_themes.extend(themes);
             }
             "sandbox-research" => {
-                if let Some(research) =
-                    crate::sandbox::lower_research(form, &mut self.sink)
-                {
+                if let Some(research) = crate::sandbox::lower_research(form, &mut self.sink) {
                     self.catalog.sandbox_research.push(research);
                 }
             }

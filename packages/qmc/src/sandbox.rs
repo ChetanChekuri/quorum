@@ -126,27 +126,133 @@ struct ConditionKind {
 }
 
 const CONDITIONS: &[ConditionKind] = &[
-    ConditionKind { name: "apdex", args: &[("target", "apdex", ArgType::Share)], optional: 0 },
-    ConditionKind { name: "serve", args: &[("apdex", "apdex", ArgType::Share)], optional: 0 },
-    ConditionKind { name: "within", args: &[("apdex", "apdex", ArgType::Share), ("burn", "burn", ArgType::Number)], optional: 0 },
-    ConditionKind { name: "draining", args: &[("apdex", "apdex", ArgType::Share), ("depth", "depth", ArgType::Number)], optional: 0 },
-    ConditionKind { name: "fast", args: &[("p99", "p99", ArgType::Number)], optional: 0 },
-    ConditionKind { name: "checkout", args: &[("apdex", "apdex", ArgType::Share)], optional: 0 },
-    ConditionKind { name: "steady-reads", args: &[("p99", "p99", ArgType::Number), ("burn", "burn", ArgType::Number)], optional: 1 },
-    ConditionKind { name: "fresh", args: &[], optional: 0 },
-    ConditionKind { name: "nearby", args: &[("apdex", "apdex", ArgType::Share), ("mean", "mean", ArgType::Number)], optional: 0 },
-    ConditionKind { name: "keeps-customers", args: &[("apdex", "apdex", ArgType::Share), ("min-users", "minUsers", ArgType::Number)], optional: 0 },
-    ConditionKind { name: "delivering", args: &[], optional: 0 },
-    ConditionKind { name: "answering", args: &[("apdex", "apdex", ArgType::Share), ("unless", "unless", ArgType::Unless), ("tolerance", "tolerance", ArgType::Number)], optional: 0 },
-    ConditionKind { name: "uncompromised", args: &[("apdex", "apdex", ArgType::Share)], optional: 0 },
-    ConditionKind { name: "back-within", args: &[("seconds", "seconds", ArgType::Number)], optional: 0 },
-    ConditionKind { name: "drilled", args: &[], optional: 0 },
-    ConditionKind { name: "drilled-and-quiet", args: &[], optional: 0 },
-    ConditionKind { name: "shielded", args: &[("apdex", "apdex", ArgType::Share)], optional: 0 },
-    ConditionKind { name: "shut-out", args: &[("incident", "incident", ArgType::Incident), ("min-users", "minUsers", ArgType::Number)], optional: 0 },
-    ConditionKind { name: "no-personal-page", args: &[], optional: 0 },
-    ConditionKind { name: "connected", args: &[("apdex", "apdex", ArgType::Share)], optional: 0 },
-    ConditionKind { name: "kept-most", args: &[("apdex", "apdex", ArgType::Share)], optional: 0 },
+    ConditionKind {
+        name: "apdex",
+        args: &[("target", "apdex", ArgType::Share)],
+        optional: 0,
+    },
+    ConditionKind {
+        name: "serve",
+        args: &[("apdex", "apdex", ArgType::Share)],
+        optional: 0,
+    },
+    ConditionKind {
+        name: "within",
+        args: &[
+            ("apdex", "apdex", ArgType::Share),
+            ("burn", "burn", ArgType::Number),
+        ],
+        optional: 0,
+    },
+    ConditionKind {
+        name: "draining",
+        args: &[
+            ("apdex", "apdex", ArgType::Share),
+            ("depth", "depth", ArgType::Number),
+        ],
+        optional: 0,
+    },
+    ConditionKind {
+        name: "fast",
+        args: &[("p99", "p99", ArgType::Number)],
+        optional: 0,
+    },
+    ConditionKind {
+        name: "checkout",
+        args: &[("apdex", "apdex", ArgType::Share)],
+        optional: 0,
+    },
+    ConditionKind {
+        name: "steady-reads",
+        args: &[
+            ("p99", "p99", ArgType::Number),
+            ("burn", "burn", ArgType::Number),
+        ],
+        optional: 1,
+    },
+    ConditionKind {
+        name: "fresh",
+        args: &[],
+        optional: 0,
+    },
+    ConditionKind {
+        name: "nearby",
+        args: &[
+            ("apdex", "apdex", ArgType::Share),
+            ("mean", "mean", ArgType::Number),
+        ],
+        optional: 0,
+    },
+    ConditionKind {
+        name: "keeps-customers",
+        args: &[
+            ("apdex", "apdex", ArgType::Share),
+            ("min-users", "minUsers", ArgType::Number),
+        ],
+        optional: 0,
+    },
+    ConditionKind {
+        name: "delivering",
+        args: &[],
+        optional: 0,
+    },
+    ConditionKind {
+        name: "answering",
+        args: &[
+            ("apdex", "apdex", ArgType::Share),
+            ("unless", "unless", ArgType::Unless),
+            ("tolerance", "tolerance", ArgType::Number),
+        ],
+        optional: 0,
+    },
+    ConditionKind {
+        name: "uncompromised",
+        args: &[("apdex", "apdex", ArgType::Share)],
+        optional: 0,
+    },
+    ConditionKind {
+        name: "back-within",
+        args: &[("seconds", "seconds", ArgType::Number)],
+        optional: 0,
+    },
+    ConditionKind {
+        name: "drilled",
+        args: &[],
+        optional: 0,
+    },
+    ConditionKind {
+        name: "drilled-and-quiet",
+        args: &[],
+        optional: 0,
+    },
+    ConditionKind {
+        name: "shielded",
+        args: &[("apdex", "apdex", ArgType::Share)],
+        optional: 0,
+    },
+    ConditionKind {
+        name: "shut-out",
+        args: &[
+            ("incident", "incident", ArgType::Incident),
+            ("min-users", "minUsers", ArgType::Number),
+        ],
+        optional: 0,
+    },
+    ConditionKind {
+        name: "no-personal-page",
+        args: &[],
+        optional: 0,
+    },
+    ConditionKind {
+        name: "connected",
+        args: &[("apdex", "apdex", ArgType::Share)],
+        optional: 0,
+    },
+    ConditionKind {
+        name: "kept-most",
+        args: &[("apdex", "apdex", ArgType::Share)],
+        optional: 0,
+    },
 ];
 
 const UNLESS: &[&str] = &["rolling-back", "config-answered"];
@@ -169,8 +275,12 @@ fn name_of(sexp: &Sexp) -> Option<Name> {
 fn name(sexp: &Sexp, what: &str, sink: &mut Sink) -> Option<Name> {
     name_of(sexp).or_else(|| {
         sink.push(
-            fail("expected-name", sexp.span, format!("{what} is a name, found {}", sexp.describe()))
-                .label("expected a name"),
+            fail(
+                "expected-name",
+                sexp.span,
+                format!("{what} is a name, found {}", sexp.describe()),
+            )
+            .label("expected a name"),
         );
         None
     })
@@ -181,8 +291,12 @@ fn string(sexp: &Sexp, what: &str, sink: &mut Sink) -> Option<String> {
         Kind::Str(s) => Some(s.clone()),
         _ => {
             sink.push(
-                fail("expected-text", sexp.span, format!("{what} is a string, found {}", sexp.describe()))
-                    .label("expected a string"),
+                fail(
+                    "expected-text",
+                    sexp.span,
+                    format!("{what} is a string, found {}", sexp.describe()),
+                )
+                .label("expected a string"),
             );
             None
         }
@@ -195,8 +309,12 @@ fn flag(sexp: &Sexp, what: &str, sink: &mut Sink) -> Option<bool> {
         Some("false") => Some(false),
         _ => {
             sink.push(
-                fail("expected-flag", sexp.span, format!("{what} is true or false, found {}", sexp.describe()))
-                    .label("expected true or false"),
+                fail(
+                    "expected-flag",
+                    sexp.span,
+                    format!("{what} is true or false, found {}", sexp.describe()),
+                )
+                .label("expected true or false"),
             );
             None
         }
@@ -246,7 +364,11 @@ fn share(sexp: &Sexp, what: &str, sink: &mut Sink) -> Option<Number> {
         return None;
     };
     if n.unit != Unit::None && n.unit != Unit::Percent {
-        sink.push(fail("unit", sexp.span, format!("{what} is a share, found {n}")));
+        sink.push(fail(
+            "unit",
+            sexp.span,
+            format!("{what} is a share, found {n}"),
+        ));
         return None;
     }
     let value = n.base();
@@ -287,7 +409,11 @@ fn pairs<'a>(
             continue;
         };
         if !allowed.is_empty() && !allowed.contains(&key) {
-            let mut d = fail("unknown-key", items[at].span, format!("{what} takes no `:{key}`"));
+            let mut d = fail(
+                "unknown-key",
+                items[at].span,
+                format!("{what} takes no `:{key}`"),
+            );
             if let Some(s) = suggest(key, allowed.iter().copied()) {
                 d = d.help(format!("did you mean `:{s}`?"));
             }
@@ -295,14 +421,22 @@ fn pairs<'a>(
             ok = false;
         }
         let Some(value) = items.get(at + 1) else {
-            sink.push(fail("missing-value", items[at].span, format!("`:{key}` needs a value")));
+            sink.push(fail(
+                "missing-value",
+                items[at].span,
+                format!("`:{key}` needs a value"),
+            ));
             return None;
         };
         if !repeatable.contains(&key) {
             if let Some(first) = seen.insert(key, items[at].span) {
                 sink.push(
-                    fail("duplicate-key", items[at].span, format!("`:{key}` is given twice"))
-                        .note(first, "first given here"),
+                    fail(
+                        "duplicate-key",
+                        items[at].span,
+                        format!("`:{key}` is given twice"),
+                    )
+                    .note(first, "first given here"),
                 );
                 ok = false;
             }
@@ -322,8 +456,7 @@ fn required<'a>(
 ) -> Option<&'a Sexp> {
     one(fields, key).or_else(|| {
         sink.push(
-            fail("missing-key", span, format!("{what} needs `:{key}`"))
-                .label(format!("no :{key}")),
+            fail("missing-key", span, format!("{what} needs `:{key}`")).label(format!("no :{key}")),
         );
         None
     })
@@ -346,12 +479,25 @@ fn many<'a>(fields: &[(&str, &'a Sexp)], key: &str) -> Vec<&'a Sexp> {
 
 pub fn lower_sandbox(form: &Sexp, sink: &mut Sink) -> Option<Sandbox> {
     const KEYS: &[&str] = &[
-        "name", "theme", "era", "users", "research", "mix", "cash", "node", "link", "objective",
+        "name",
+        "theme",
+        "era",
+        "users",
+        "research",
+        "mix",
+        "cash",
+        "node",
+        "link",
+        "objective",
     ];
     const REPEAT: &[&str] = &["node", "link", "objective"];
     let items = form.list()?;
     let Some(id) = items.get(1).and_then(|s| name(s, "a Sandbox id", sink)) else {
-        sink.push(fail("bad-form", form.span, "write (sandbox ID :name … :theme … :era … :users …)"));
+        sink.push(fail(
+            "bad-form",
+            form.span,
+            "write (sandbox ID :name … :theme … :era … :users …)",
+        ));
         return None;
     };
     let fields = pairs(items, 2, KEYS, REPEAT, "a Sandbox", sink)?;
@@ -414,7 +560,11 @@ pub fn lower_themes(form: &Sexp, sink: &mut Sink) -> Vec<Name> {
 pub fn lower_research(form: &Sexp, sink: &mut Sink) -> Option<SandboxResearch> {
     let items = form.list()?;
     let Some(set_name) = items.get(1).and_then(name_of) else {
-        sink.push(fail("bad-form", form.span, "write (sandbox-research NAME research…)"));
+        sink.push(fail(
+            "bad-form",
+            form.span,
+            "write (sandbox-research NAME research…)",
+        ));
         return None;
     };
     let members = items[2..]
@@ -475,7 +625,13 @@ fn mix_from(items: &[Sexp], span: Span, sink: &mut Sink) -> Option<Mix> {
                     span: key.span,
                 };
                 match share(value, "a mix share", sink) {
-                    Some(share) => shares.push((kind, Spanned { value: share, span: value.span })),
+                    Some(share) => shares.push((
+                        kind,
+                        Spanned {
+                            value: share,
+                            span: value.span,
+                        },
+                    )),
                     None => ok = false,
                 }
             }
@@ -555,7 +711,10 @@ fn links_of(sexp: &Sexp, sink: &mut Sink) -> Vec<Link> {
                 fail(
                     "expected-name",
                     item.span,
-                    format!("a Link path is Node names joined with ->, found {}", item.describe()),
+                    format!(
+                        "a Link path is Node names joined with ->, found {}",
+                        item.describe()
+                    ),
                 )
                 .label("expected a Node name or ->"),
             );
@@ -563,8 +722,7 @@ fn links_of(sexp: &Sexp, sink: &mut Sink) -> Vec<Link> {
     }
     if segments.len() < 2 {
         sink.push(
-            fail("bad-form", sexp.span, "write :link (FROM -> TO)")
-                .label("no -> in the path"),
+            fail("bad-form", sexp.span, "write :link (FROM -> TO)").label("no -> in the path"),
         );
         return Vec::new();
     }
@@ -630,7 +788,11 @@ fn field_value(sexp: &Sexp, sink: &mut Sink) -> Option<FieldValue> {
 fn objective_of(sexp: &Sexp, sink: &mut Sink) -> Option<Objective> {
     let items = sexp.list()?;
     if items.first().and_then(|i| i.symbol()) != Some("objective") {
-        sink.push(fail("bad-form", sexp.span, "write (objective :goal … :hold … :condition …)"));
+        sink.push(fail(
+            "bad-form",
+            sexp.span,
+            "write (objective :goal … :hold … :condition …)",
+        ));
         return None;
     }
     let fields = pairs(
@@ -696,11 +858,19 @@ fn incident_of(sexp: &Sexp, sink: &mut Sink) -> Option<Incident> {
 fn condition_of(sexp: &Sexp, sink: &mut Sink) -> Option<Condition> {
     let items = sexp.list()?;
     let Some(kind) = items.first().and_then(|i| i.symbol()) else {
-        sink.push(fail("bad-form", sexp.span, "a condition starts with its name, like (serve :apdex 90%)"));
+        sink.push(fail(
+            "bad-form",
+            sexp.span,
+            "a condition starts with its name, like (serve :apdex 90%)",
+        ));
         return None;
     };
     let Some(spec) = CONDITIONS.iter().find(|c| c.name == kind) else {
-        let mut d = fail("unknown-condition", sexp.span, format!("there is no condition `{kind}`"));
+        let mut d = fail(
+            "unknown-condition",
+            sexp.span,
+            format!("there is no condition `{kind}`"),
+        );
         if let Some(s) = suggest(kind, CONDITIONS.iter().map(|c| c.name)) {
             d = d.help(format!("did you mean `{s}`?"));
         }
@@ -709,8 +879,12 @@ fn condition_of(sexp: &Sexp, sink: &mut Sink) -> Option<Condition> {
     };
     if spec.args.is_empty() && items.len() > 1 {
         sink.push(
-            fail("bad-args", sexp.span, format!("`{}` takes no arguments", spec.name))
-                .label("remove the values"),
+            fail(
+                "bad-args",
+                sexp.span,
+                format!("`{}` takes no arguments", spec.name),
+            )
+            .label("remove the values"),
         );
         return None;
     }
@@ -730,8 +904,9 @@ fn condition_of(sexp: &Sexp, sink: &mut Sink) -> Option<Condition> {
         let value = match ty {
             ArgType::Share => share(arg, "a condition apdex", sink).map(FieldValue::Num),
             ArgType::Number => number(arg, "a condition argument", sink).map(FieldValue::Num),
-            ArgType::Incident => name(arg, "a condition Incident", sink)
-                .map(|name| FieldValue::Text(name.text)),
+            ArgType::Incident => {
+                name(arg, "a condition Incident", sink).map(|name| FieldValue::Text(name.text))
+            }
             ArgType::Unless => match arg.symbol() {
                 Some(word) if UNLESS.contains(&word) => Some(FieldValue::Text(word.to_string())),
                 _ => {
@@ -739,7 +914,10 @@ fn condition_of(sexp: &Sexp, sink: &mut Sink) -> Option<Condition> {
                         fail(
                             "unknown-value",
                             arg.span,
-                            format!("an answering condition unless is one of {}", UNLESS.join(", ")),
+                            format!(
+                                "an answering condition unless is one of {}",
+                                UNLESS.join(", ")
+                            ),
                         )
                         .label("unknown state"),
                     );
@@ -764,8 +942,12 @@ fn unknown<'a>(
     what: &str,
     choices: impl IntoIterator<Item = &'a str>,
 ) -> Diagnostic {
-    let mut d = Diagnostic::error(code, name.span, format!("there is no {what} `{}`", name.text))
-        .label("not defined");
+    let mut d = Diagnostic::error(
+        code,
+        name.span,
+        format!("there is no {what} `{}`", name.text),
+    )
+    .label("not defined");
     if let Some(s) = suggest(&name.text, choices) {
         d = d.help(format!("did you mean `{s}`?"));
     }
@@ -775,7 +957,11 @@ fn unknown<'a>(
 /// A list of Research names, with each research set expanded and each id kept once. A name that
 /// names an unknown Research or set is dropped; the check reports it.
 fn research_names<'a>(names: &'a [Name], catalog: &'a Catalog) -> Vec<&'a str> {
-    let research: BTreeSet<&str> = catalog.research.iter().map(|r| r.id.text.as_str()).collect();
+    let research: BTreeSet<&str> = catalog
+        .research
+        .iter()
+        .map(|r| r.id.text.as_str())
+        .collect();
     let groups: BTreeMap<&str, &SandboxResearch> = catalog
         .sandbox_research
         .iter()
@@ -820,33 +1006,56 @@ fn research_ids<'a>(sandbox: &'a Sandbox, catalog: &'a Catalog) -> Vec<&'a str> 
 fn mix_shares<'a>(mix: &'a MixRef, catalog: &'a Catalog) -> Option<&'a Mix> {
     match mix {
         MixRef::Inline(mix) => Some(mix),
-        MixRef::Named(name) => catalog.mixes.iter().find(|m| {
-            m.name
-                .as_ref()
-                .is_some_and(|n| n.text == name.text)
-        }),
+        MixRef::Named(name) => catalog
+            .mixes
+            .iter()
+            .find(|m| m.name.as_ref().is_some_and(|n| n.text == name.text)),
     }
 }
 
 pub fn check(catalog: &Catalog) -> Sink {
     let mut sink = Sink::default();
-    let components: BTreeSet<&str> = catalog.components.iter().map(|c| c.id.text.as_str()).collect();
-    let research: BTreeSet<&str> = catalog.research.iter().map(|r| r.id.text.as_str()).collect();
-    let incidents: BTreeSet<&str> = catalog.incidents.iter().map(|i| i.id.text.as_str()).collect();
+    let components: BTreeSet<&str> = catalog
+        .components
+        .iter()
+        .map(|c| c.id.text.as_str())
+        .collect();
+    let research: BTreeSet<&str> = catalog
+        .research
+        .iter()
+        .map(|r| r.id.text.as_str())
+        .collect();
+    let incidents: BTreeSet<&str> = catalog
+        .incidents
+        .iter()
+        .map(|i| i.id.text.as_str())
+        .collect();
     let research_groups: BTreeSet<&str> = catalog
         .sandbox_research
         .iter()
         .map(|g| g.name.text.as_str())
         .collect();
-    let themes: BTreeSet<&str> = catalog.sandbox_themes.iter().map(|t| t.text.as_str()).collect();
-    let request_kinds: BTreeSet<&str> = catalog.request_kinds.iter().map(|k| k.text.as_str()).collect();
+    let themes: BTreeSet<&str> = catalog
+        .sandbox_themes
+        .iter()
+        .map(|t| t.text.as_str())
+        .collect();
+    let request_kinds: BTreeSet<&str> = catalog
+        .request_kinds
+        .iter()
+        .map(|k| k.text.as_str())
+        .collect();
 
     let mut theme_seen: BTreeMap<&str, Span> = BTreeMap::new();
     for theme in &catalog.sandbox_themes {
         if let Some(first) = theme_seen.insert(&theme.text, theme.span) {
             sink.push(
-                fail("duplicate", theme.span, format!("the Sandbox theme `{}` is declared twice", theme.text))
-                    .note(first, "first declared here"),
+                fail(
+                    "duplicate",
+                    theme.span,
+                    format!("the Sandbox theme `{}` is declared twice", theme.text),
+                )
+                .note(first, "first declared here"),
             );
         }
     }
@@ -995,7 +1204,11 @@ pub fn check(catalog: &Catalog) -> Sink {
                 );
             }
             if node.id == "users" {
-                sink.push(fail("reserved-node", node.span, "`users` is the Sandbox's built-in Users Node"));
+                sink.push(fail(
+                    "reserved-node",
+                    node.span,
+                    "`users` is the Sandbox's built-in Users Node",
+                ));
             }
             if !components.contains(node.component.text.as_str()) {
                 sink.push(unknown(
@@ -1057,11 +1270,19 @@ pub fn check(catalog: &Catalog) -> Sink {
             }
         }
         if sandbox.objectives.is_empty() {
-            sink.push(fail("no-objectives", sandbox.span, "a Sandbox needs at least one objective"));
+            sink.push(fail(
+                "no-objectives",
+                sandbox.span,
+                "a Sandbox needs at least one objective",
+            ));
         }
         for objective in &sandbox.objectives {
             if objective.goal.trim().is_empty() {
-                sink.push(fail("empty-goal", objective.span, "an objective goal is empty"));
+                sink.push(fail(
+                    "empty-goal",
+                    objective.span,
+                    "an objective goal is empty",
+                ));
             }
             if let Some(incident) = &objective.incident {
                 if !incidents.contains(incident.kind.text.as_str()) {
@@ -1085,10 +1306,14 @@ pub fn check(catalog: &Catalog) -> Sink {
             }
             for (_, value, span) in &objective.condition.args {
                 if let FieldValue::Text(word) = value {
-                    if objective.condition.kind == "shut-out" && !incidents.contains(word.as_str()) {
+                    if objective.condition.kind == "shut-out" && !incidents.contains(word.as_str())
+                    {
                         sink.push(unknown(
                             "unknown-incident",
-                            &Name { text: word.clone(), span: *span },
+                            &Name {
+                                text: word.clone(),
+                                span: *span,
+                            },
                             "Incident",
                             incidents.iter().copied(),
                         ));
@@ -1123,8 +1348,12 @@ fn check_mix(mix: &Mix, request_kinds: &BTreeSet<&str>, sink: &mut Sink) {
     for (kind, share) in &mix.shares {
         if let Some(first) = seen.insert(&kind.text, kind.span) {
             sink.push(
-                fail("duplicate", kind.span, format!("`{}` has two shares in one mix", kind.text))
-                    .note(first, "first share here"),
+                fail(
+                    "duplicate",
+                    kind.span,
+                    format!("`{}` has two shares in one mix", kind.text),
+                )
+                .note(first, "first share here"),
             );
         }
         if !request_kinds.contains(kind.text.as_str()) {
@@ -1191,7 +1420,11 @@ fn field_value_ts(value: &FieldValue) -> String {
         FieldValue::Flag(flag) => flag.to_string(),
         FieldValue::List(items) => format!(
             "[{}]",
-            items.iter().map(|i| quoted(&i.text)).collect::<Vec<_>>().join(", ")
+            items
+                .iter()
+                .map(|i| quoted(&i.text))
+                .collect::<Vec<_>>()
+                .join(", ")
         ),
     }
 }
@@ -1357,7 +1590,11 @@ pub fn emit_ids(catalog: &Catalog) -> String {
         out.push_str(&format!(
             "  {{ key: {}, sandboxes: [{}] }},\n",
             quoted(&theme.text),
-            sandboxes.iter().map(|id| quoted(id)).collect::<Vec<_>>().join(", ")
+            sandboxes
+                .iter()
+                .map(|id| quoted(id))
+                .collect::<Vec<_>>()
+                .join(", ")
         ));
     }
     out.push_str("] as const satisfies ReadonlyArray<{\n  key: string\n  sandboxes: ReadonlyArray<SandboxId>\n}>\n");
@@ -1415,7 +1652,11 @@ mod tests {
     #[test]
     fn a_sandbox_compiles_into_ids_and_data() {
         let compiled = compile(BOARD);
-        assert!(compiled.diagnostics.is_empty(), "{:?}", compiled.diagnostics);
+        assert!(
+            compiled.diagnostics.is_empty(),
+            "{:?}",
+            compiled.diagnostics
+        );
         let ids = compiled
             .outputs
             .iter()
@@ -1431,7 +1672,10 @@ mod tests {
             .unwrap();
         assert!(data.contains("research: ['balancing']"), "{data}");
         assert!(data.contains("'early': ['balancing']"), "{data}");
-        assert!(data.contains("condition: { kind: 'serve', apdex: 0.9 }"), "{data}");
+        assert!(
+            data.contains("condition: { kind: 'serve', apdex: 0.9 }"),
+            "{data}"
+        );
     }
 
     #[test]
@@ -1492,7 +1736,10 @@ mod tests {
     #[test]
     fn an_incident_labels_its_kind() {
         let compiled = compile("(sandbox s :name \"S\" :theme basics :era garage :users 1 :node (:id server :component server :x 0 :y 0) :link (users -> server) :objective (objective :goal \"g\" :hold 1 :incident (:kind instance :only server) :condition (fresh)))\n");
-        let incident = compiled.catalog.sandboxes[0].objectives[0].incident.as_ref().unwrap();
+        let incident = compiled.catalog.sandboxes[0].objectives[0]
+            .incident
+            .as_ref()
+            .unwrap();
         assert_eq!(incident.kind.text, "instance");
         assert_eq!(incident.only.as_ref().unwrap().text, "server");
     }
@@ -1508,8 +1755,7 @@ mod tests {
     #[test]
     fn a_research_set_cannot_include_itself() {
         assert!(
-            codes("(sandbox-research a b)\n(sandbox-research b a)\n")
-                .contains(&"research-cycle")
+            codes("(sandbox-research a b)\n(sandbox-research b a)\n").contains(&"research-cycle")
         );
     }
 
