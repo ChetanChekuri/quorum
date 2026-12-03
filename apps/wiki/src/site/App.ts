@@ -81,11 +81,10 @@ const FRAME = css({
   sm: { paddingInline: '6' },
 })
 
-const GRID = css({
-  display: 'grid',
-  columnGap: '8',
-  lg: { gridTemplateColumns: '16rem minmax(0,1fr)' },
-})
+const GRID = css({ display: 'grid', columnGap: '8' })
+
+/* The sidebar's column exists only while a sidebar does; the Home page and wide pages use the whole frame. */
+const GRID_WITH_SIDEBAR = css({ lg: { gridTemplateColumns: '16rem minmax(0,1fr)' } })
 
 const RAIL = css({
   minWidth: '0',
@@ -277,6 +276,7 @@ const SiteAppNoDeps = Html.component({
     const page = isHome ? null : pageAt<SiteMessage>(path)
     const wide = page?.wide === true
     const railPage = isHome || wide ? null : page
+    const hasSidebar = (!isHome && !wide) || model.menu
     const ready = inner === '/' || !needsProse(locale, inner) || h.queries.prose._tag === 'Success'
     const hasRail =
       ready && railPage !== null && (railPage.aside !== null || railPage.headings.length >= 2)
@@ -302,8 +302,8 @@ const SiteAppNoDeps = Html.component({
         props: { path: inner, locale, menu: model.menu },
         onEmit: { ToggledMenu: () => SiteMessage.ToggledMenu() },
       }),
-      h.div.class(cx(FRAME, GRID)).children(
-        (!isHome && !wide) || model.menu
+      h.div.class(cx(FRAME, GRID, hasSidebar && GRID_WITH_SIDEBAR)).children(
+        hasSidebar
           ? Sidebar(h, {
               page: page ?? pageAt<SiteMessage>(path),
               current: inner,
@@ -316,7 +316,7 @@ const SiteAppNoDeps = Html.component({
               onToggleEraMenu: () => SiteMessage.ToggledEraMenu(),
               onCloseEraMenu: () => SiteMessage.ClosedEraMenu(),
             })
-          : h.span.children(),
+          : null,
         isHome
           ? HomePage(h, { key: 'home' })
           : page === null
