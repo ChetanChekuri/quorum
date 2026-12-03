@@ -1,0 +1,15 @@
+; Shared Sandbox declarations: the theme order the title screen uses, and the Research sets that
+; many scenarios build on.
+;
+; The Sandbox forms live in the theme files next to this one, one file per theme. A Sandbox names
+; its theme, and the title screen lists it under that theme in the order declared here.
+(sandbox-themes basics traffic cost resilience deploys security data outside)
+
+(sandbox-research series-a-research load-balancing health-checks percentiles object-storage checkout
+ multi-az)
+
+(sandbox-research series-b-research series-a-research lang-go background-jobs queues hosted-models
+ data-warehouse)
+
+(sandbox-research series-c-research series-b-research notifications replication sharding leaderless
+ multi-region geo-dns)

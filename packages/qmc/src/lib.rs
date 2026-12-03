@@ -23,6 +23,7 @@ pub mod lower;
 pub mod num;
 pub mod par;
 pub mod reader;
+pub mod sandbox;
 pub mod sha256;
 pub mod solver;
 pub mod source;
@@ -145,6 +146,8 @@ pub fn compile(inputs: Vec<(String, String)>) -> Compiled {
             Box::new(move || ("incidents.ts", emit_ts::incidents(catalog))),
             Box::new(move || ("kinds.ts", emit_ts::kinds(catalog))),
             Box::new(move || ("research.ts", emit_ts::research(catalog))),
+            Box::new(move || ("sandboxes.ts", sandbox::emit(catalog))),
+            Box::new(move || ("sandbox-ids.ts", sandbox::emit_ids(catalog))),
         ];
         let mut outputs: Vec<(String, String)> = par::join_all(jobs)
             .into_iter()

@@ -35,6 +35,7 @@ const PASSES: &[Pass] = &[
     solver_columns,
     gates,
     states,
+    crate::sandbox::check,
 ];
 
 pub fn run(catalog: &Catalog) -> Sink {

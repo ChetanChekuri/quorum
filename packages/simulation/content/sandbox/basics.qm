@@ -1,0 +1,145 @@
+; The first Sandboxes: one host, its first bottleneck, and the bill.
+(sandbox out-of-credits
+  :name      "Out of Credits"
+  :theme     basics
+  :era       garage
+  :users     700
+  :node      (:id server :component server :x 440 :y 280 :family burstable :credits 3)
+  :node      (:id database :component database :x 760 :y 280 :size 2)
+  :link      (users -> server -> database)
+  :objective (objective
+               :goal      "Your blog runs on a burstable VM and its free credits are draining. Serve every request for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 85%))
+  :objective (objective
+               :goal      "A newsletter goes out and traffic jumps 4×. Keep Apdex above 0.85 for 2 minutes."
+               :users     2_400
+               :hold      120
+               :condition (serve :apdex 85%))
+  :objective (objective
+               :goal      "The rush is over but the bill still counts. Keep Apdex above 0.85 with Burn at $0.12/s or less."
+               :users     600
+               :hold      120
+               :condition (within :apdex 85% :burn 0.12)))
+
+(sandbox shared-box
+  :name      "Shared Box"
+  :theme     basics
+  :era       garage
+  :users     1_400
+  :node      (:id server :component server :x 440 :y 280 :local-db true)
+  :link      (users -> server)
+  :objective (objective
+               :goal      "The app and its database share one VM. Keep Apdex above 0.85 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 85%))
+  :objective (objective
+               :goal      "A product launch doubles demand. Keep Apdex above 0.9 with Burn at $0.16/s or less."
+               :users     2_800
+               :hold      120
+               :condition (within :apdex 90% :burn 0.16))
+  :objective (objective
+               :goal      "Launch week is over. Keep Apdex above 0.9 with Burn at $0.11/s or less."
+               :users     1_400
+               :hold      90
+               :condition (within :apdex 90% :burn 0.11)))
+
+(sandbox second-server
+  :name      "Second Server"
+  :theme     basics
+  :era       garage
+  :users     2_400
+  :research  (load-balancing)
+  :node      (:id server :component server :x 440 :y 280)
+  :node      (:id database :component database :x 760 :y 280 :size 3)
+  :link      (users -> server -> database)
+  :objective (objective
+               :goal      "One App Server carries the whole site. Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "The host under your server dies. Keep Apdex above 0.85 for 2 minutes."
+               :hold      120
+               :incident  (:kind instance :only server)
+               :condition (serve :apdex 85%))
+  :objective (objective
+               :goal      "Traffic doubles and another host fails. Keep Apdex above 0.9 through it."
+               :users     4_800
+               :hold      120
+               :incident  (:kind instance :only server)
+               :condition (serve :apdex 90%)))
+
+(sandbox connection-limit
+  :name      "Connection Limit"
+  :theme     basics
+  :era       pre-seed
+  :users     3_000
+  :research  (php-fpm load-balancing pooling percentiles)
+  :mix       tuned-pre-seed
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 40 :runtime php_fpm :workers 40)
+  :node      (:id server2 :component server :x 600 :y 280 :runtime php_fpm :workers 40)
+  :node      (:id server3 :component server :x 600 :y 520 :runtime php_fpm :workers 40)
+  :node      (:id database :component database :x 880 :y 280 :size 3)
+  :link      (users -> lb -> server1 server2 server3 -> database)
+  :objective (objective
+               :goal      "Three PHP servers share one Postgres. Serve every request for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 85%))
+  :objective (objective
+               :goal      "A promotion doubles demand. Keep Apdex above 0.9 for 2 minutes."
+               :users     6_000
+               :hold      120
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A deploy doubles every connection pool and Postgres refuses the excess. Keep errors under 1%."
+               :hold      90
+               :incident  (:kind connections :survive false)
+               :condition (serve :apdex 0)))
+
+(sandbox event-loop-stall
+  :name      "Event Loop Stall"
+  :theme     basics
+  :era       pre-seed
+  :users     6_000
+  :research  (lang-node node-cluster php-fpm load-balancing api-gateway percentiles)
+  :mix       tuned-pre-seed
+  :node      (:id server :component server :x 440 :y 280 :size 3 :runtime node)
+  :node      (:id database :component database :x 760 :y 280 :size 3)
+  :link      (users -> server -> database)
+  :objective (objective
+               :goal      "Your Node.js API runs on a single event loop. Keep p99 under 300 ms for 2 minutes."
+               :hold      120
+               :condition (fast :p99 300))
+  :objective (objective
+               :goal      "Security raises password hashing cost, so each login takes 4× the CPU. Keep p99 under 600 ms for 2 minutes."
+               :hold      120
+               :incident  (:kind loop)
+               :condition (fast :p99 600)))
+
+(sandbox read-mostly
+  :name      "Read Mostly"
+  :theme     basics
+  :era       pre-seed
+  :users     4_000
+  :research  (php-fpm load-balancing caching replication pooling percentiles query-analysis)
+  :mix       tuned-pre-seed
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime php_fpm :workers 24)
+  :node      (:id server2 :component server :x 600 :y 420 :size 3 :runtime php_fpm :workers 24)
+  :node      (:id database :component database :x 880 :y 280 :size 1)
+  :link      (users -> lb -> server1 server2 -> database)
+  :objective (objective
+               :goal      "Most traffic is reads from one small Database. Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A feature goes viral and demand doubles. Keep Apdex above 0.9 with Burn at $2.60/s or less."
+               :users     8_000
+               :hold      120
+               :condition (within :apdex 90% :burn 2.6))
+  :objective (objective
+               :goal      "A new feature ships a query with no index, and every read scans the whole table. Keep Apdex above 0.85 for 2 minutes after."
+               :hold      120
+               :incident  (:kind slow-query :survive false)
+               :condition (serve :apdex 85%)))

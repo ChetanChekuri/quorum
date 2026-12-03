@@ -5,6 +5,7 @@ import {
   CHALLENGE_TUNING,
   KINDS,
   REQUEST_KINDS,
+  SIZES,
   TASKS,
   TUNED_PRE_SEED_MIX,
   TUNED_SEED_MIX,
@@ -22,15 +23,8 @@ import { hashGame } from './hash.ts'
 import { SHARED } from './clipboard.ts'
 import * as Actions from './actions.ts'
 import type { RegionId } from './catalog.ts'
-import {
-  SERIES_B_RESEARCH,
-  SERIES_C_RESEARCH,
-  seriesBData,
-  seriesBLinks,
-  seriesCData,
-  seriesCLinks,
-} from './sandbox.ts'
 import { nextRandom } from './random.ts'
+import { SANDBOX_RESEARCH } from './sandbox.ts'
 import { applyAction, applyDesign, type Replay, type Response } from './replay.ts'
 import { solveFlow } from './solve.ts'
 import type { Game, GameLink, GameNode } from './state.ts'
@@ -39,6 +33,74 @@ import { updateIncident } from './incident-machine.ts'
 import { StepEvent } from './events.ts'
 import { step } from './step.ts'
 import { SIM_VERSION } from './version.ts'
+
+const SERIES_B_RESEARCH = SANDBOX_RESEARCH['series-b-research']
+const SERIES_C_RESEARCH = SANDBOX_RESEARCH['series-c-research']
+
+const seriesBData = (warehouse: boolean): ReadonlyArray<GameNode> => [
+  node('storage', 'storage', 880, 420),
+  node('psp', 'psp', 880, 560),
+  node('llm', 'llm', 880, 700),
+  node('queue', 'queue', 360, 40),
+  node('worker', 'worker', 880, 60, { size: 3, runtime: 'go' }),
+  ...(warehouse ? [node('warehouse', 'warehouse', 1120, 420)] : []),
+]
+
+const seriesBLinks = (
+  servers: ReadonlyArray<string>,
+  warehouse: boolean,
+): ReadonlyArray<readonly [string, string]> => [
+  ['users', 'lb'],
+  ['queue', 'worker'],
+  ['worker', 'database'],
+  ['worker', 'storage'],
+  ...servers.flatMap((server): ReadonlyArray<readonly [string, string]> => [
+    ['lb', server],
+    [server, 'database'],
+    [server, 'storage'],
+    [server, 'psp'],
+    [server, 'llm'],
+    [server, 'queue'],
+    ...(warehouse ? [[server, 'warehouse'] as const] : []),
+  ]),
+]
+
+const seriesCData = (scale = 1): ReadonlyArray<GameNode> => [
+  node('search', 'search', 1120, 60, { size: 2 + scale }),
+  node('warehouse', 'warehouse', 1120, 220),
+  node('storage', 'storage', 880, 420),
+  node('psp', 'psp', 880, 560, { size: scale }),
+  node('llm', 'llm', 880, 700, { size: 1 + scale }),
+  node('msgp', 'msgp', 880, 840),
+  node('queue', 'queue', 360, 40),
+  node('worker', 'worker', 880, 60, {
+    size: scale > 1 ? SIZES.length - 1 : 4,
+    replicas: scale > 1 ? 3 : 1,
+    runtime: 'go',
+    concurrency: scale > 1 ? 250 : 10,
+  }),
+]
+
+const seriesCLinks = (
+  servers: ReadonlyArray<string>,
+  store: string,
+): ReadonlyArray<readonly [string, string]> => [
+  ['users', 'lb'],
+  ['queue', 'worker'],
+  ['worker', store],
+  ['worker', 'storage'],
+  ['worker', 'msgp'],
+  ...servers.flatMap((server): ReadonlyArray<readonly [string, string]> => [
+    ['lb', server],
+    [server, store],
+    [server, 'storage'],
+    [server, 'psp'],
+    [server, 'llm'],
+    [server, 'queue'],
+    [server, 'search'],
+    [server, 'warehouse'],
+  ]),
+]
 
 export type ScoreAxis = 'cost' | 'tail' | 'complexity'
 export const SCORE_AXES: ReadonlyArray<ScoreAxis> = ['cost', 'tail', 'complexity']

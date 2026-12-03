@@ -1,0 +1,71 @@
+; Sandboxes where the bill, not demand, is the lesson.
+(sandbox runaway-bill
+  :name      "Runaway Bill"
+  :theme     cost
+  :era       series-a
+  :users     3_000
+  :research  (series-a-research autoscaling containers)
+  :mix       tuned-seed
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 280 :size 2)
+  :node      (:id scaler :component autoscaler :x 600 :y 80 :min-copies 1 :max-copies 0)
+  :node      (:id cluster :component cluster :x 800 :y 80)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 -> database storage psp scaler cluster)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "The Autoscaler will grow with nothing to serve. Keep Apdex above 0.9 with Burn at $12/s or less for 7 minutes."
+               :hold      420
+               :incident  (:kind runaway-bill)
+               :condition (within :apdex 90% :burn 12)))
+
+(sandbox spot-reclaim
+  :name      "Spot Reclaim"
+  :theme     cost
+  :era       series-a
+  :users     3_000
+  :research  (series-a-research autoscaling spot-instances)
+  :mix       tuned-seed
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 280 :size 2 :pricing spot)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 -> database storage psp)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "Your only server runs on Spot, the cheap capacity a provider can take back. It will reclaim the Node after a 10-second warning. Keep at least half of the requests answered while it goes, and Apdex above 0.85 for 2 minutes."
+               :hold      120
+               :incident  (:kind spot-reclaim)
+               :condition (kept-most :apdex 85%)))
+
+(sandbox jvm-warmup
+  :name      "JVM Warmup"
+  :theme     cost
+  :era       seed
+  :users     8_000
+  :research  (load-balancing health-checks percentiles object-storage lang-java)
+  :mix       tuned-seed
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 1 :runtime tomcat)
+  :node      (:id server2 :component server :x 600 :y 380 :size 1 :runtime tomcat)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 440)
+  :link      (users -> lb -> server1 server2 -> database storage)
+  :objective (objective
+               :goal      "Your Java API runs on two App Servers. Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A spike adds Java App Servers, and the new copies run cold: 30% speed for their first 30 seconds. Keep Apdex above 0.9 for 2 minutes."
+               :hold      120
+               :incident  (:kind jvm-warmup)
+               :condition (serve :apdex 90%)))

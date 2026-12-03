@@ -4,7 +4,13 @@ import { SLOW } from './slow.ts'
 import * as Actions from '../src/actions.ts'
 import type { Action } from '../src/actions.ts'
 import { Result as R } from 'effect'
-import { COMPONENTS, COMPONENT_IDS, FRAMEWORK_IDS, RUNTIME_IDS } from '../src/catalog.ts'
+import {
+  COMPONENTS,
+  COMPONENT_IDS,
+  FRAMEWORK_IDS,
+  INCIDENT_IDS,
+  RUNTIME_IDS,
+} from '../src/catalog.ts'
 import { newGame } from '../src/company.ts'
 import { frameworkReady, runtimeReady } from '../src/lookups.ts'
 import { previewOf } from '../src/preview.ts'
@@ -17,7 +23,7 @@ import {
   sandboxOf,
   type Progress,
 } from '../src/sandbox.ts'
-import type { SandboxId } from '../src/sandbox-ids.ts'
+import { SANDBOX_IDS, type SandboxId } from '../src/sandbox-ids.ts'
 import { solve, solveFlow } from '../src/solve.ts'
 import { addIndex } from '../src/work.ts'
 import { step } from '../src/step.ts'
@@ -542,6 +548,18 @@ describe('the Series C track', () => {
       passed === 1 ? ok(Actions.resize(game, 'wide', 1)) : game
     expect(play('hot-key', bigger, LONG).objective).toBe(1)
   }, 60_000)
+})
+
+describe('the guided Sandboxes', () => {
+  test('every Incident has a Sandbox that fires it or is named for it', () => {
+    const covered = new Set<string>(
+      SANDBOX_IDS.flatMap((id) => [
+        id,
+        ...GUIDED[id].objectives.flatMap((objective) => objective.incident?.kind ?? []),
+      ]),
+    )
+    expect(INCIDENT_IDS.filter((kind) => !covered.has(kind))).toEqual([])
+  })
 })
 
 describe('the free Sandbox', () => {

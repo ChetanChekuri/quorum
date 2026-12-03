@@ -1,0 +1,291 @@
+; Demand arrives faster than the Board can serve it.
+(sandbox deadline-day
+  :name      "Deadline Day"
+  :theme     traffic
+  :era       series-a
+  :users     3_000
+  :research  (series-a-research autoscaling load-shedding)
+  :mix       tuned-seed
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 280 :size 2)
+  :node      (:id database :component database :x 880 :y 220 :size 5)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 -> database storage psp)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "The deadline lands. Keep Apdex above 0.85 for 2 minutes."
+               :hold      120
+               :incident  (:kind deadline-day)
+               :condition (serve :apdex 85%))
+  :objective (objective
+               :goal      "Quiet again. Keep Apdex above 0.9 with Burn at $12.50/s or less."
+               :users     1_500
+               :hold      90
+               :condition (within :apdex 90% :burn 12.5)))
+
+(sandbox premiere-spike
+  :name      "Premiere Spike"
+  :theme     traffic
+  :era       series-a
+  :users     8_000
+  :research  (series-a-research cdn tiered-caching load-shedding)
+  :mix       (:page 30% :read 30% :write 10% :login 3% :media 20%)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 2)
+  :node      (:id server2 :component server :x 600 :y 420 :size 2)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 server2 -> database storage psp)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A premiere drops. Keep Apdex above 0.85 with Burn at $11/s or less for 2 minutes."
+               :hold      120
+               :incident  (:kind premiere-spike)
+               :condition (within :apdex 85% :burn 11)))
+
+(sandbox launch-day
+  :name      "Launch Day"
+  :theme     traffic
+  :era       series-a
+  :users     6_000
+  :research  (series-a-research api-gateway websockets lang-java lang-go)
+  :mix       (:page 25% :read 25% :write 10% :login 3% :rt 10%)
+  :node      (:id gw :component gw :x 200 :y 280)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 2)
+  :node      (:id hub :component ws :x 600 :y 400 :runtime tomcat)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> gw)
+  :link      (gw -> hub :kinds (rt))
+  :link      (gw -> lb :kinds (page read write login search upload bot media buy bid))
+  :link      (lb -> server1 -> database storage psp)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "The game launches. Keep Apdex above 0.85 for 2 minutes."
+               :hold      120
+               :incident  (:kind launch-day)
+               :condition (serve :apdex 85%)))
+
+(sandbox flash-sale
+  :name      "Flash Sale"
+  :theme     traffic
+  :era       series-a
+  :users     7_000
+  :research  (series-a-research autoscaling)
+  :mix       (:page 30% :read 30% :write 10% :login 3% :search 8% :buy 4%)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 2)
+  :node      (:id server2 :component server :x 600 :y 420 :size 2)
+  :node      (:id database :component database :x 880 :y 220 :size 5)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 server2 -> database storage psp)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (checkout :apdex 90%))
+  :objective (objective
+               :goal      "A flash sale starts. Keep checkouts succeeding for 2 minutes."
+               :hold      120
+               :incident  (:kind flash-sale)
+               :condition (checkout :apdex 85%))
+  :objective (objective
+               :goal      "The sale is over. Keep Apdex above 0.9 with Burn at $17/s or less."
+               :users     3_500
+               :hold      120
+               :condition (within :apdex 90% :burn 17)))
+
+(sandbox cold-start
+  :name      "Cold Start"
+  :theme     traffic
+  :era       series-a
+  :users     8_000
+  :research  (series-a-research lang-java autoscaling containers)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 280 :size 3 :runtime tomcat)
+  :node      (:id database :component database :x 880 :y 220 :size 5)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 -> database storage psp)
+  :objective (objective
+               :goal      "One Tomcat server handles all the traffic. Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A TV mention sends a 4× spike. Keep Apdex above 0.85 for 2 minutes."
+               :hold      120
+               :incident  (:kind spike :magnitude 4)
+               :condition (serve :apdex 85%))
+  :objective (objective
+               :goal      "The spike is over but the extra servers still cost money. Keep Apdex above 0.9 with Burn at $17.40/s or less."
+               :users     4_000
+               :hold      120
+               :condition (within :apdex 90% :burn 17.4)))
+
+(sandbox stampede
+  :name      "Stampede"
+  :theme     traffic
+  :era       seed
+  :users     6_000
+  :research  (php-fpm load-balancing caching stampede-protection cache-warming percentiles
+              full-text-search object-storage)
+  :mix       tuned-seed
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime php_fpm :workers 24)
+  :node      (:id server2 :component server :x 600 :y 420 :size 3 :runtime php_fpm :workers 24)
+  :node      (:id cache :component cache :x 880 :y 160 :ttl 3_600)
+  :node      (:id database :component database :x 1120 :y 280 :size 2)
+  :node      (:id search :component search :x 880 :y 400)
+  :node      (:id storage :component storage :x 880 :y 560)
+  :link      (users -> lb -> server1 server2 -> cache search storage)
+  :link      (cache -> database)
+  :objective (objective
+               :goal      "A Cache sits in front of the Database. Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "The Cache restarts empty and every miss hits the Database at once. Keep Apdex above 0.85 for 2 minutes."
+               :hold      120
+               :incident  (:kind stampede)
+               :condition (serve :apdex 85%))
+  :objective (objective
+               :goal      "Traffic is up 50% and the Cache restarts again. Keep Apdex above 0.85 with Burn at $8.00/s or less."
+               :users     9_000
+               :hold      120
+               :incident  (:kind stampede)
+               :condition (within :apdex 85% :burn 8)))
+
+(sandbox slow-uploads
+  :name      "Slow Uploads"
+  :theme     traffic
+  :era       seed
+  :users     5_000
+  :research  (php-fpm load-balancing background-jobs queues object-storage percentiles)
+  :mix       tuned-seed
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 2 :runtime php_fpm :workers 16)
+  :node      (:id server2 :component server :x 600 :y 420 :size 2 :runtime php_fpm :workers 16)
+  :node      (:id database :component database :x 880 :y 220 :size 3)
+  :node      (:id storage :component storage :x 880 :y 440)
+  :link      (users -> lb -> server1 server2 -> database storage)
+  :objective (objective
+               :goal      "Customers upload files through your App Servers. Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A campaign brings 60% more uploads. Keep Apdex above 0.9 with Burn at $6.00/s or less."
+               :users     8_000
+               :hold      120
+               :condition (within :apdex 90% :burn 6))
+  :objective (objective
+               :goal      "One upload fails every time it is processed and keeps coming back. Keep the Queue under 500 tasks for 2 minutes."
+               :hold      120
+               :incident  (:kind poison)
+               :condition (draining :apdex 90% :depth 500)))
+
+(sandbox hot-key
+  :name      "Hot Key"
+  :theme     traffic
+  :era       series-c
+  :users     1_000_000
+  :research  (series-c-research hybrid-fanout)
+  :node      (:id lb :component lb :x 360 :y 280 :size 5)
+  :node      (:id server1 :component server :x 600 :y 180 :size 7 :runtime go :replicas 2)
+  :node      (:id server2 :component server :x 600 :y 420 :size 7 :runtime go :replicas 2)
+  :node      (:id wide :component wide :x 880 :y 220 :size 4 :n 3 :r 2 :w 2)
+  :node      (:id search :component search :x 1120 :y 60 :size 6)
+  :node      (:id warehouse :component warehouse :x 1120 :y 220)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 560 :size 4)
+  :node      (:id llm :component llm :x 880 :y 700 :size 5)
+  :node      (:id msgp :component msgp :x 880 :y 840)
+  :node      (:id queue :component queue :x 360 :y 40)
+  :node      (:id          worker
+              :component   worker
+              :x           880
+              :y           60
+              :size        8
+              :replicas    3
+              :runtime     go
+              :concurrency 250)
+  :link      (users -> lb -> server1 server2 -> wide storage psp llm queue search warehouse)
+  :link      (queue -> worker -> wide storage msgp)
+  :objective (objective
+               :goal      "A social feed serves a million users. Keep Apdex above 0.9 for 2 minutes."
+               :hold      120
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A celebrity posts and 30% of reads ask for one key. Keep Apdex above 0.85 for 2 minutes."
+               :hold      120
+               :incident  (:kind hot-key)
+               :condition (serve :apdex 85%)))
+
+(sandbox reconnect
+  :name      "Reconnect Storm"
+  :theme     traffic
+  :era       series-a
+  :users     6_000
+  :research  (series-a-research api-gateway websockets lang-elixir backoff-jitter)
+  :mix       (:page 25% :read 25% :write 10% :login 3% :rt 20%)
+  :node      (:id gw :component gw :x 200 :y 280)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 2)
+  :node      (:id hub :component ws :x 600 :y 400 :runtime beam)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> gw)
+  :link      (gw -> hub :kinds (rt))
+  :link      (gw -> lb :kinds (page read write login search upload bot media buy bid))
+  :link      (lb -> server1 -> database storage psp)
+  :objective (objective
+               :goal      "Keep every realtime message flowing for 90 seconds."
+               :hold      90
+               :condition (connected :apdex 90%))
+  :objective (objective
+               :goal      "The Realtime Hub will restart. Keep realtime messages above 99% for 2 minutes."
+               :hold      120
+               :incident  (:kind reconnect)
+               :condition (connected :apdex 90%)))
+
+(sandbox far-away
+  :name      "Far Away"
+  :theme     traffic
+  :era       series-c
+  :users     8_000
+  :research  (series-c-research)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime go)
+  :node      (:id server2 :component server :x 600 :y 420 :size 3 :runtime go)
+  :node      (:id wide :component wide :x 880 :y 220 :size 2 :n 3 :r 2 :w 2)
+  :node      (:id search :component search :x 1120 :y 60 :size 3)
+  :node      (:id warehouse :component warehouse :x 1120 :y 220)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 560 :size 1)
+  :node      (:id llm :component llm :x 880 :y 700 :size 2)
+  :node      (:id msgp :component msgp :x 880 :y 840)
+  :node      (:id queue :component queue :x 360 :y 40)
+  :node      (:id worker :component worker :x 880 :y 60 :size 4 :runtime go :concurrency 10)
+  :link      (users -> lb -> server1 server2 -> wide storage psp llm queue search warehouse)
+  :link      (queue -> worker -> wide storage msgp)
+  :objective (objective
+               :goal      "Everything runs in North America. Serve every request for 2 minutes."
+               :hold      120
+               :condition (serve :apdex 50%))
+  :objective (objective
+               :goal      "Half your users live outside North America. Get API reads under 140 ms on average for 2 minutes."
+               :hold      120
+               :condition (nearby :apdex 50% :mean 140)))

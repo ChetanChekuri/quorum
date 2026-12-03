@@ -1,0 +1,217 @@
+; Failures that take a Node away, and the designs that survive them.
+(sandbox retry-storm
+  :name      "Retry Storm"
+  :theme     resilience
+  :era       series-b
+  :users     10_000
+  :research  (series-b-research timeouts backoff-jitter circuit-breakers load-shedding)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime go)
+  :node      (:id server2 :component server :x 600 :y 420 :size 3 :runtime go)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 560)
+  :node      (:id llm :component llm :x 880 :y 700)
+  :node      (:id queue :component queue :x 360 :y 40)
+  :node      (:id worker :component worker :x 880 :y 60 :size 3 :runtime go)
+  :node      (:id warehouse :component warehouse :x 1120 :y 420)
+  :link      (users -> lb -> server1 server2 -> storage psp llm queue warehouse)
+  :link      (queue -> worker -> database storage)
+  :link      (server1 server2 -> database :timeout 1 :retries naive)
+  :objective (objective
+               :goal      "Callers retry failed Database calls right away. Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "The Database slows for 20 s and the retries keep it overloaded. Get errors back under 1% and hold for 2 minutes."
+               :hold      120
+               :incident  (:kind retry-storm :survive false)
+               :condition (serve :apdex 85%))
+  :objective (objective
+               :goal      "It slows again. Get errors under 1% and hold with Burn at $197.00/s or less."
+               :hold      120
+               :incident  (:kind retry-storm :survive false)
+               :condition (within :apdex 85% :burn 197)))
+
+(sandbox zone-outage
+  :name      "Zone Outage"
+  :theme     resilience
+  :era       series-a
+  :users     8_000
+  :research  (series-a-research lang-go)
+  :mix       tuned-series-a
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 2 :runtime go)
+  :node      (:id server2 :component server :x 600 :y 420 :size 2 :runtime go)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 server2 -> database storage psp)
+  :objective (objective
+               :goal      "Everything runs in one cloud zone. Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "The cloud provider loses the whole zone. Keep Apdex above 0.85 for 2 minutes."
+               :hold      120
+               :incident  (:kind zone)
+               :condition (serve :apdex 85%))
+  :objective (objective
+               :goal      "Traffic is up 50% and a zone fails again. Keep Apdex above 0.85 with Burn at $22.20/s or less."
+               :users     12_000
+               :hold      120
+               :incident  (:kind zone)
+               :condition (within :apdex 85% :burn 22.2)))
+
+(sandbox gc-pauses
+  :name      "GC Pauses"
+  :theme     resilience
+  :era       series-b
+  :users     2_800
+  :research  (series-b-research lang-java zgc)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 1 :family compute :runtime tomcat)
+  :node      (:id server2 :component server :x 600 :y 420 :size 1 :family compute :runtime tomcat)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 560)
+  :node      (:id llm :component llm :x 880 :y 700)
+  :node      (:id queue :component queue :x 360 :y 40)
+  :node      (:id worker :component worker :x 880 :y 60 :size 3 :runtime go)
+  :node      (:id warehouse :component warehouse :x 1120 :y 420)
+  :link      (users -> lb -> server1 server2 -> database storage psp llm queue warehouse)
+  :link      (queue -> worker -> database storage)
+  :objective (objective
+               :goal      "Your Java API serves reads. Keep API reads under 110 ms at the p99 for 90 seconds."
+               :hold      90
+               :condition (steady-reads :p99 110))
+  :objective (objective
+               :goal      "The heap fills and the collector starts pausing requests. Keep API reads under 110 ms at the p99 for 2 minutes."
+               :hold      120
+               :incident  (:kind gc-storm)
+               :condition (steady-reads :p99 110))
+  :objective (objective
+               :goal      "It fills again. Keep reads under 110 ms at the p99 with Burn at $93.20/s or less."
+               :hold      120
+               :incident  (:kind gc-storm)
+               :condition (steady-reads :p99 110 :burn 93.2)))
+
+(sandbox leak
+  :name      "Memory Leak"
+  :theme     resilience
+  :era       series-a
+  :users     6_500
+  :research  (series-a-research lang-node php-fpm)
+  :mix       tuned-seed
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 2 :runtime node)
+  :node      (:id server2 :component server :x 600 :y 420 :size 2 :runtime node)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 server2 -> database storage psp)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A process will leak memory until the kernel kills it. Keep Apdex above 0.9 for 2 minutes."
+               :hold      120
+               :incident  (:kind leak)
+               :condition (serve :apdex 90%)))
+
+(sandbox mtu
+  :name      "MTU Mismatch"
+  :theme     resilience
+  :era       series-a
+  :users     4_000
+  :research  (series-a-research timeouts)
+  :mix       (:page 30% :read 30% :write 10% :login 3% :upload 20%)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 2)
+  :node      (:id server2 :component server :x 600 :y 420 :size 2)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 server2 -> database storage psp)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A partner network uses a smaller packet size, and uploads larger than its MTU time out on the way in. Get errors under 1% and keep Apdex above 0.9 for 2 minutes."
+               :hold      120
+               :incident  (:kind mtu :survive false)
+               :condition (serve :apdex 90%)))
+
+(sandbox stale-opcache
+  :name      "Stale OPcache"
+  :theme     resilience
+  :era       seed
+  :users     6_000
+  :research  (load-balancing health-checks percentiles object-storage php-fpm opcache ci)
+  :mix       tuned-seed
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime php_fpm :workers 24)
+  :node      (:id server2 :component server :x 600 :y 380 :size 3 :runtime php_fpm :workers 24)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 440)
+  :link      (users -> lb -> server1 server2 -> database storage)
+  :objective (objective
+               :goal      "Keep Apdex above 0.95 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 95%))
+  :objective (objective
+               :goal      "A deploy did not reset OPcache. The PHP servers keep running the old code against the new schema, and some requests fail. Serve every request for 2 minutes."
+               :hold      120
+               :incident  (:kind stale-opcache)
+               :condition (serve :apdex 95%)))
+
+(sandbox bun-compat
+  :name      "Bun Compat"
+  :theme     resilience
+  :era       seed
+  :users     5_000
+  :research  (load-balancing health-checks percentiles object-storage lang-node bun)
+  :mix       tuned-seed
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime bun)
+  :node      (:id server2 :component server :x 600 :y 380 :size 3 :runtime bun)
+  :node      (:id server3 :component server :x 600 :y 580 :size 3 :runtime bun)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 440)
+  :link      (users -> lb -> server1 server2 server3 -> database storage)
+  :objective (objective
+               :goal      "Keep Apdex above 0.95 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 95%))
+  :objective (objective
+               :goal      "A package that works on Node.js does not work on Bun. Requests that touch it fail. Serve every request for 2 minutes."
+               :hold      120
+               :incident  (:kind bun-compat)
+               :condition (serve :apdex 95%)))
+
+(sandbox gevent-compat
+  :name      "Gevent Compat"
+  :theme     resilience
+  :era       seed
+  :users     5_000
+  :research  (load-balancing health-checks percentiles object-storage lang-python gevent)
+  :mix       tuned-seed
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime gevent)
+  :node      (:id server2 :component server :x 600 :y 380 :size 3 :runtime gevent)
+  :node      (:id server3 :component server :x 600 :y 580 :size 3 :runtime gevent)
+  :node      (:id server4 :component server :x 600 :y 780 :size 3 :runtime gevent)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 440)
+  :link      (users -> lb -> server1 server2 server3 server4 -> database storage)
+  :objective (objective
+               :goal      "Keep Apdex above 0.95 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 95%))
+  :objective (objective
+               :goal      "gevent patches the standard library, and one library did not survive it. Its calls block the hub and some requests fail. Serve every request for 2 minutes."
+               :hold      120
+               :incident  (:kind gevent-compat)
+               :condition (serve :apdex 95%)))

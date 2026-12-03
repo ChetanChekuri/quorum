@@ -1,30 +1,62 @@
 import { Schema } from 'effect'
-import { node } from './company.ts'
+import { link, node } from './company.ts'
 import { forceIncident } from './director.ts'
+import { SANDBOXES } from './generated/sandboxes.ts'
+
+export { SANDBOX_RESEARCH } from './generated/sandboxes.ts'
 import type { Ledger } from './ledger.ts'
-import { type SandboxId } from './sandbox-ids.ts'
 import { RESEARCH_IDS } from './catalog.ts'
+import { type SandboxId } from './sandbox-ids.ts'
 import type { Game } from './state.ts'
 import { activeIncident } from './state.ts'
 import { updateIncident } from './incident-machine.ts'
 
 export * from './sandbox-kit.ts'
-import { CAPACITY } from './sandbox-scenarios/capacity.ts'
-import { CORE } from './sandbox-scenarios/core.ts'
-import { DATA } from './sandbox-scenarios/data.ts'
-import { DEPLOYS } from './sandbox-scenarios/deploys.ts'
-import { PLATFORM } from './sandbox-scenarios/platform.ts'
-import { SECURITY } from './sandbox-scenarios/security.ts'
-import { board, INCIDENT_AFTER_SIM_SECONDS, type GuidedSandbox } from './sandbox-kit.ts'
+import {
+  board,
+  conditionOf,
+  INCIDENT_AFTER_SIM_SECONDS,
+  type GuidedSandbox,
+  type Objective,
+  type SandboxDef,
+  type SandboxObjectiveDef,
+} from './sandbox-kit.ts'
 
-export const GUIDED = {
-  ...CORE,
-  ...DEPLOYS,
-  ...SECURITY,
-  ...DATA,
-  ...CAPACITY,
-  ...PLATFORM,
-} as Record<SandboxId, GuidedSandbox>
+const gameOf = (def: SandboxDef): Game => {
+  const game = board(
+    def.era,
+    def.users,
+    def.research,
+    def.nodes.map((entry) => node(entry.id, entry.type, entry.x, entry.y, entry.fields)),
+    [],
+    def.mix,
+  )
+  return {
+    ...game,
+    links: def.links.map((entry) => ({ ...link(entry.from, entry.to), ...entry.fields })),
+    ...(def.cash === undefined ? {} : { cash: def.cash }),
+  }
+}
+
+const objectiveOf = (def: SandboxObjectiveDef): Objective => ({
+  goal: def.goal,
+  hold: def.hold,
+  ...(def.users === undefined ? {} : { users: def.users }),
+  ...(def.incident === undefined ? {} : { incident: def.incident }),
+  ...conditionOf(def.condition),
+})
+
+export const GUIDED = Object.fromEntries(
+  SANDBOXES.map((def) => [
+    def.id,
+    {
+      id: def.id,
+      name: def.name,
+      start: () => gameOf(def),
+      objectives: def.objectives.map(objectiveOf),
+    },
+  ]),
+) as unknown as Record<SandboxId, GuidedSandbox>
 export const freeSandbox = (): Game =>
   board(
     1,

@@ -143,6 +143,86 @@ belongs to the field it locks, so qmc can check that the field is declared on th
 `GATES` in `generated/components.ts` holds them, keyed `component.field`, and a rule calls
 `locked(game, 'database.keep', keep)`.
 
+### Sandboxes
+
+A Sandbox is a Board outside a Company: its Nodes, Links, starting Research and Users, and one
+`(objective …)` per step. `content/sandbox/*.qm` holds one file per theme, and
+`generated/sandboxes.ts` holds the data the Simulation builds a Game from.
+
+```lisp
+(sandbox second-server
+  :name      "Second Server"
+  :theme     basics
+  :era       garage
+  :users     2_400
+  :research  (load-balancing)
+  :node      (:id server :component server :x 440 :y 280)
+  :node      (:id database :component database :x 760 :y 280 :size 3)
+  :link      (users -> server -> database)
+  :objective
+  (objective
+    :goal      "One App Server carries the whole site. Keep Apdex above 0.9 for 90 seconds."
+    :hold      90
+    :condition (serve :apdex 90%)))
+```
+
+A `:node` is a record:
+`(:id ID :component COMPONENT :x X :y Y :field value …)`. Every value is labeled, so the order of a
+Node's settings does not matter. The remaining keys are `GameNode` fields in kebab case: `:size`,
+`:runtime`, `:local-db`, `:min-copies`, and so on. `users` is the Board's built-in Users Node, so
+it needs no `:node`.
+
+A `:link` is a path, `(FROM -> TO …)`. Every `->` joins each Node on its left to every Node on its
+right, so one form draws a whole layer:
+
+```lisp
+:link (users -> lb -> server1 server2 -> database storage)
+```
+
+That reads as Users to the Load Balancer, the Load Balancer to both App Servers, then both App
+Servers to the Database and Storage. Fields such as `:timeout`, `:retries`, and `:kinds` apply to
+every Link the path draws, so split a path when one edge differs.
+
+`:era` names an Era and qmc writes its index. `:research` lists Research ids or the names of a
+`(sandbox-research …)` set. `:mix` names a catalog `(mix …)` or writes the scenario's shares
+inline. An inline mix may leave kinds out because a scenario replaces the Era mix entirely, so it
+only has to stay at or under 100%. A named mix is a full catalog mix and sums to exactly 100%.
+
+The order of `(sandbox-themes …)` is the order of the title screen's themes. Each Sandbox sits in
+one theme, and `SANDBOX_IDS` follows the theme order. `GUIDED_SUMMARY` is derived from the
+Sandboxes at runtime, so the title screen, the wiki, and the translations read one list.
+
+An `(objective …)` takes `:goal`, `:hold` in seconds, optional `:users` for the demand after the
+step, an optional `:incident`, and `:condition`. An Incident is a labeled record:
+`(:kind KIND :only COMPONENT :survive false :magnitude 4)`. It starts after 20 sim seconds,
+`:survive` defaults to true, and `:only` names the Component it hits.
+
+A condition names what the player must do:
+
+| Condition                  | Passes when                                                             |
+| -------------------------- | ----------------------------------------------------------------------- |
+| `(apdex 90%)`              | Apdex is at or above the target.                                        |
+| `(serve 90%)`              | Errors stay under 1% and Apdex is at or above the target.               |
+| `(within 90% 12)`          | A serve, with Burn at or under the cap.                                 |
+| `(fast 300)`               | Errors stay under 1% and p99 is at or under the target.                 |
+| `(checkout 85%)`           | Buy requests succeed at 99.5% and Apdex is at or above the target.      |
+| `(steady-reads 110 93.2)`  | Read p99 and Burn are under the targets. The Burn is optional.          |
+| `(draining 90% 500)`       | A serve, with every Queue under the given depth.                        |
+| `(nearby 50% 140)`         | A serve, with mean read latency under the target.                       |
+| `(fresh)`                  | Reads succeed at 99.5% and errors stay under 1%.                        |
+| `(keeps-customers 90% N)`  | A serve, with at least N Users left.                                    |
+| `(delivering)`             | Realtime messages succeed at 99.5% and errors stay under 1%.            |
+| `(answering 90% STATE TO)` | Served within the error tolerance, or the named game state answers it.  |
+| `(uncompromised 90%)`      | A serve, while no Supply Chain Incident is open.                        |
+| `(back-within 40)`         | Serving again, or inside the first 40 seconds of the Incident.          |
+| `(drilled)`                | The DR drill passed.                                                    |
+| `(drilled-and-quiet)`      | The DR drill passed and no Incident is open.                            |
+| `(shielded 90%)`           | Errors stay under 3% and Apdex is at or above the target.               |
+| `(shut-out breach 5_400)`  | A serve, with that Incident gone and at least 5,400 Users left.         |
+| `(no-personal-page)`       | A serve, with every CDN caching full pages rather than paths.           |
+| `(connected 90%)`          | Realtime messages succeed at 99% and Apdex is at or above the target.   |
+| `(kept-most 85%)`          | A serve, or a reclaim in progress that still answers half the requests. |
+
 ### Tables and records
 
 A narrow table is a header and rows. `:key` makes a record keyed by that column and drops the key
@@ -265,7 +345,8 @@ qmc writes `generated/fields.ts`, which spreads each Component's generated `*Fie
 `COMPONENT_FIELDS` and lists the same fields in `COMPONENT_FIELD_ORDER`. A new `(state …)` field
 reaches `GameNode` without a TypeScript list to edit. `generated/components.ts` holds
 `COMPONENT_GLOSSARY`, and `generated/database.ts`, `gpu.ts`, `search.ts`, and `waf.ts` hold the
-Effect Schemas for their state values.
+Effect Schemas for their state values. `generated/sandbox-ids.ts` holds `SANDBOX_IDS` and
+`SANDBOX_THEMES`, and `generated/sandboxes.ts` holds the guided Sandboxes.
 
 ### The Solver catalog
 
@@ -340,6 +421,13 @@ qmc refuses content that contradicts itself and reports every problem in one run
   flags, strings, and `null`
 - a `(solver …)` clause that names an unknown value, field, or axis, reads a value that is not on
   its axis, or writes a Rust name another clause or scalar already writes
+- a Sandbox id or theme declared twice, a theme no `(sandbox-themes …)` lists, or a Sandbox that
+  names an unknown Era, Component, Research, Incident, mix, or request kind
+- a Link path with no `->` or an empty side, a Node placed twice, a Link drawn twice, or a Link
+  endpoint that is not a Node on the Board
+- an inline mix over 100%, an objective with no goal, hold, or condition, or an unknown condition
+  and a condition with the wrong arguments
+- a `(sandbox-research …)` set that names an unknown Research, or one declared twice
 
 It warns about a requirement another requirement already implies, and about an incident the
 Director cannot pick until an Era later than the one it names.

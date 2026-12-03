@@ -1,0 +1,281 @@
+; The data tier: lag, bloat, locks, and the delete that has no undo.
+(sandbox analytics-primary
+  :name      "Analytics on Primary"
+  :theme     data
+  :era       series-b
+  :users     8_000
+  :research  (series-b-research)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime go)
+  :node      (:id server2 :component server :x 600 :y 420 :size 3 :runtime go)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 560)
+  :node      (:id llm :component llm :x 880 :y 700)
+  :node      (:id queue :component queue :x 360 :y 40)
+  :node      (:id worker :component worker :x 880 :y 60 :size 3 :runtime go)
+  :link      (users -> lb -> server1 server2 -> database storage psp llm queue)
+  :link      (queue -> worker -> database storage)
+  :objective (objective
+               :goal      "Analysts query the same Database that serves customers. Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "At quarter end a report scans every table. Keep Apdex above 0.85 for 2 minutes."
+               :hold      120
+               :incident  (:kind report-db)
+               :condition (serve :apdex 85%))
+  :objective (objective
+               :goal      "Traffic is up 50% on top of the reports. Keep Apdex above 0.9 with Burn at $254.00/s or less."
+               :users     12_000
+               :hold      120
+               :condition (within :apdex 90% :burn 254)))
+
+(sandbox stale-checkout
+  :name      "Stale Checkout"
+  :theme     data
+  :era       series-a
+  :users     8_000
+  :research  (series-a-research lang-go replication ryw-routing)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 2 :runtime go)
+  :node      (:id server2 :component server :x 600 :y 420 :size 2 :runtime go)
+  :node      (:id database :component database :x 880 :y 220 :size 3)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :node      (:id replica :component replica :x 1120 :y 220 :size 3)
+  :link      (users -> lb -> server1 server2 -> database storage psp replica)
+  :link      (database -> replica)
+  :objective (objective
+               :goal      "Customers read from a replica and write to the primary. Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (apdex :target 90%))
+  :objective (objective
+               :goal      "A burst of writes leaves the replica seconds behind, and customers see old data right after paying. Keep every checkout correct for 2 minutes."
+               :hold      120
+               :incident  (:kind repl-lag :survive false)
+               :condition (checkout :apdex 85%))
+  :objective (objective
+               :goal      "Traffic is up 50% and the write burst comes back. Keep every checkout correct through it."
+               :users     12_000
+               :hold      120
+               :incident  (:kind repl-lag)
+               :condition (checkout :apdex 85%)))
+
+(sandbox missed-write
+  :name      "Missed Write"
+  :theme     data
+  :era       series-c
+  :users     8_000
+  :research  (series-c-research)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime go)
+  :node      (:id server2 :component server :x 600 :y 420 :size 3 :runtime go)
+  :node      (:id wide :component wide :x 880 :y 220 :size 2 :n 3 :r 1 :w 1)
+  :node      (:id search :component search :x 1120 :y 60 :size 3)
+  :node      (:id warehouse :component warehouse :x 1120 :y 220)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 560 :size 1)
+  :node      (:id llm :component llm :x 880 :y 700 :size 2)
+  :node      (:id msgp :component msgp :x 880 :y 840)
+  :node      (:id queue :component queue :x 360 :y 40)
+  :node      (:id worker :component worker :x 880 :y 60 :size 4 :runtime go :concurrency 10)
+  :link      (users -> lb -> server1 server2 -> wide storage psp llm queue search warehouse)
+  :link      (queue -> worker -> wide storage msgp)
+  :objective (objective
+               :goal      "Users save a post and reload it. Every API read must see the latest write. Hold it for 2 minutes."
+               :hold      120
+               :condition (fresh))
+  :objective (objective
+               :goal      "A replica fails. Keep reads fresh and errors under 1% for 2 minutes."
+               :hold      120
+               :incident  (:kind instance :only wide)
+               :condition (fresh)))
+
+(sandbox stale-read
+  :name      "Stale Reads"
+  :theme     data
+  :era       series-a
+  :users     6_000
+  :research  (series-a-research lang-go caching cache-strategies)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime go)
+  :node      (:id server2 :component server :x 600 :y 420 :size 3 :runtime go)
+  :node      (:id cache :component cache :x 880 :y 100)
+  :node      (:id database :component database :x 880 :y 220 :size 3)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 server2 -> storage psp cache)
+  :link      (cache -> database)
+  :objective (objective
+               :goal      "A Cache sits in front of the Database. Keep every API read correct for 90 seconds."
+               :hold      90
+               :condition (fresh))
+  :objective (objective
+               :goal      "A write-heavy table outruns the Cache invalidation, and reads of the same rows come back old. Keep reads correct for 2 minutes."
+               :hold      120
+               :incident  (:kind stale-read)
+               :condition (fresh)))
+
+(sandbox hot-shard
+  :name      "Hot Shard"
+  :theme     data
+  :era       series-a
+  :users     6_000
+  :research  (series-a-research lang-go caching replication sharding)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime go)
+  :node      (:id server2 :component server :x 600 :y 420 :size 3 :runtime go)
+  :node      (:id database :component database :x 880 :y 220 :size 3)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 server2 -> database storage psp)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "The biggest tenant's key lands on one shard. Its reads and writes cost three times the CPU, and everything else on that shard waits behind it. Keep Apdex above 0.9 for 2 minutes."
+               :hold      120
+               :incident  (:kind hot-shard)
+               :condition (serve :apdex 90%)))
+
+(sandbox table-bloat
+  :name      "Table Bloat"
+  :theme     data
+  :era       series-a
+  :users     9_000
+  :research  (series-a-research lang-go caching)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime go)
+  :node      (:id server2 :component server :x 600 :y 420 :size 3 :runtime go)
+  :node      (:id database :component database :x 880 :y 220 :size 3)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 server2 -> database storage psp)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "Heavy updates outrun VACUUM, and the table fills with dead rows. Every read and write costs the Database more CPU. Keep Apdex above 0.9 for 2 minutes."
+               :hold      120
+               :incident  (:kind table-bloat)
+               :condition (serve :apdex 90%)))
+
+(sandbox disk-full
+  :name      "Disk Full"
+  :theme     data
+  :era       series-a
+  :users     3_000
+  :research  (series-a-research lang-go)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 2 :runtime go)
+  :node      (:id server2 :component server :x 600 :y 420 :size 2 :runtime go)
+  :node      (:id database :component database :x 880 :y 220 :size 3)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 server2 -> database storage psp)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "Logs and write-ahead files fill the Database disk, and every write fails. Get checkouts working again and keep them working for 2 minutes."
+               :hold      120
+               :incident  (:kind disk-full :survive false)
+               :condition (checkout :apdex 90%)))
+
+(sandbox migration-lock
+  :name      "Migration Lock"
+  :theme     data
+  :era       series-a
+  :users     3_000
+  :research  (series-a-research lang-go)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 2 :runtime go)
+  :node      (:id server2 :component server :x 600 :y 420 :size 2 :runtime go)
+  :node      (:id database :component database :x 880 :y 220 :size 3)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 server2 -> database storage psp)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A migration runs ALTER TABLE on the biggest table. It holds the lock while it copies the table, and every write queues behind it until it times out. Get checkouts working again and keep them working for 2 minutes."
+               :hold      120
+               :incident  (:kind migration-lock :survive false)
+               :condition (checkout :apdex 90%)))
+
+(sandbox accidental-delete
+  :name      "Accidental Delete"
+  :theme     data
+  :era       series-a
+  :users     3_000
+  :research  (series-a-research lang-go pitr restore-drills)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 2 :runtime go)
+  :node      (:id server2 :component server :x 600 :y 420 :size 2 :runtime go)
+  :node      (:id database :component database :x 880 :y 220 :size 3)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 server2 -> database storage psp)
+  :objective (objective
+               :goal      "The Database has no backup. Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "An operator deletes a table, and every query that needs it fails. Get queries answering again without losing customers, and hold for 2 minutes."
+               :hold      120
+               :incident  (:kind accidental-delete :survive false)
+               :condition (keeps-customers :apdex 90% :min-users 2_850)))
+
+(sandbox split-brain
+  :name      "Split Brain"
+  :theme     data
+  :era       series-a
+  :users     3_000
+  :research  (series-a-research lang-go websockets lang-elixir distributed-erlang)
+  :mix       (:page 30% :read 30% :buy 10% :rt 30%)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 2 :runtime go)
+  :node      (:id hub :component ws :x 600 :y 420 :size 2 :runtime beam :clustering true)
+  :node      (:id database :component database :x 880 :y 220 :size 3)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb hub)
+  :link      (lb -> server1 -> database storage psp)
+  :objective (objective
+               :goal      "Realtime messages run through a clustered Erlang Realtime Hub. Deliver every message for 90 seconds."
+               :hold      90
+               :condition (delivering))
+  :objective (objective
+               :goal      "A network partition cuts the cluster in two. Each half keeps serving its own clients, and half of the messages never reach the other. Deliver every message again and keep it up for 2 minutes."
+               :hold      120
+               :incident  (:kind split-brain :survive false)
+               :condition (delivering)))
+
+(sandbox partition
+  :name      "Network Partition"
+  :theme     data
+  :era       series-a
+  :users     3_000
+  :research  (series-a-research lang-go multi-region)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 2 :runtime go)
+  :node      (:id server2 :component server :x 600 :y 420 :size 2 :runtime go)
+  :node      (:id database :component database :x 880 :y 220 :size 3 :region eu)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 server2 -> database storage psp)
+  :objective (objective
+               :goal      "The Database runs in Europe and the servers run in North America. Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "The regions lose contact. Calls between them time out, and the writes of the old leader diverge. Get checkouts working again and keep them working for 2 minutes."
+               :hold      120
+               :incident  (:kind partition :survive false)
+               :condition (checkout :apdex 90%)))

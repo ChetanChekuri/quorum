@@ -1,0 +1,144 @@
+; Deploys that changed production faster than the player could see.
+(sandbox bad-deploy
+  :name      "Bad Deploy"
+  :theme     deploys
+  :era       seed
+  :users     4_000
+  :research  (load-balancing health-checks percentiles object-storage ci blue-green canary)
+  :mix       tuned-seed
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime node)
+  :node      (:id server2 :component server :x 600 :y 380 :size 3 :runtime node)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 440)
+  :node      (:id ci :component ci :x 600 :y 40)
+  :link      (users -> lb -> server1 server2 -> database storage)
+  :objective (objective
+               :goal      "Ship to two App Servers. Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A deploy shipped a bug. Requests to the App Servers fail. Keep Apdex above 0.9 and fewer than 1 request in 10 failing for 2 minutes."
+               :hold      120
+               :incident  (:kind bad-deploy)
+               :condition (answering :apdex 90% :unless rolling-back :tolerance 0.1)))
+
+(sandbox latency-regression
+  :name      "Latency Regression"
+  :theme     deploys
+  :era       seed
+  :users     4_000
+  :research  (load-balancing health-checks percentiles object-storage lang-go tracing)
+  :mix       tuned-seed
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime node)
+  :node      (:id server2 :component server :x 600 :y 380 :size 3 :runtime node)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 440)
+  :link      (users -> lb -> server1 server2 -> database storage)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A deploy put one more synchronous call on every request: each answer is 150 ms slower. Keep Apdex above 0.9 for 2 minutes."
+               :hold      120
+               :incident  (:kind latency-regression)
+               :condition (serve :apdex 90%)))
+
+(sandbox config
+  :name      "Bad Config Push"
+  :theme     deploys
+  :era       seed
+  :users     6_000
+  :research  (load-balancing health-checks percentiles object-storage infra-as-code)
+  :mix       tuned-seed
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime node)
+  :node      (:id server2 :component server :x 600 :y 380 :size 3 :runtime node)
+  :node      (:id server3 :component server :x 600 :y 580 :size 3 :runtime node)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 440)
+  :link      (users -> lb -> server1 server2 server3 -> database storage)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A config change reached every App Server at once, and they crashed together. Keep Apdex above 0.9 for 2 minutes."
+               :hold      120
+               :incident  (:kind config)
+               :condition (answering :apdex 90% :unless config-answered :tolerance 0.01)))
+
+(sandbox supply-chain
+  :name      "Supply Chain"
+  :theme     deploys
+  :era       seed
+  :users     6_000
+  :research  (load-balancing health-checks percentiles object-storage ci dependency-scanning)
+  :mix       tuned-seed
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime node)
+  :node      (:id server2 :component server :x 600 :y 380 :size 3 :runtime node)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 440)
+  :link      (users -> lb -> server1 server2 -> database storage)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A dependency published a malicious version, and a deploy installed it. The package runs in the App Servers and ships data out. Get it out of production and keep Apdex above 0.9 for 2 minutes."
+               :hold      120
+               :incident  (:kind supply-chain)
+               :condition (uncompromised :apdex 90%)))
+
+(sandbox cluster-upgrade
+  :name      "Forced Upgrade"
+  :theme     deploys
+  :era       series-a
+  :users     8_000
+  :research  (series-a-research lang-go containers)
+  :mix       tuned-series-a
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 100 :size 2 :runtime go)
+  :node      (:id server2 :component server :x 600 :y 300 :size 2 :runtime go)
+  :node      (:id server3 :component server :x 600 :y 500 :size 2 :runtime go)
+  :node      (:id k8s :component cluster :x 600 :y 700 :upgraded-at -16_200)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 server2 server3 -> database storage psp k8s)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "The cloud provider will upgrade a Kubernetes Cluster off a version it no longer supports, and the Pods that use removed APIs will crash-loop. Be serving again within 40 seconds."
+               :hold      60
+               :incident  (:kind cluster-upgrade)
+               :condition (back-within :seconds 40)))
+
+(sandbox operator-typo
+  :name      "Operator Typo"
+  :theme     deploys
+  :era       series-a
+  :users     8_000
+  :research  (series-a-research lang-go)
+  :mix       tuned-series-a
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 2 :runtime go)
+  :node      (:id server2 :component server :x 600 :y 420 :size 2 :runtime go)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 server2 -> database storage psp)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A command meant to remove one Node matched the whole Component, and most of its Nodes went with it. Be serving again within 40 seconds."
+               :hold      60
+               :incident  (:kind operator-typo)
+               :condition (back-within :seconds 40)))

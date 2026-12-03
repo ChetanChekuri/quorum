@@ -1,0 +1,166 @@
+; Failures that start with someone else: a provider, a region, or the clock.
+(sandbox psp-outage
+  :name      "Payment Outage"
+  :theme     outside
+  :era       series-a
+  :users     8_000
+  :research  (series-a-research lang-go)
+  :mix       tuned-series-a
+  :cash      5_000
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 2 :runtime go)
+  :node      (:id server2 :component server :x 600 :y 420 :size 2 :runtime go)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 server2 -> database storage psp)
+  :objective (objective
+               :goal      "Keep every checkout working for 90 seconds."
+               :hold      90
+               :condition (checkout :apdex 85%))
+  :objective (objective
+               :goal      "The Payment Provider went down, and every checkout failed. Keep checkouts working through it."
+               :hold      120
+               :incident  (:kind psp-outage)
+               :condition (checkout :apdex 85%)))
+
+(sandbox double-charge
+  :name      "Double Charge"
+  :theme     outside
+  :era       series-a
+  :users     8_000
+  :research  (series-a-research lang-go timeouts backoff-jitter)
+  :mix       tuned-series-a
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 2 :runtime go)
+  :node      (:id server2 :component server :x 600 :y 420 :size 2 :runtime go)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 server2 -> database storage)
+  :link      (server1 server2 -> psp :timeout 1 :retries naive)
+  :objective (objective
+               :goal      "Keep every checkout correct for 90 seconds."
+               :hold      90
+               :condition (checkout :apdex 85%))
+  :objective (objective
+               :goal      "The Payment Provider slowed. Charges timed out and were retried, and some charged twice. Keep every checkout charged once through it."
+               :hold      120
+               :incident  (:kind double-charge)
+               :condition (checkout :apdex 85%)))
+
+(sandbox gpu-shortage
+  :name      "GPU Shortage"
+  :theme     outside
+  :era       series-b
+  :users     2_000
+  :research  (load-balancing lang-go model-serving hosted-models)
+  :mix       (:ai 40% :page 30% :read 25% :login 5%)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime go)
+  :node      (:id server2 :component server :x 600 :y 380 :size 3 :runtime go)
+  :node      (:id database :component database :x 880 :y 280 :size 3)
+  :node      (:id gpu1 :component gpu :x 1_200 :y 100 :size 4 :gpu a100)
+  :link      (users -> lb -> server1 server2 -> database gpu1)
+  :objective (objective
+               :goal      "Serve every AI prompt for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "The provider reclaimed a GPU Node. There is no GPU capacity this month. Serve every AI prompt for 2 minutes."
+               :hold      120
+               :incident  (:kind gpu-shortage)
+               :condition (serve :apdex 90%)))
+
+(sandbox region
+  :name      "Region Outage"
+  :theme     outside
+  :era       series-c
+  :users     8_000
+  :research  (series-c-research dr-drills)
+  :mix       (:page 30% :read 40% :write 20% :buy 10%)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 280 :size 3 :runtime go)
+  :node      (:id wide :component wide :x 880 :y 220 :size 2 :n 3 :r 2 :w 2)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 -> wide storage psp)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A whole region failed, and its board went grey. Keep Apdex above 0.85 for 2 minutes."
+               :hold      120
+               :incident  (:kind region)
+               :condition (serve :apdex 85%)))
+
+(sandbox bgp
+  :name      "Gone From the Internet"
+  :theme     outside
+  :era       series-a
+  :users     8_000
+  :research  (series-a-research lang-go)
+  :mix       tuned-series-a
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 2 :runtime go)
+  :node      (:id server2 :component server :x 600 :y 420 :size 2 :runtime go)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 server2 -> database storage psp)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A routing change withdrew the company from the internet, and no region was reachable. Be reachable again within 40 seconds."
+               :hold      60
+               :incident  (:kind bgp)
+               :condition (back-within :seconds 40)))
+
+(sandbox dr-drill
+  :name      "DR Drill"
+  :theme     outside
+  :era       series-c
+  :users     8_000
+  :research  (series-c-research dr-drills)
+  :mix       (:page 30% :read 40% :write 20% :buy 10%)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 280 :size 3 :runtime go)
+  :node      (:id wide :component wide :x 880 :y 220 :size 2 :n 3 :r 2 :w 2)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 -> wide storage psp)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 2 minutes."
+               :hold      120
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "Run a DR drill: a scripted failure of the home region. Serve every kind from another region within the hour, without losing writes."
+               :hold      10
+               :condition (drilled)))
+
+(sandbox leap-second
+  :name      "Leap Second"
+  :theme     outside
+  :era       series-a
+  :users     8_000
+  :research  (series-a-research lang-go)
+  :mix       tuned-series-a
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 2 :runtime go)
+  :node      (:id server2 :component server :x 600 :y 420 :size 2 :runtime go)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 server2 -> database storage psp)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A leap second repeated a second of the clock. Timers fired twice, leases expired early, and requests across the region timed out. Be serving again within 40 seconds."
+               :hold      60
+               :incident  (:kind leap-second)
+               :condition (back-within :seconds 40)))

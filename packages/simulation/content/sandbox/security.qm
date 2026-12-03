@@ -1,0 +1,227 @@
+; Attacks, leaks, and the audit that asks for evidence.
+(sandbox bots
+  :name      "Bots"
+  :theme     security
+  :era       seed
+  :users     12_000
+  :research  (php-fpm load-balancing waf percentiles full-text-search object-storage)
+  :mix       tuned-seed
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime php_fpm :workers 24)
+  :node      (:id server2 :component server :x 600 :y 420 :size 3 :runtime php_fpm :workers 24)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id search :component search :x 880 :y 400)
+  :node      (:id storage :component storage :x 880 :y 560)
+  :link      (users -> lb -> server1 server2 -> database search storage)
+  :objective (objective
+               :goal      "The search page is popular and traffic is growing. Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "Scrapers find the site and half of all traffic is bots. Keep Apdex above 0.9 for 2 minutes."
+               :hold      120
+               :incident  (:kind bot-surge)
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "The scrapers come back. Keep Apdex above 0.9 with Burn at $10.80/s or less."
+               :hold      120
+               :incident  (:kind bot-surge)
+               :condition (within :apdex 90% :burn 10.8)))
+
+(sandbox credential-stuffing
+  :name      "Credential Stuffing"
+  :theme     security
+  :era       seed
+  :users     6_000
+  :research  (php-fpm load-balancing waf auth-provider percentiles object-storage)
+  :mix       tuned-seed
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime php_fpm :workers 24)
+  :node      (:id server2 :component server :x 600 :y 420 :size 3 :runtime php_fpm :workers 24)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 440)
+  :link      (users -> lb -> server1 server2 -> database storage)
+  :objective (objective
+               :goal      "Users log in with a password on every visit. Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A leaked password list hits your login page: 20× the logins, each one a slow hash. Keep Apdex above 0.85 for 2 minutes."
+               :hold      120
+               :incident  (:kind stuffing)
+               :condition (serve :apdex 85%))
+  :objective (objective
+               :goal      "They come back. Keep Apdex above 0.85 with Burn at $9.00/s or less."
+               :hold      120
+               :incident  (:kind stuffing)
+               :condition (within :apdex 85% :burn 9)))
+
+(sandbox ddos
+  :name      "DDoS"
+  :theme     security
+  :era       seed
+  :users     3_000
+  :research  (php-fpm load-balancing waf percentiles object-storage)
+  :mix       tuned-seed
+  :node      (:id waf :component waf :x 240 :y 280)
+  :node      (:id lb :component lb :x 400 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime php_fpm :workers 24)
+  :node      (:id server2 :component server :x 600 :y 420 :size 3 :runtime php_fpm :workers 24)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :link      (users -> waf -> lb -> server1 server2 -> database)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (shielded :apdex 90%))
+  :objective (objective
+               :goal      "An attacker floods the edge with 50 times normal traffic. Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :incident  (:kind ddos)
+               :condition (shielded :apdex 90%))
+  :objective (objective
+               :goal      "You have more than twice the customers now, and the attacker is back. Keep Apdex above 0.9 for 90 seconds."
+               :users     8_000
+               :hold      90
+               :incident  (:kind ddos)
+               :condition (shielded :apdex 90%)))
+
+(sandbox breach
+  :name      "Data Breach"
+  :theme     security
+  :era       seed
+  :users     6_000
+  :research  (php-fpm load-balancing waf percentiles object-storage)
+  :mix       tuned-seed
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime php_fpm :workers 24)
+  :node      (:id server2 :component server :x 600 :y 420 :size 3 :runtime php_fpm :workers 24)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 440)
+  :link      (users -> lb -> server1 server2 -> database storage)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A disclosed vulnerability stayed unpatched past its deadline, and someone used it. Every minute the attacker stays in, you lose customers. Shut them out before you lose 10% of them, then keep Apdex above 0.9 for 2 minutes."
+               :hold      120
+               :incident  (:kind breach :survive false)
+               :condition (shut-out :incident breach :min-users 5_400)))
+
+(sandbox credential-leak
+  :name      "Credential Leak"
+  :theme     security
+  :era       seed
+  :users     6_000
+  :research  (php-fpm load-balancing waf percentiles object-storage)
+  :mix       tuned-seed
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime php_fpm :workers 24)
+  :node      (:id server2 :component server :x 600 :y 420 :size 3 :runtime php_fpm :workers 24)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 440)
+  :link      (users -> lb -> server1 server2 -> database storage)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "A phishing page took the Company credentials, and a stranger used them. Every minute the stranger stays in, you lose customers. Shut them out before you lose 10% of them, then keep Apdex above 0.9 for 2 minutes."
+               :hold      120
+               :incident  (:kind credential-leak :survive false)
+               :condition (shut-out :incident credential-leak :min-users 5_400)))
+
+(sandbox certificate
+  :name      "Certificate Expired"
+  :theme     security
+  :era       seed
+  :users     6_000
+  :research  (php-fpm load-balancing cert-automation percentiles object-storage)
+  :mix       tuned-seed
+  :node      (:id lb :component lb :x 360 :y 280 :cert-until 150)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime php_fpm :workers 24)
+  :node      (:id server2 :component server :x 600 :y 420 :size 3 :runtime php_fpm :workers 24)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 440)
+  :link      (users -> lb -> server1 server2 -> database storage)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "The TLS certificate on the Load Balancer runs out a minute from now, and every browser will refuse the site. Keep Apdex above 0.9 for 3 minutes."
+               :hold      180
+               :condition (serve :apdex 90%)))
+
+(sandbox regex
+  :name      "Regex Backtracking"
+  :theme     security
+  :era       seed
+  :users     12_000
+  :research  (php-fpm load-balancing waf percentiles object-storage)
+  :mix       tuned-seed
+  :node      (:id waf :component waf :x 240 :y 280 :paranoia 3)
+  :node      (:id lb :component lb :x 400 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 3 :runtime php_fpm :workers 24)
+  :node      (:id server2 :component server :x 600 :y 420 :size 3 :runtime php_fpm :workers 24)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :node      (:id storage :component storage :x 880 :y 440)
+  :link      (users -> waf -> lb -> server1 server2 -> database storage)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (shielded :apdex 90%))
+  :objective (objective
+               :goal      "A new WAF rule backtracks on long inputs, and the WAF runs at 100% CPU. Keep Apdex above 0.9 for 2 minutes."
+               :hold      120
+               :incident  (:kind regex :survive false)
+               :condition (shielded :apdex 90%)))
+
+(sandbox page-leak
+  :name      "Cached Page Leak"
+  :theme     security
+  :era       seed
+  :users     16_000
+  :research  (php-fpm load-balancing cdn esi percentiles)
+  :mix       tuned-pre-seed
+  :node      (:id cdn :component cdn :x 220 :y 280 :cache-key path)
+  :node      (:id lb :component lb :x 400 :y 280)
+  :node      (:id server1 :component server :x 600 :y 180 :size 2 :runtime php_fpm :workers 24)
+  :node      (:id server2 :component server :x 600 :y 420 :size 2 :runtime php_fpm :workers 24)
+  :node      (:id database :component database :x 880 :y 220 :size 4)
+  :link      (users -> cdn -> lb -> server1 server2 -> database)
+  :objective (objective
+               :goal      "Customers open their account pages through a CDN. Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "The CDN caches a logged-in page under a key that leaves out the cookie, and serves one customer’s page to another. Stop sharing personal pages and keep Apdex above 0.9 for 2 minutes."
+               :hold      120
+               :condition (no-personal-page)))
+
+(sandbox audit
+  :name      "Audit Finding"
+  :theme     security
+  :era       series-c
+  :users     8_000
+  :research  (series-c-research dr-drills)
+  :mix       (:page 30% :read 40% :write 20% :buy 10%)
+  :node      (:id lb :component lb :x 360 :y 280)
+  :node      (:id server1 :component server :x 600 :y 280 :size 3 :runtime go)
+  :node      (:id wide :component wide :x 880 :y 220 :size 2 :n 3 :r 2 :w 2)
+  :node      (:id storage :component storage :x 880 :y 420)
+  :node      (:id psp :component psp :x 880 :y 580)
+  :link      (users -> lb -> server1 -> wide storage psp)
+  :objective (objective
+               :goal      "Keep Apdex above 0.9 for 90 seconds."
+               :hold      90
+               :condition (serve :apdex 90%))
+  :objective (objective
+               :goal      "Your SOC 2 audit needs a passed DR drill: a scripted failure of the home region. Serve every kind from another region within the hour, without losing writes."
+               :hold      10
+               :condition (drilled))
+  :objective (objective
+               :goal      "An auditor found a gap, and the drill you passed no longer counts. Pass the drill again."
+               :hold      30
+               :incident  (:kind audit :survive false)
+               :condition (drilled-and-quiet)))

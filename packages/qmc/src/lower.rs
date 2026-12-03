@@ -228,6 +228,12 @@ pub struct Catalog {
     pub states: Vec<State>,
     /// `(solver …)`: the Solver catalog's declarations, in order.
     pub solver: Vec<crate::solver::Clause>,
+    /// `(sandbox …)`: the guided Sandboxes, in declaration order.
+    pub sandboxes: Vec<crate::sandbox::Sandbox>,
+    /// `(sandbox-themes …)`: the themes the title screen groups Sandboxes by, in order.
+    pub sandbox_themes: Vec<Name>,
+    /// `(sandbox-research …)`: a named list of Research a Sandbox can require.
+    pub sandbox_research: Vec<crate::sandbox::SandboxResearch>,
 }
 
 /// A state field's `:gate (gzip "Gzip" :lock-all)`: a setting that needs research. Without
@@ -440,6 +446,9 @@ impl Catalog {
         self.gates.extend(other.gates);
         self.states.extend(other.states);
         self.solver.extend(other.solver);
+        self.sandboxes.extend(other.sandboxes);
+        self.sandbox_themes.extend(other.sandbox_themes);
+        self.sandbox_research.extend(other.sandbox_research);
     }
 }
 
@@ -476,6 +485,9 @@ const FORMS: &[&str] = &[
     "table",
     "records",
     "solver",
+    "sandbox",
+    "sandbox-themes",
+    "sandbox-research",
 ];
 
 /// A form's keyword arguments, after the head and any positional arguments.
@@ -622,6 +634,22 @@ impl Lower {
             "solver" => {
                 let clauses = crate::solver::lower(form, &mut self.sink);
                 self.catalog.solver.extend(clauses);
+            }
+            "sandbox" => {
+                if let Some(sandbox) = crate::sandbox::lower_sandbox(form, &mut self.sink) {
+                    self.catalog.sandboxes.push(sandbox);
+                }
+            }
+            "sandbox-themes" => {
+                let themes = crate::sandbox::lower_themes(form, &mut self.sink);
+                self.catalog.sandbox_themes.extend(themes);
+            }
+            "sandbox-research" => {
+                if let Some(research) =
+                    crate::sandbox::lower_research(form, &mut self.sink)
+                {
+                    self.catalog.sandbox_research.push(research);
+                }
             }
             "records" => {
                 if let Some(records) =
