@@ -89,6 +89,7 @@ export const incidentDuration = (game: Game, kind: IncidentId, node?: GameNode):
   const def = INCIDENTS[kind]
   const clock = (): number => {
     if (kind === 'retry-storm') return game.sandbox ? SANDBOX_STORM : def.duration
+    if (game.sandbox && SANDBOX_HELD.includes(kind)) return SANDBOX_STORM
     if (kind === 'spot-reclaim') return def.duration
     if (kind === 'migration-lock') {
       const migration = node?.type === 'database' ? DB_ENGINES[node.dbEngine].migration : 1
@@ -108,6 +109,18 @@ export const restoreSeconds = (game: Game, backup: GameNode['backup']): number =
   RESTORE_MIN_MINUTES + game.data * RESTORE_MINUTES_PER_GB * (backup === 'pitr' ? 2 : 1)
 
 const SANDBOX_STORM = 3_600
+
+const SANDBOX_HELD: ReadonlyArray<IncidentId> = [
+  'disk-full',
+  'migration-lock',
+  'accidental-delete',
+  'partition',
+  'split-brain',
+  'regex',
+  'mtu',
+  'breach',
+  'credential-leak',
+]
 
 export const failoverSeconds = (game: Game): number =>
   (FAILOVER_SECONDS * incidentDuration(game, 'zone')) / INCIDENTS.zone.duration

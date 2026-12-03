@@ -323,24 +323,27 @@ scale the Feature's load, and a Feature's code is never removed.
 
 Actions the player can take during an incident. Most need research.
 
-| Action               | Effect                                                                        | Research           |
-| -------------------- | ----------------------------------------------------------------------------- | ------------------ |
-| Roll back            | Returns a service to its previous version in deploy time                      | `ci`               |
-| Scale up now         | Adds copies of a Node, with boot and warmup delay                             | None               |
-| Shed load            | Rejects a share of the lowest-value kinds at the edge                         | `load-shedding`    |
-| Turn off a feature   | Cuts it to Off: its next bad deploy breaks nobody, load stays                 | `feature-flags`    |
-| Under attack mode    | Challenges every request at the WAF: +latency, blocks bots                    | `waf`              |
-| Restart a Node       | Takes a running Node down for its restart time; it comes back cold            | None               |
-| Fail over            | Promotes a Node's standby now, or moves a region's stateless Nodes to another | `multi-az`         |
-| Throttle connects    | A Realtime Hub admits a reconnect wave at the rate it can take                | None               |
-| Move the kind        | Routes `login` off an event loop to a service on a runtime without one        | `api-gateway`      |
-| Open circuit breaker | Stops calls to a failing dependency                                           | `circuit-breakers` |
-| Drain a Node         | Stops new traffic to a Node and lets it finish                                | `health-checks`    |
-| Static fallback      | Serves cached pages for `page` and errors for others                          | `cdn`              |
-| Cancel the migration | Ends a schema migration lock: writes go through again                         | None               |
-| Pin and redeploy     | Pins a compromised dependency to a good version                               | None               |
-| Restore from backup  | Restores a deleted table; no good backup loses its users                      | None               |
-| Restart the Nodes    | Resyncs the clocks a leap second jumped, across a region                      | None               |
+| Action                | Effect                                                                        | Research           |
+| --------------------- | ----------------------------------------------------------------------------- | ------------------ |
+| Roll back             | Returns a service to its previous version in deploy time                      | `ci`               |
+| Scale up now          | Adds copies of a Node, with boot and warmup delay                             | None               |
+| Shed load             | Rejects a share of the lowest-value kinds at the edge                         | `load-shedding`    |
+| Turn off a feature    | Cuts it to Off: its next bad deploy breaks nobody, load stays                 | `feature-flags`    |
+| Under attack mode     | Challenges every request at the WAF: +latency, blocks bots                    | `waf`              |
+| Restart a Node        | Takes a running Node down for its restart time; it comes back cold            | None               |
+| Fail over             | Promotes a Node's standby now, or moves a region's stateless Nodes to another | `multi-az`         |
+| Throttle connects     | A Realtime Hub admits a reconnect wave at the rate it can take                | None               |
+| Move the kind         | Routes `login` off an event loop to a service on a runtime without one        | `api-gateway`      |
+| Open circuit breaker  | Stops calls to a failing dependency                                           | `circuit-breakers` |
+| Drain a Node          | Stops new traffic to a Node and lets it finish                                | `health-checks`    |
+| Static fallback       | Serves cached pages for `page` and errors for others                          | `cdn`              |
+| Cancel the migration  | Ends a schema migration lock: writes go through again                         | None               |
+| Pin and redeploy      | Pins a compromised dependency to a good version                               | None               |
+| Clamp packet size     | Sandbox only: ends an MTU mismatch                                            | None               |
+| Patch and rotate keys | Sandbox only: ends a data breach                                              | None               |
+| Rotate credentials    | Sandbox only: ends a credential leak                                          | None               |
+| Restore from backup   | Restores a deleted table; no good backup loses its users                      | None               |
+| Restart the Nodes     | Resyncs the clocks a leap second jumped, across a region                      | None               |
 
 **Restarting a Node** is for a Node that is running with a bad state. It goes down for its restart
 time (an App Server boots its runtime, at least one second; any other Node, two seconds). It comes

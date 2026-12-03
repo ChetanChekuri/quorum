@@ -2,6 +2,7 @@ import type { Messages } from '../messages.ts'
 
 export const islands: Messages['islands'] = {
   note: { tip: 'ヒント', warn: '注意', real: 'どこまで本物か' },
+  spoiler: 'ネタバレ: 解き方',
   options: { control: '設定項目', settings: '設定値', when: '表示条件' },
   mix: (era) => `${era}のリクエスト内訳`,
   sandbox: 'サンドボックス',

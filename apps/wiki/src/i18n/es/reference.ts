@@ -448,10 +448,19 @@ export const reference: Messages['reference'] = {
       'puzzles',
     ],
     intro:
-      'Cada Sandbox parte de un Diseño fijo con un problema dentro. Arregla el problema y mantén el arreglo para superarlo.',
+      'Cada Sandbox es un escenario breve sobre un incidente real: un Diseño fijo, un problema en el Tablero y unos pocos objetivos que mantener. Todos los Sandboxes están abiertos desde el principio y en cualquier orden.',
+    themes: {
+      basics: 'Primeros pasos',
+      traffic: 'Tráfico',
+      cost: 'Coste',
+      resilience: 'Fallos',
+      deploys: 'Despliegues y código',
+      security: 'Seguridad',
+      data: 'Datos',
+      outside: 'Terceros y regiones',
+    },
     entityAliases: ['sandbox', 'desafío', 'tutorial', 'challenge'],
-    guidedBefore: 'Un Sandbox guiado de la rama de la Era ',
-    guidedAfter: '. Su Diseño es fijo; tus cambios se quedan en el Sandbox.',
+    guided: 'Un Sandbox guiado. Su Diseño es fijo; tus cambios se quedan en el Sandbox.',
     users: (count) => ` · ${count} usuarios`,
   },
 }

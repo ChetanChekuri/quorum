@@ -80,7 +80,7 @@ Tuning lives in the Dashboard. The Alerts row holds each rule's three thresholds
 The incident bar holds one button, the one-click fix for the incident it shows:
 
 - **Roll back**, on Bad deploy. It is greyed until you research CI.
-- **Renew**, **Fence leader**, **Cancel migration**, **Pin and redeploy**, **Restore**, **Restart**, **Restart Nodes**, **Fail over**, **Throttle connects** and **Move login**. Each ends a matching incident.
+- **Renew**, **Fence leader**, **Cancel migration**, **Pin and redeploy**, **Clamp packet size**, **Patch and rotate keys**, **Rotate credentials**, **Restore**, **Restart**, **Restart Nodes**, **Fail over**, **Throttle connects** and **Move login**. Each ends a matching incident.
 
 Postmortems are Mail. After the incident ends a teammate asks what happened, and that message holds **File** and the action item beside it. Leaving the action item open keeps that incident twice as likely.
 

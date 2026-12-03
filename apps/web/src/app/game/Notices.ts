@@ -215,6 +215,12 @@ const ACTIONS: Readonly<Record<string, IncidentAction>> = {
     label: (t) => t.incidents.pinAndRedeploy,
     on: () => Message.DependencyPinned(),
   },
+  mtu: { label: (t) => t.incidents.clampPacketSize, on: () => Message.PacketSizeClamped() },
+  breach: { label: (t) => t.incidents.patchAndRotate, on: () => Message.IntruderPatched() },
+  'credential-leak': {
+    label: (t) => t.incidents.rotateCredentials,
+    on: () => Message.CredentialsRotated(),
+  },
   'accidental-delete': { label: (t) => t.incidents.restore, on: () => Message.TableRestored() },
   'leap-second': { label: (t) => t.incidents.restartNodes, on: () => Message.ClocksRestarted() },
   loop: { label: (t) => t.incidents.moveLogin, on: () => Message.KindMoved() },

@@ -1,5 +1,7 @@
 # Sandboxes teach mechanics outside the Company
 
+_Amended by [0033](0033-sandboxes-are-open-scenarios.md): guided Sandboxes are not grouped by Era and have no order or locks._
+
 A Company teaches each mechanic when the player first needs it. The Garage Era is the tutorial, with
 no tutorial screens. This works for the first 20 minutes. It does not work for later mechanics: to
 learn zones or GC pauses, a player must first play a Company to Series A, which takes 2 to 6 hours,

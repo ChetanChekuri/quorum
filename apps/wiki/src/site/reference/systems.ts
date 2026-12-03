@@ -1,6 +1,5 @@
 import {
   ACHIEVEMENT_IDS,
-  ERAS,
   EXIT_IDS,
   FAMILY_IDS,
   FEATURE_IDS,
@@ -15,8 +14,8 @@ import {
   VENTURE_IDS,
   rttOf,
 } from '@quorum/simulation/catalog'
-import { SANDBOX_IDS } from '@quorum/simulation/sandbox-ids'
-import { GUIDED_SUMMARY, type GuidedSummary } from '@quorum/simulation/sandbox-summary'
+import { SANDBOX_IDS, SANDBOX_THEMES } from '@quorum/simulation/sandbox-ids'
+import { type GuidedSummary } from '@quorum/simulation/sandbox-summary'
 import { css } from '@quorum/styled-system/css'
 import { compact, money } from '@quorum/ui/game/format'
 import { proseStyle } from '../../prose-style.ts'
@@ -35,7 +34,6 @@ import {
   researchLink,
   section,
   table,
-  titleOf,
   type Lang,
 } from './shared.ts'
 import { componentList, componentsPlacing, incidentPath, sandboxPath } from './systems-links.ts'
@@ -401,7 +399,6 @@ const sandbox = <Msg>(l: Lang, def: GuidedSummary): Page<Msg> => {
     summary: def.objectives[0]?.goal ?? def.name,
     parent: '/sandboxes',
     order: SANDBOX_IDS.indexOf(def.id),
-    era: def.stage,
     aliases: [...t.entityAliases, def.id],
     source: found.source,
     fallback: found.fallback,
@@ -416,11 +413,7 @@ const sandbox = <Msg>(l: Lang, def: GuidedSummary): Page<Msg> => {
     text: `${def.objectives.map((objective) => objective.goal).join(' ')} ${found.text}`,
     body: (h) =>
       h.div.class(proseStyle).children(
-        h.p.children(
-          t.guidedBefore,
-          link(eraPath(def.stage), eraName(l, def.stage), h),
-          t.guidedAfter,
-        ),
+        h.p.children(t.guided),
         ...(found.prose === null
           ? []
           : [prose(h, l.locale, found.prose.document, found.prose.anchors ?? undefined)]),
@@ -470,7 +463,10 @@ const sandbox = <Msg>(l: Lang, def: GuidedSummary): Page<Msg> => {
 export const systemPages = <Msg>(l: Lang): ReadonlyArray<Page<Msg>> => {
   const t = l.t.reference.sandboxes
   const sandboxes = SANDBOX_IDS.map((id) => sandbox<Msg>(l, l.cat.GUIDED[id]))
-  const eraTitles = ERAS.map((era, index) => titleOf(era.name, l.cat.ERAS[index]?.name ?? era.name))
+  const themeTitles = SANDBOX_THEMES.map((theme) => ({
+    id: theme.key,
+    text: t.themes[theme.key],
+  }))
   const sandboxHub = definePage<Msg>(l, {
     kind: 'system',
     path: '/sandboxes',
@@ -478,32 +474,30 @@ export const systemPages = <Msg>(l: Lang): ReadonlyArray<Page<Msg>> => {
     summary: t.summary,
     order: 11,
     aliases: t.aliases,
-    headings: headingsFor(
-      eraTitles.map((title, index) =>
-        sandboxes.some((entry) => entry.era === index) ? title : null,
-      ),
-    ),
-    text: sandboxes.map((entry) => entry.title).join(' '),
+    headings: headingsFor(themeTitles),
+    text: SANDBOX_THEMES.map(
+      (theme) =>
+        `${t.themes[theme.key]}: ${theme.sandboxes.map((id) => l.cat.GUIDED[id].name).join(', ')}.`,
+    ).join(' '),
     body: (h) =>
-      h.div.class(proseStyle).children(
-        paragraph(t.intro, h),
-        ...eraTitles.map((title, index) => {
-          const items = SANDBOX_IDS.filter((id) => GUIDED_SUMMARY[id].stage === index)
-          return items.length
-            ? section(
-                title,
-                [
-                  h.ul.children(
-                    ...items.map((id) =>
-                      h.li.key(id).children(link(sandboxPath(id), l.cat.GUIDED[id].name, h)),
-                    ),
+      h.div
+        .class(proseStyle)
+        .children(
+          paragraph(t.intro, h),
+          ...SANDBOX_THEMES.map((theme, index) =>
+            section(
+              themeTitles[index] ?? { id: theme.key, text: theme.key },
+              [
+                h.ul.children(
+                  ...theme.sandboxes.map((id) =>
+                    h.li.key(id).children(link(sandboxPath(id), l.cat.GUIDED[id].name, h)),
                   ),
-                ],
-                h,
-              )
-            : h.span.children()
-        }),
-      ),
+                ),
+              ],
+              h,
+            ),
+          ),
+        ),
   })
   return [team<Msg>(l), infrastructure<Msg>(l), prestige<Msg>(l), sandboxHub, ...sandboxes]
 }

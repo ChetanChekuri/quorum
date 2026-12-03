@@ -71,6 +71,7 @@ const percent = (share: number): string => `${Math.round(share * 1000) / 10}%`
 
 const decode = {
   Note: Schema.decodeUnknownSync(islandAttributes.Note),
+  Spoiler: Schema.decodeUnknownSync(islandAttributes.Spoiler),
   Sandbox: Schema.decodeUnknownSync(islandAttributes.Sandbox),
   Component: Schema.decodeUnknownSync(islandAttributes.Component),
   Options: Schema.decodeUnknownSync(islandAttributes.Options),
@@ -85,6 +86,10 @@ const island = (block: Extract<Block, { _tag: 'Island' }>): string => {
     case 'Note': {
       const { tone } = decode.Note(block.attributes)
       return quote(`**${NOTE_LABELS[tone ?? 'tip']}.** ${blocksMarkdown(block.blocks)}`)
+    }
+    case 'Spoiler': {
+      const { label } = decode.Spoiler(block.attributes)
+      return quote(`**${label ?? ENGLISH.t.islands.spoiler}**\n\n${blocksMarkdown(block.blocks)}`)
     }
     case 'Sandbox': {
       const { id } = decode.Sandbox(block.attributes)

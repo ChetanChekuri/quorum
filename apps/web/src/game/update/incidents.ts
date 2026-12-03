@@ -15,6 +15,9 @@ type IncidentsTag =
   | 'MessageDeleted'
   | 'SchemaMigrationCancelled'
   | 'DependencyPinned'
+  | 'PacketSizeClamped'
+  | 'IntruderPatched'
+  | 'CredentialsRotated'
   | 'TableRestored'
   | 'ClocksRestarted'
   | 'RoutesRolledBack'
@@ -67,6 +70,18 @@ export const incidentsHandlers = (model: Model): MessageCases<UpdateResult, Inci
   DependencyPinned: () =>
     logResponse(model, 'pin-and-redeploy') ??
     act(model, 'Pinned the dependency', Actions.pinAndRedeploy(model.board.game)),
+
+  PacketSizeClamped: () =>
+    logResponse(model, 'clamp-packet-size') ??
+    act(model, 'Clamped the packet size', Actions.clampPacketSize(model.board.game)),
+
+  IntruderPatched: () =>
+    logResponse(model, 'patch-and-rotate') ??
+    act(model, 'Patched the hole and rotated the keys', Actions.patchAndRotate(model.board.game)),
+
+  CredentialsRotated: () =>
+    logResponse(model, 'rotate-credentials') ??
+    act(model, 'Rotated the credentials', Actions.rotateCredentials(model.board.game)),
 
   TableRestored: () =>
     logResponse(model, 'restore-backup') ??

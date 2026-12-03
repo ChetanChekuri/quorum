@@ -5,6 +5,7 @@ import { DESIGN_IDS } from './patterns/designs/ids.ts'
 
 export const islandAttributes = {
   Note: Schema.Struct({ tone: Schema.optionalKey(Schema.Literals(['tip', 'warn', 'real'])) }),
+  Spoiler: Schema.Struct({ label: Schema.optionalKey(Schema.String) }),
   Sandbox: Schema.Struct({ id: Schema.Literals(SANDBOX_IDS) }),
   Design: Schema.Struct({ id: Schema.Literals(DESIGN_IDS) }),
   Component: Schema.Struct({ id: Schema.Literals(COMPONENT_IDS) }),

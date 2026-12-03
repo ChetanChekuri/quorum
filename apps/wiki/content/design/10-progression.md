@@ -115,7 +115,7 @@ cost equally, so it wants equal supply from each pool. A lever is how the player
 ### Era 0: Garage
 
 Garage is the tutorial, without tutorial screens. A player who wants to learn a later Era's mechanics first
-plays its [Sandbox track](/design/14-challenges#sandbox-tracks).
+opens the [guided Sandbox](/design/14-challenges#the-guided-sandbox-list) for its incident.
 
 - **Start.** 150 users, $300, and one Burstable App Server running PHP with Apache `mod_php` and
   PostgreSQL **on the same box**, connected to Users and Payments. Analytics is linked to the box.

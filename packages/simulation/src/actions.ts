@@ -1138,6 +1138,18 @@ export const cancelMigration = (game: Game): Action =>
 export const pinAndRedeploy = (game: Game): Action =>
   endIncident(game, 'supply-chain', 'No compromised dependency is deployed.')
 
+const sandboxAnswer = (game: Game, kind: IncidentId, refusal: string): Action =>
+  game.sandbox ? endIncident(game, kind, refusal) : notAllowed('Only a Sandbox ends it by hand.')
+
+export const clampPacketSize = (game: Game): Action =>
+  sandboxAnswer(game, 'mtu', 'No upload is being dropped for its size.')
+
+export const patchAndRotate = (game: Game): Action =>
+  sandboxAnswer(game, 'breach', 'No one is using an unpatched hole.')
+
+export const rotateCredentials = (game: Game): Action =>
+  sandboxAnswer(game, 'credential-leak', 'No stolen credentials are in use.')
+
 export const restoreBackup = (game: Game): Action => {
   const incident = activeIncident(game)
   if (incident?.kind !== 'accidental-delete') return notAllowed('No table was deleted.')

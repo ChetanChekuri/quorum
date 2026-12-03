@@ -546,12 +546,8 @@ _Avoid_: encyclopedia, codex, dictionary
 ### Outside the Company
 
 **Sandbox**:
-A Board outside any Company that changes nothing in a Company. A guided Sandbox teaches one mechanic from a fixed Design. The free Sandbox has everything unlocked and unlimited Cash.
-_Avoid_: lab, tutorial, lesson, scenario, creative mode
-
-**Sandbox track**:
-The ordered guided Sandboxes for one Era.
-_Avoid_: course, campaign, chapter
+A Board outside any Company that changes nothing in a Company. A guided Sandbox is a short scenario: a fixed Design, a real-life incident, and ordered objectives. Every guided Sandbox is open from the start, in any order, and each incident has one. The free Sandbox has everything unlocked and unlimited Cash.
+_Avoid_: lab, tutorial, lesson, creative mode, track, course, campaign, chapter
 
 **Challenge**:
 A fixed puzzle outside the Company, scored in the browser on cost, tail latency, and complexity.
@@ -631,7 +627,7 @@ _Avoid_: save, state dump
 - **Analytics** turns sampled traffic into **Insight** of each request kind. A **Study** takes Insight from its **Recipe**'s pools and completes a **Research** item. A **Spike** puts a **Team** on the running Study, and an idle **Team** can boost it.
 - An **Exit** turns **Equity** × **Valuation** into **Legacy**.
 - The **Founder** keeps **Legacy** and **Perks** from one **Company** to the next.
-- A **Sandbox track** holds guided **Sandboxes** for one **Era**. **Challenges** form a separate list across Eras, and every one is open.
+- A guided **Sandbox** teaches one **Incident** and has no **Era** or order. **Challenges** form a separate list across Eras, and every one is open.
 - A **Challenge** run is a **Replay** that stays in the browser. A server that re-runs it and keeps **Histograms** waits for accounts.
 - A **Company** is offline, played by the browser, or **Online**, run by one **Room**. The owner takes it offline, which ends the Room with the Company's latest Game.
 - A **Room** has one owner **Seat** and up to 19 guest **Seats**. A **Vote** passes with more than half of the connected Seats.

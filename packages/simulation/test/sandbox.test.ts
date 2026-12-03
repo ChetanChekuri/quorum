@@ -303,6 +303,43 @@ describe('guided Sandboxes pass with their fix and stall without it', { timeout:
     }
     expect(play('bots', third, LONG).objective).toBe(2)
   })
+
+  test('Credential Stuffing: a WAF or an Auth Provider takes the hashing off the App Servers; bigger servers cost too much', () => {
+    const wafIn: Plan = (game, passed) => {
+      if (passed > 0) return game
+      const placed = ok(Actions.place(game, 'waf', 240, 280))
+      const id = lastId(placed)
+      const wired = ok(
+        Actions.connect(
+          ok(Actions.connect(Actions.disconnect(placed, 'users', 'lb'), 'users', id)),
+          id,
+          'lb',
+        ),
+      )
+      return ok(Actions.setParanoia(wired, id, 2))
+    }
+    const provider: Plan = (game, passed) => {
+      if (passed > 0) return game
+      const placed = ok(Actions.place(game, 'auth', 880, 640))
+      const id = lastId(placed)
+      return ['server1', 'server2'].reduce(
+        (current, server) => ok(Actions.connect(current, server, id)),
+        placed,
+      )
+    }
+    passesInTime(play('credential-stuffing', wafIn, LONG), 3)
+    passesInTime(play('credential-stuffing', provider, LONG), 3)
+    expect(play('credential-stuffing', idle, LONG).objective).toBe(1)
+    const bigger: Plan = (game, passed) =>
+      passed === 0
+        ? ['server1', 'server2'].reduce(
+            (current, server) =>
+              ok(Actions.resize(ok(Actions.resize(current, server, 1)), server, 1)),
+            game,
+          )
+        : game
+    expect(play('credential-stuffing', bigger, LONG).objective).toBeLessThan(3)
+  })
 })
 
 describe('the Series A track', () => {

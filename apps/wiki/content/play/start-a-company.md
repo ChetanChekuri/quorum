@@ -33,7 +33,7 @@ On the title screens, `↑` and `↓` move the selection, `Enter` opens the sele
 The **Main menu** groups its rows under **Company** and **Practice**. **Company** holds **Continue**, **New company**, **Start in Pre-seed**, **Import a company**, and **Companies**. **Practice** holds **Sandbox** and **Challenges**, which need no Company:
 
 - **Start in Pre-seed** skips the Garage. The Design already has its own Database Node, so you start with the lessons of the first Era learned.
-- **Sandbox** opens a Board that changes nothing in a Company. The guided Sandboxes each teach one mechanic. The free Sandbox has every Component unlocked and no Cash.
+- **Sandbox** opens a Board that changes nothing in a Company. The 60 guided Sandboxes each play out one incident, and any of them opens at any time. The free Sandbox has every Component unlocked and no Cash.
 - **Challenges** are fixed puzzles scored on cost and tail latency.
 
 New players should use **Start a company**, because the Garage is the shortest lesson in the game. To try a mechanic without risking a Company, open a **Sandbox** instead.

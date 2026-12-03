@@ -32,8 +32,8 @@ import {
 import { CHALLENGES, dailyDrill } from '@quorum/simulation/challenges'
 import { levelOf, perkPrice, foundingOf } from '@quorum/simulation/founder'
 import { legacyMultiplier, startEra } from '@quorum/simulation/founding'
-import { SANDBOX_IDS } from '@quorum/simulation/sandbox-ids'
-import { TRACKS, sandboxOpen } from '@quorum/simulation/sandbox'
+import { SANDBOX_IDS, SANDBOX_THEMES, type SandboxId } from '@quorum/simulation/sandbox-ids'
+import { GUIDED_SUMMARY } from '@quorum/simulation/sandbox-summary'
 import { clock, compact, money, ms } from '@quorum/ui/game/format'
 import { MAX_COMPANY_NAME, nameOr, recent, fileOf, type CompanyFile } from '../../game/saves.ts'
 import { savesOf } from '../../game/saves-machine.ts'
@@ -194,7 +194,7 @@ const record = (
       h.span.class(S.FIGURE).children(r.figure),
     )
 
-type TileState = 'done' | 'next' | 'open' | 'locked'
+type TileState = 'done' | 'next' | 'open'
 
 const tile = (
   h: H<TitleMessage>,
@@ -222,10 +222,7 @@ const tile = (
     .attr('aria-disabled', message === undefined ? 'true' : undefined)
     .attr('role', r.pick)
     .attr('aria-checked', r.pick === undefined ? undefined : r.checked === true ? 'true' : 'false')
-    .attr(
-      'aria-description',
-      state === 'done' ? t.title.earned : state === 'locked' ? t.title.notYet : undefined,
-    )
+    .attr('aria-description', state === 'done' ? t.title.earned : undefined)
     .class(cx(S.TILE, `is-${state}`, r.checked === true && 'is-on'))
   const clickable = message === undefined ? button : button.on('click', () => message)
   return clickable.children(
@@ -242,11 +239,9 @@ const tile = (
                 .children(r.checked === true ? glyph(Check, h) : null)
             : state === 'done'
               ? glyph(Check, h)
-              : state === 'locked'
-                ? glyph(Lock, h)
-                : state === 'next'
-                  ? glyph(ChevronRight, h)
-                  : null,
+              : state === 'next'
+                ? glyph(ChevronRight, h)
+                : null,
         ),
     ),
     r.detail === undefined ? null : h.span.class(S.TILE_DETAIL).children(r.detail),
@@ -703,37 +698,19 @@ const saveBody = (
    Practice
    ========================================================================== */
 
+const teaserOf = (id: SandboxId): number => {
+  const { objectives } = GUIDED_SUMMARY[id]
+  const fired = objectives.findIndex((objective) => objective.incident !== undefined)
+  return fired >= 0 ? fired : Math.min(1, objectives.length - 1)
+}
+
 const sandboxBody = (
   h: H<TitleMessage>,
   model: TitleModel,
   t: Messages,
 ): ReadonlyArray<View.Content<TitleMessage>> => {
-  const next = SANDBOX_IDS.find((id) => !model.passed.includes(id) && sandboxOpen(id, model.passed))
+  const next = SANDBOX_IDS.find((id) => !model.passed.includes(id))
   return [
-    ...TRACKS.map((track) => {
-      const passed = track.sandboxes.filter((id) => model.passed.includes(id)).length
-      return section(
-        h,
-        `${t.catalog.eras[track.stage]?.name ?? ''} · ${passed}/${track.sandboxes.length}`,
-        track.sandboxes.map((id) => {
-          const open = sandboxOpen(id, model.passed)
-          return tile(h, t, {
-            key: id,
-            label: t.catalog.guided[id].name,
-            detail: t.catalog.guided[id].objectives[0]?.goal,
-            state: model.passed.includes(id)
-              ? 'done'
-              : id === next
-                ? 'next'
-                : open
-                  ? 'open'
-                  : 'locked',
-            message: open ? TitleMessage.GuidedStarted({ id }) : undefined,
-          })
-        }),
-        true,
-      )
-    }),
     h.div
       .key('free')
       .class(S.BUS)
@@ -745,6 +722,80 @@ const sandboxBody = (
           message: TitleMessage.FreeSandboxStarted(),
         }),
       ),
+    ...SANDBOX_THEMES.map((theme) => {
+      const passed = theme.sandboxes.filter((id) => model.passed.includes(id)).length
+      const opened = theme.sandboxes.some((id) => id === next)
+      return h.details
+        .key(`theme-${theme.key}`)
+        .attr('open', opened ? '' : undefined)
+        .class(cx(S.SECTION, 'group'))
+        .children(
+          h.summary
+            .class(
+              cx(
+                S.EYEBROW,
+                css({
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  minHeight: '28px',
+                  paddingRight: '12px',
+                  cursor: 'pointer',
+                  listStyleType: 'none',
+                  '&::-webkit-details-marker': { display: 'none' },
+                  '&:hover': { color: 'var(--foreground)' },
+                }),
+              ),
+            )
+            .children(
+              h.span
+                .class(css({ flex: '1', minWidth: '0' }))
+                .children(t.title.sandboxThemes[theme.key]),
+              h.span
+                .attr('aria-hidden', 'true')
+                .class(css({ display: 'flex', gap: '3px' }))
+                .children(
+                  theme.sandboxes.map((id) =>
+                    h.span
+                      .key(id)
+                      .class(
+                        css({
+                          width: '6px',
+                          height: '6px',
+                          borderRadius: 'full',
+                          backgroundColor: model.passed.includes(id)
+                            ? 'var(--ok)'
+                            : 'color-mix(in oklab, var(--muted-foreground) 35%, transparent)',
+                        }),
+                      )
+                      .children(),
+                  ),
+                ),
+              h.span
+                .class(
+                  css({ minWidth: '3ch', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }),
+                )
+                .children(`${passed}/${theme.sandboxes.length}`),
+              h.span
+                .class(css({ display: 'inline-flex', '.group[open] &': { rotate: '90deg' } }))
+                .children(glyph(ChevronRight, h)),
+            ),
+          h.div
+            .class(cx(S.GRID, css({ paddingBottom: '6px' })))
+            .attr('data-grid', '')
+            .children(
+              ...theme.sandboxes.map((id) =>
+                tile(h, t, {
+                  key: id,
+                  label: t.catalog.guided[id].name,
+                  detail: t.catalog.guided[id].objectives[teaserOf(id)]?.goal,
+                  state: model.passed.includes(id) ? 'done' : id === next ? 'next' : 'open',
+                  message: TitleMessage.GuidedStarted({ id }),
+                }),
+              ),
+            ),
+        )
+    }),
   ]
 }
 

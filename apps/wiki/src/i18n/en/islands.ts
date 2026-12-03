@@ -1,5 +1,6 @@
 export const islands = {
   note: { tip: 'Tip', warn: 'Watch out', real: 'How real is it' },
+  spoiler: 'Spoiler: ways to solve it',
   options: { control: 'Control', settings: 'Settings', when: 'When' },
   mix: (era: string) => `${era} request mix`,
   sandbox: 'Sandbox',

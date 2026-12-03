@@ -438,7 +438,17 @@ export const reference: Messages['reference'] = {
       'puzzles',
     ],
     intro:
-      '各サンドボックスは 1 つの問題を含む固定の設計から始まります。問題を直し、その直しを保てば合格です。',
+      '各サンドボックスは、実際にあった 1 つの障害を扱う短いシナリオです。固定の設計、ボード上の問題、保つべきいくつかの目標があります。すべてのサンドボックスは最初から開いていて、どの順番でも遊べます。',
+    themes: {
+      basics: 'はじめに',
+      traffic: 'トラフィック',
+      cost: 'コスト',
+      resilience: '障害',
+      deploys: 'デプロイとコード',
+      security: 'セキュリティ',
+      data: 'データ',
+      outside: '外部サービスとリージョン',
+    },
     entityAliases: [
       'サンドボックス',
       'チャレンジ',
@@ -447,8 +457,7 @@ export const reference: Messages['reference'] = {
       'challenge',
       'tutorial',
     ],
-    guidedBefore: 'ガイド付きサンドボックスは',
-    guidedAfter: '時代のトラックにあります。設計は固定で、変更はサンドボックス内に残ります。',
+    guided: 'ガイド付きサンドボックスです。設計は固定で、変更はサンドボックス内に残ります。',
     users: (count) => ` · ${count} ユーザー`,
   },
 }

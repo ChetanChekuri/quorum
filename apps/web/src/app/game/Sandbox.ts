@@ -29,8 +29,8 @@ import { has } from '@quorum/simulation/lookups'
 import { mixOf } from '@quorum/simulation/features'
 import { leverRefusal } from '@quorum/simulation/work'
 import { activeIncident, IncidentId } from '@quorum/simulation/state'
-import { GUIDED, TRACKS } from '@quorum/simulation/sandbox'
-import type { SandboxId } from '@quorum/simulation/sandbox-ids'
+import { GUIDED } from '@quorum/simulation/sandbox'
+import { SANDBOX_IDS, type SandboxId } from '@quorum/simulation/sandbox-ids'
 import { clock, money, rate, sharePercent } from '@quorum/ui/game/format'
 import { formats } from '@/i18n/format.ts'
 import { copy, type Messages } from '@/i18n/messages.ts'
@@ -435,8 +435,7 @@ const nativeSelectOption = (
     .children(config.label)
 
 const nextGuided = (id: SandboxId): SandboxId | null => {
-  const order = TRACKS.flatMap((track) => track.sandboxes)
-  return order[order.indexOf(id) + 1] ?? null
+  return SANDBOX_IDS[SANDBOX_IDS.indexOf(id) + 1] ?? null
 }
 
 const figureRow = (
@@ -516,7 +515,7 @@ const figures = (model: Model, ledger: Ledger, h: H<Message>): Content => {
   const words = open?.id ? t.catalog.guided[open.id].objectives[open.progress.objective] : undefined
   const apdex = objective?.apdex ?? 0.85
   const watch = objective?.watch
-  const watched = watch?.value(ledger) ?? 0
+  const watched = watch?.value(ledger, model.board.game) ?? 0
   return h.div
     .class(
       cx(

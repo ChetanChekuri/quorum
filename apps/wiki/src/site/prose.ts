@@ -293,6 +293,24 @@ export const prose = <Msg>(
               .children(...content),
           )
       },
+      Spoiler: (h, { label }, content) =>
+        h.details
+          .class(
+            css({
+              marginBlock: '6',
+              borderRadius: 'lg',
+              borderWidth: '1px',
+              borderStyle: 'solid',
+              borderColor: 'border',
+              paddingInline: '4',
+              paddingBlock: '3',
+              '& > summary': { cursor: 'pointer', fontSize: 'type.13', fontWeight: 'medium' },
+              '&[open] > summary': { marginBottom: '2' },
+              '& > div': { fontSize: 'type.14' },
+              '& > div > * + *': { marginTop: '2' },
+            }),
+          )
+          .children(h.summary.children(label ?? l.t.islands.spoiler), h.div.children(...content)),
       Quiz: (h, quiz, _content, occurrence) =>
         Quiz(h, {
           key: `quiz-${occurrence}`,

@@ -2,6 +2,7 @@ import type { Messages } from '../messages.ts'
 
 export const islands: Messages['islands'] = {
   note: { tip: 'Consejo', warn: 'Ojo', real: 'Qué tan real es' },
+  spoiler: 'Spoiler: cómo resolverlo',
   options: { control: 'Control', settings: 'Valores', when: 'Cuándo' },
   mix: (era) => `Mezcla de peticiones de ${era}`,
   sandbox: 'Sandbox',

@@ -373,13 +373,22 @@ export const reference = {
   sandboxes: {
     title: 'Sandboxes',
     summary:
-      'Short guided boards that each teach one failure, and how to fix it, outside any Company.',
+      'Short scenarios, one per incident, that each teach one failure and how to fix it, outside any Company.',
     aliases: ['challenges', 'tutorials', 'lessons', 'puzzles'],
     intro:
-      'Each Sandbox starts from a fixed Design with one problem in it. Fix the problem and hold the fix to pass.',
-    entityAliases: ['sandbox', 'challenge', 'tutorial'],
-    guidedBefore: 'A guided Sandbox from the ',
-    guidedAfter: ' track. Its Design is fixed; your changes stay in the Sandbox.',
+      'Each Sandbox is a short scenario about one real incident: a fixed Design, a problem on the Board, and a few objectives to hold. Every Sandbox is open from the start, in any order, and each page keeps its ways to solve it behind a spoiler.',
+    themes: {
+      basics: 'Starting out',
+      traffic: 'Traffic',
+      cost: 'Cost',
+      resilience: 'Failures',
+      deploys: 'Deploys and code',
+      security: 'Security',
+      data: 'Data',
+      outside: 'Third parties and regions',
+    },
+    entityAliases: ['sandbox', 'challenge', 'tutorial', 'scenario'],
+    guided: 'A guided Sandbox. Its Design is fixed; your changes stay in the Sandbox.',
     users: (count: string) => ` · ${count} users`,
   },
 }

@@ -50,6 +50,7 @@ import {
   type RegionId,
   type RequestKind,
   type Tuning,
+  type IncidentId,
 } from './catalog.ts'
 import { advanceCves } from './cve.ts'
 import {
@@ -183,13 +184,27 @@ export const growthOf = (game: Game, ledger: Ledger, pace = LIVE_TUNING.pace): n
   return REGIONS.reduce((total, region) => total + growth[region], 0)
 }
 
+// A Sandbox does not grow, but an open breach or credential leak still costs customers. The
+// rate is the Company's one-off loss (15% and 10%) spread over the incident's normal span:
+// -ln(0.85) / 120 s and -ln(0.9) / 90 s, so the loss compounds to those shares by then.
+const SANDBOX_DRAIN: Partial<Record<IncidentId, number>> = {
+  breach: 0.1625189 / 120,
+  'credential-leak': 0.1053605 / 90,
+}
+
+const sandboxUsers = (game: Game, seconds: number): number => {
+  const kind = activeIncident(game)?.kind
+  const rate = kind === undefined ? undefined : SANDBOX_DRAIN[kind]
+  return rate === undefined ? game.users : Math.max(1, game.users * (1 - rate * seconds))
+}
+
 const grow = (
   game: Game,
   ledger: Ledger,
   seconds: number,
   pace: number,
 ): Pick<Game, 'users' | 'userShares' | 'steady'> => {
-  if (game.sandbox) return game
+  if (game.sandbox) return { ...game, users: sandboxUsers(game, seconds) }
   const flows = flowsOf(game, ledger, pace)
   const users = regionUsers(game)
   const steady = perRegion((region) =>
@@ -458,7 +473,8 @@ const advanceCertificate = (
   ledger: Ledger,
   tuning: Tuning,
 ): Readonly<{ game: Game; events: ReadonlyArray<StepEvent> }> => {
-  if (game.sandbox || game.stage < CERT_FROM_STAGE) return { game, events: [] }
+  if ((game.sandbox && certNodes(game).length === 0) || game.stage < CERT_FROM_STAGE)
+    return { game, events: [] }
   const life = certLifeOf(game, tuning)
   const managed = certManaged(game)
   let changed = false

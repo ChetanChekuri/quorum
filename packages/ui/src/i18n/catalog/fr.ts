@@ -3423,126 +3423,166 @@ export const catalog: Catalog = {
     'out-of-credits': {
       name: 'Crédits épuisés',
       objectives: [
-        { goal: 'Servez chaque demande pendant 90 secondes.' },
         {
-          goal: 'La demande est multipliée par 4. Maintenez Apdex au-dessus de 0,85 pendant 2 minutes.',
+          goal: 'Votre blog tourne sur une VM à performances variables et ses crédits gratuits s’épuisent. Servez chaque demande pendant 90 secondes.',
         },
         {
-          goal: 'La circulation nocturne a repris. Maintenez Apdex au-dessus de 0,85 avec dépenses à 0,12 $/s ou moins.',
+          goal: 'Une infolettre part et le trafic est multiplié par 4. Maintenez Apdex au-dessus de 0,85 pendant 2 minutes.',
+        },
+        {
+          goal: 'La ruée est passée, mais la facture compte toujours. Maintenez Apdex au-dessus de 0,85 avec dépenses à 0,12 $/s ou moins.',
         },
       ],
     },
     'shared-box': {
       name: 'Serveur partagé',
       objectives: [
-        { goal: 'Maintenez Apdex au-dessus de 0,85 pendant 90 secondes.' },
         {
-          goal: 'La demande a doublé. Maintenez Apdex au-dessus de 0,9 avec dépenses à 0,16 $/s ou moins.',
+          goal: 'L’application et sa base de données partagent une VM. Maintenez Apdex au-dessus de 0,85 pendant 90 secondes.',
         },
         {
-          goal: 'La circulation nocturne a repris. Maintenez Apdex au-dessus de 0,9 avec dépenses à 0,11 $/s ou moins.',
+          goal: 'Le lancement d’un produit double la demande. Maintenez Apdex au-dessus de 0,9 avec dépenses à 0,16 $/s ou moins.',
+        },
+        {
+          goal: 'La semaine de lancement est terminée. Maintenez Apdex au-dessus de 0,9 avec dépenses à 0,11 $/s ou moins.',
         },
       ],
     },
     'second-server': {
       name: 'Deuxième serveur',
       objectives: [
-        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
-        { goal: 'Un serveur échouera. Maintenez Apdex au-dessus de 0,85 pendant 2 minutes.' },
-        { goal: 'La demande a doublé. Maintenez Apdex au-dessus de 0,9 grâce à un autre échec.' },
+        {
+          goal: 'Un seul serveur applicatif porte tout le site. Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.',
+        },
+        {
+          goal: 'L’hôte sous votre serveur tombe en panne. Maintenez Apdex au-dessus de 0,85 pendant 2 minutes.',
+        },
+        {
+          goal: 'Le trafic double et un autre hôte tombe en panne. Maintenez Apdex au-dessus de 0,9 pendant tout l’épisode.',
+        },
       ],
     },
     'connection-limit': {
       name: 'Limite de connexions',
       objectives: [
-        { goal: 'Servez chaque demande pendant 90 secondes.' },
-        { goal: 'La demande a doublé. Maintenez Apdex au-dessus de 0,9 pendant 2 minutes.' },
-        { goal: 'Un déploiement doublera chaque pool. Gardez les erreurs inférieures à 1 %.' },
+        {
+          goal: 'Trois serveurs PHP partagent un même Postgres. Servez chaque demande pendant 90 secondes.',
+        },
+        {
+          goal: 'Une promotion double la demande. Maintenez Apdex au-dessus de 0,9 pendant 2 minutes.',
+        },
+        {
+          goal: 'Un déploiement double chaque pool de connexions et Postgres refuse l’excédent. Gardez les erreurs inférieures à 1 %.',
+        },
       ],
     },
     'event-loop-stall': {
       name: 'Blocage de la boucle d’événements',
       objectives: [
-        { goal: 'Gardez p99 sous 300 ms pendant 2 minutes.' },
         {
-          goal: 'Le hachage du mot de passe deviendra 4 fois plus lent. Gardez p99 sous 600 ms pendant 2 minutes.',
+          goal: 'Votre API Node.js tourne sur une seule boucle d’événements. Gardez p99 sous 300 ms pendant 2 minutes.',
+        },
+        {
+          goal: 'La sécurité relève le coût du hachage des mots de passe, si bien que chaque connexion demande 4 fois plus de CPU. Gardez p99 sous 600 ms pendant 2 minutes.',
         },
       ],
     },
     'read-mostly': {
       name: 'Principalement des lectures',
       objectives: [
-        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
         {
-          goal: 'La demande a doublé. Maintenez Apdex au-dessus de 0,9 avec dépenses à 2,60 $/s ou moins.',
+          goal: 'La plupart du trafic est constitué de lectures sur une petite base de données. Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.',
         },
         {
-          goal: 'Une requête sera livrée sans index. Gardez Apdex au-dessus de 0,85 pendant 2 minutes après.',
+          goal: 'Une fonctionnalité devient virale et la demande double. Maintenez Apdex au-dessus de 0,9 avec dépenses à 2,60 $/s ou moins.',
+        },
+        {
+          goal: 'Une nouvelle fonctionnalité livre une requête sans index, et chaque lecture parcourt toute la table. Maintenez Apdex au-dessus de 0,85 pendant les 2 minutes suivantes.',
         },
       ],
     },
     stampede: {
       name: 'Avalanche de défauts de cache',
       objectives: [
-        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
-        { goal: 'Le cache redémarrera. Maintenez Apdex au-dessus de 0,85 pendant 2 minutes.' },
         {
-          goal: 'La demande augmente de 50 %. Le Cache redémarre encore. Maintenez Apdex au-dessus de 0,85 avec dépenses à 8,00 $/s ou moins.',
+          goal: 'Un cache se trouve devant la base de données. Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.',
+        },
+        {
+          goal: 'Le cache redémarre à vide et chaque défaut frappe la base de données en même temps. Maintenez Apdex au-dessus de 0,85 pendant 2 minutes.',
+        },
+        {
+          goal: 'Le trafic augmente de 50 % et le cache redémarre encore. Maintenez Apdex au-dessus de 0,85 avec dépenses à 8,00 $/s ou moins.',
         },
       ],
     },
     'slow-uploads': {
       name: 'Envois lents',
       objectives: [
-        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
         {
-          goal: 'La demande est en hausse de 60 %. Maintenez Apdex au-dessus de 0,9 avec dépenses à 6,00 $/s ou moins.',
+          goal: 'Les clients envoient des fichiers par vos serveurs applicatifs. Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.',
         },
         {
-          goal: "Une tâche échouera pour toujours. Gardez la file d'attente sous 500 tâches pendant 2 minutes.",
+          goal: 'Une campagne apporte 60 % d’envois en plus. Maintenez Apdex au-dessus de 0,9 avec dépenses à 6,00 $/s ou moins.',
+        },
+        {
+          goal: 'Un envoi échoue à chaque traitement et revient sans cesse. Gardez la file d’attente sous 500 tâches pendant 2 minutes.',
         },
       ],
     },
     bots: {
       name: 'Robots',
       objectives: [
-        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
-        { goal: 'Les grattoirs arrivent. Maintenez Apdex au-dessus de 0,9 pendant 2 minutes.' },
         {
-          goal: 'Ils sont de retour. Maintenez Apdex au-dessus de 0,9 avec dépenses à 10,80 $/s ou moins.',
+          goal: 'La page de recherche est populaire et le trafic augmente. Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.',
+        },
+        {
+          goal: 'Des grattoirs trouvent le site et la moitié du trafic vient de robots. Maintenez Apdex au-dessus de 0,9 pendant 2 minutes.',
+        },
+        {
+          goal: 'Les grattoirs reviennent. Maintenez Apdex au-dessus de 0,9 avec dépenses à 10,80 $/s ou moins.',
         },
       ],
     },
     'zone-outage': {
       name: 'Panne de zone',
       objectives: [
-        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
-        { goal: 'Une zone échouera. Maintenez Apdex au-dessus de 0,85 pendant 2 minutes.' },
         {
-          goal: 'La demande augmente de 50 %. Une zone tombe encore en panne. Maintenez Apdex au-dessus de 0,85 avec dépenses à 22,20 $/s ou moins.',
+          goal: 'Tout tourne dans une seule zone du cloud. Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.',
+        },
+        {
+          goal: 'Le fournisseur cloud perd toute la zone. Maintenez Apdex au-dessus de 0,85 pendant 2 minutes.',
+        },
+        {
+          goal: 'Le trafic augmente de 50 % et une zone tombe encore en panne. Maintenez Apdex au-dessus de 0,85 avec dépenses à 22,20 $/s ou moins.',
         },
       ],
     },
     'cold-start': {
       name: 'Démarrage à froid',
       objectives: [
-        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
-        { goal: 'Un pic de 4× arrive. Maintenez Apdex au-dessus de 0,85 pendant 2 minutes.' },
         {
-          goal: 'Trafic de nuit. Maintenez Apdex au-dessus de 0,9 avec dépenses à 17,40 $/s ou moins.',
+          goal: 'Un seul serveur Tomcat gère tout le trafic. Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.',
+        },
+        {
+          goal: 'Une mention à la télévision provoque un pic de 4×. Maintenez Apdex au-dessus de 0,85 pendant 2 minutes.',
+        },
+        {
+          goal: 'Le pic est passé, mais les serveurs supplémentaires coûtent toujours de l’argent. Maintenez Apdex au-dessus de 0,9 avec dépenses à 17,40 $/s ou moins.',
         },
       ],
     },
     'stale-checkout': {
       name: 'Paiement sur données obsolètes',
       objectives: [
-        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
         {
-          goal: 'Les écritures vont s’accumuler. Gardez chaque paiement correct pendant 2 minutes.',
+          goal: 'Les clients lisent sur une réplique et écrivent sur la base primaire. Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.',
+        },
+        {
+          goal: 'Une rafale d’écritures laisse la réplique en retard de plusieurs secondes, et les clients voient d’anciennes données juste après avoir payé. Gardez chaque paiement correct pendant 2 minutes.',
           watch: { label: 'Commander' },
         },
         {
-          goal: 'La demande a augmenté de 50 % et les écritures reviennent. Gardez chaque paiement correct grâce à lui.',
+          goal: 'Le trafic augmente de 50 % et la rafale d’écritures revient. Gardez chaque paiement correct pendant tout l’épisode.',
           watch: { label: 'Commander' },
         },
       ],
@@ -3551,11 +3591,11 @@ export const catalog: Catalog = {
       name: 'Pauses du ramasse-miettes',
       objectives: [
         {
-          goal: 'Maintenez les lectures de l’API sous 110 ms au p99 pendant 90 secondes.',
+          goal: 'Votre API Java sert des lectures. Maintenez les lectures de l’API sous 110 ms au p99 pendant 90 secondes.',
           watch: { label: 'p99 en lecture' },
         },
         {
-          goal: 'Le tas va se remplir. Maintenez les lectures de l’API sous 110 ms au p99 pendant 2 minutes.',
+          goal: 'Le tas se remplit et le ramasse-miettes commence à suspendre les demandes. Maintenez les lectures de l’API sous 110 ms au p99 pendant 2 minutes.',
           watch: { label: 'p99 en lecture' },
         },
         {
@@ -3567,31 +3607,35 @@ export const catalog: Catalog = {
     'retry-storm': {
       name: 'Tempête de tentatives',
       objectives: [
-        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
         {
-          goal: 'La base de données ralentira pendant 20 s. Récupérez les erreurs en dessous de 1 % et maintenez pendant 2 minutes.',
+          goal: 'Les appelants relancent aussitôt les appels échoués vers la base de données. Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.',
         },
         {
-          goal: 'Il ralentit encore. Ramenez les erreurs sous 1 % et tenez avec dépenses à 197,00 $/s ou moins.',
+          goal: 'La base de données ralentit pendant 20 s et les tentatives la gardent surchargée. Ramenez les erreurs sous 1 % et tenez pendant 2 minutes.',
+        },
+        {
+          goal: 'Elle ralentit encore. Ramenez les erreurs sous 1 % et tenez avec dépenses à 197,00 $/s ou moins.',
         },
       ],
     },
     'analytics-primary': {
       name: 'Analyses sur la base primaire',
       objectives: [
-        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
         {
-          goal: 'Fin du trimestre : un rapport analysera chaque tableau. Maintenez Apdex au-dessus de 0,85 pendant 2 minutes.',
+          goal: 'Les analystes interrogent la même base de données que celle qui sert les clients. Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.',
         },
         {
-          goal: 'La demande augmente de 50 %. Maintenez Apdex au-dessus de 0,9 avec dépenses à 254,00 $/s ou moins.',
+          goal: 'En fin de trimestre, un rapport parcourt toutes les tables. Maintenez Apdex au-dessus de 0,85 pendant 2 minutes.',
+        },
+        {
+          goal: 'Le trafic augmente de 50 % en plus des rapports. Maintenez Apdex au-dessus de 0,9 avec dépenses à 254,00 $/s ou moins.',
         },
       ],
     },
     'far-away': {
       name: 'Utilisateurs éloignés',
       objectives: [
-        { goal: 'Servir chaque demande pendant 2 minutes.' },
+        { goal: 'Tout tourne en Amérique du Nord. Servez chaque demande pendant 2 minutes.' },
         {
           goal: 'La moitié de vos utilisateurs vivent hors d’Amérique du Nord. Ramenez les lectures de l’API sous 140 ms en moyenne pendant 2 minutes.',
           watch: { label: 'Moyenne en lecture' },
@@ -3602,11 +3646,11 @@ export const catalog: Catalog = {
       name: 'Écriture non répliquée',
       objectives: [
         {
-          goal: 'Chaque lecture API doit voir la dernière écriture. Tenez-le pendant 2 minutes.',
+          goal: 'Les utilisateurs enregistrent une publication puis la rechargent. Chaque lecture de l’API doit voir la dernière écriture. Tenez-le pendant 2 minutes.',
           watch: { label: 'Lectures fraîches' },
         },
         {
-          goal: 'Une réplique échouera. Gardez les lectures fraîches et les erreurs inférieures à 1 % pendant 2 minutes.',
+          goal: 'Une réplique tombe en panne. Gardez les lectures fraîches et les erreurs inférieures à 1 % pendant 2 minutes.',
           watch: { label: 'Lectures fraîches' },
         },
       ],
@@ -3614,8 +3658,453 @@ export const catalog: Catalog = {
     'hot-key': {
       name: 'Clé très sollicitée',
       objectives: [
+        {
+          goal: 'Un fil social sert un million d’utilisateurs. Maintenez Apdex au-dessus de 0,9 pendant 2 minutes.',
+        },
+        {
+          goal: 'Une célébrité publie et 30 % des lectures demandent une seule clé. Maintenez Apdex au-dessus de 0,85 pendant 2 minutes.',
+        },
+      ],
+    },
+    'credential-stuffing': {
+      name: 'Bourrage d’identifiants',
+      objectives: [
+        {
+          goal: 'Les utilisateurs se connectent avec un mot de passe à chaque visite. Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.',
+        },
+        {
+          goal: 'Une liste de mots de passe volés cible votre page de connexion : 20 fois plus de connexions, chacune avec un hachage lent. Maintenez Apdex au-dessus de 0,85 pendant 2 minutes.',
+        },
+        {
+          goal: 'Ils reviennent. Maintenez Apdex au-dessus de 0,85 avec dépenses à 9,00 $/s ou moins.',
+        },
+      ],
+    },
+    'bad-deploy': {
+      name: 'Mauvais déploiement',
+      objectives: [
+        {
+          goal: 'Déployez sur deux serveurs applicatifs. Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.',
+        },
+        {
+          goal: 'Un déploiement a livré un bogue. Les demandes vers les serveurs applicatifs échouent. Maintenez Apdex au-dessus de 0,9 avec moins d’une demande sur 10 en échec pendant 2 minutes.',
+          watch: { label: 'Demandes servies' },
+        },
+      ],
+    },
+    'latency-regression': {
+      name: 'Régression de latence',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Un déploiement a ajouté un appel synchrone de plus à chaque demande : chaque réponse est plus lente de 150 ms. Maintenez Apdex au-dessus de 0,9 pendant 2 minutes.',
+        },
+      ],
+    },
+    'stale-opcache': {
+      name: 'OPcache périmé',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,95 pendant 90 secondes.' },
+        {
+          goal: 'Un déploiement n’a pas réinitialisé OPcache. Les serveurs PHP continuent d’exécuter l’ancien code sur le nouveau schéma, et certaines demandes échouent. Servez chaque demande pendant 2 minutes.',
+          watch: { label: 'Demandes servies' },
+        },
+      ],
+    },
+    'bun-compat': {
+      name: 'Compatibilité Bun',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,95 pendant 90 secondes.' },
+        {
+          goal: 'Un paquet qui fonctionne sur Node.js ne fonctionne pas sur Bun. Les demandes qui l’utilisent échouent. Servez chaque demande pendant 2 minutes.',
+          watch: { label: 'Demandes servies' },
+        },
+      ],
+    },
+    'gevent-compat': {
+      name: 'Compatibilité Gevent',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,95 pendant 90 secondes.' },
+        {
+          goal: 'gevent corrige la bibliothèque standard, et une bibliothèque n’y a pas résisté. Ses appels bloquent le hub et certaines demandes échouent. Servez chaque demande pendant 2 minutes.',
+          watch: { label: 'Demandes servies' },
+        },
+      ],
+    },
+    config: {
+      name: 'Mauvaise configuration poussée',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Un changement de configuration a atteint tous les serveurs applicatifs en même temps, et ils sont tombés ensemble. Maintenez Apdex au-dessus de 0,9 pendant 2 minutes.',
+          watch: { label: 'Demandes servies' },
+        },
+      ],
+    },
+    'supply-chain': {
+      name: 'Chaîne d’approvisionnement',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Une dépendance a publié une version malveillante, et un déploiement l’a installée. Le paquet s’exécute dans les serveurs applicatifs et exfiltre des données. Retirez-le de la production et maintenez Apdex au-dessus de 0,9 pendant 2 minutes.',
+        },
+      ],
+    },
+    'jvm-warmup': {
+      name: 'Préchauffage de la JVM',
+      objectives: [
+        {
+          goal: 'Votre API Java tourne sur deux serveurs applicatifs. Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.',
+        },
+        {
+          goal: 'Un pic ajoute des serveurs applicatifs Java, et les nouvelles copies démarrent à froid : 30 % de leur vitesse pendant leurs 30 premières secondes. Maintenez Apdex au-dessus de 0,9 pendant 2 minutes.',
+        },
+      ],
+    },
+    ddos: {
+      name: 'DDoS',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Un attaquant inonde la périphérie avec 50 fois le trafic normal. Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.',
+        },
+        {
+          goal: 'Vous avez maintenant plus du double de clients, et l’attaquant est de retour. Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.',
+        },
+      ],
+    },
+    breach: {
+      name: 'Fuite de données',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Une vulnérabilité divulguée est restée sans correctif après son échéance, et quelqu’un l’a exploitée. Chaque minute que l’intrus reste dedans, vous perdez des clients. Chassez-le avant d’en perdre 10 %, puis maintenez Apdex au-dessus de 0,9 pendant 2 minutes.',
+          watch: { label: 'Clients conservés' },
+        },
+      ],
+    },
+    'credential-leak': {
+      name: 'Fuite d’identifiants',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Une page d’hameçonnage a pris les identifiants de l’entreprise, et un inconnu les a utilisés. Chaque minute que l’inconnu reste dedans, vous perdez des clients. Chassez-le avant d’en perdre 10 %, puis maintenez Apdex au-dessus de 0,9 pendant 2 minutes.',
+          watch: { label: 'Clients conservés' },
+        },
+      ],
+    },
+    certificate: {
+      name: 'Certificat expiré',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Le certificat TLS du répartiteur de charge expire dans une minute, et tous les navigateurs refuseront le site. Maintenez Apdex au-dessus de 0,9 pendant 3 minutes.',
+        },
+      ],
+    },
+    regex: {
+      name: 'Retour arrière des expressions régulières',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Une nouvelle règle du WAF fait des retours arrière sur les longues entrées, et le WAF tourne à 100 % de CPU. Maintenez Apdex au-dessus de 0,9 pendant 2 minutes.',
+        },
+      ],
+    },
+    'page-leak': {
+      name: 'Fuite de page en cache',
+      objectives: [
+        {
+          goal: 'Les clients ouvrent les pages de leur compte via un CDN. Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.',
+        },
+        {
+          goal: 'Le CDN met en cache une page connectée sous une clé qui omet le cookie, et sert la page d’un client à un autre. Cessez de partager les pages personnelles et maintenez Apdex au-dessus de 0,9 pendant 2 minutes.',
+          watch: { label: 'Moyenne des pages' },
+        },
+      ],
+    },
+    audit: {
+      name: 'Constat d’audit',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Votre audit SOC 2 exige un exercice de reprise réussi : une panne programmée de la région d’origine. Servez chaque type depuis une autre région dans l’heure, sans perdre d’écritures.',
+        },
+        {
+          goal: 'Un auditeur a trouvé une lacune, et l’exercice que vous avez réussi ne compte plus. Réussissez de nouveau l’exercice.',
+        },
+      ],
+    },
+    'disk-full': {
+      name: 'Disque plein',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Les journaux et les fichiers d’écriture anticipée remplissent le disque de la base de données, et toutes les écritures échouent. Rétablissez les paiements et maintenez-les pendant 2 minutes.',
+          watch: { label: 'Commander' },
+        },
+      ],
+    },
+    'migration-lock': {
+      name: 'Verrou de migration',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Une migration exécute ALTER TABLE sur la plus grosse table. Elle garde le verrou pendant qu’elle copie la table, et toutes les écritures font la queue derrière elle jusqu’à l’expiration du délai. Rétablissez les paiements et maintenez-les pendant 2 minutes.',
+          watch: { label: 'Commander' },
+        },
+      ],
+    },
+    'accidental-delete': {
+      name: 'Suppression accidentelle',
+      objectives: [
+        {
+          goal: 'La base de données n’a pas de sauvegarde. Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.',
+        },
+        {
+          goal: 'Un opérateur supprime une table, et toutes les requêtes qui en ont besoin échouent. Faites répondre de nouveau les requêtes sans perdre de clients, et tenez pendant 2 minutes.',
+        },
+      ],
+    },
+    'table-bloat': {
+      name: 'Table gonflée',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Des mises à jour massives dépassent VACUUM, et la table se remplit de lignes mortes. Chaque lecture et écriture coûte plus de CPU à la base de données. Maintenez Apdex au-dessus de 0,9 pendant 2 minutes.',
+        },
+      ],
+    },
+    'stale-read': {
+      name: 'Lectures obsolètes',
+      objectives: [
+        {
+          goal: 'Un cache se trouve devant la base de données. Gardez chaque lecture de l’API correcte pendant 90 secondes.',
+          watch: { label: 'Lectures fraîches' },
+        },
+        {
+          goal: 'Une table très écrite dépasse l’invalidation du cache, et les lectures des mêmes lignes reviennent périmées. Gardez les lectures correctes pendant 2 minutes.',
+          watch: { label: 'Lectures fraîches' },
+        },
+      ],
+    },
+    'hot-shard': {
+      name: 'Partition surchargée',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'La clé du plus gros locataire tombe sur une seule partition. Ses lectures et écritures coûtent trois fois plus de CPU, et tout le reste sur cette partition attend derrière. Maintenez Apdex au-dessus de 0,9 pendant 2 minutes.',
+        },
+      ],
+    },
+    'split-brain': {
+      name: 'Cerveau scindé',
+      objectives: [
+        {
+          goal: 'Les messages temps réel passent par un hub temps réel Erlang en grappe. Livrez chaque message pendant 90 secondes.',
+          watch: { label: 'Messages livrés' },
+        },
+        {
+          goal: 'Une partition réseau coupe la grappe en deux. Chaque moitié continue de servir ses propres clients, et la moitié des messages n’atteint jamais l’autre. Livrez de nouveau chaque message et tenez pendant 2 minutes.',
+          watch: { label: 'Messages livrés' },
+        },
+      ],
+    },
+    partition: {
+      name: 'Partition réseau',
+      objectives: [
+        {
+          goal: 'La base de données tourne en Europe et les serveurs en Amérique du Nord. Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.',
+        },
+        {
+          goal: 'Les régions perdent le contact. Les appels entre elles expirent, et les écritures de l’ancien leader divergent. Rétablissez les paiements et maintenez-les pendant 2 minutes.',
+          watch: { label: 'Commander' },
+        },
+      ],
+    },
+    'deadline-day': {
+      name: 'Jour de l’échéance',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        { goal: 'L’échéance arrive. Maintenez Apdex au-dessus de 0,85 pendant 2 minutes.' },
+        {
+          goal: 'Le calme revient. Maintenez Apdex au-dessus de 0,9 avec dépenses à 12,50 $/s ou moins.',
+        },
+      ],
+    },
+    'premiere-spike': {
+      name: 'Pic de première',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Une première sort. Maintenez Apdex au-dessus de 0,85 avec dépenses à 11 $/s ou moins pendant 2 minutes.',
+        },
+      ],
+    },
+    'launch-day': {
+      name: 'Jour de lancement',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        { goal: 'Le jeu sort. Maintenez Apdex au-dessus de 0,85 pendant 2 minutes.' },
+      ],
+    },
+    'flash-sale': {
+      name: 'Vente flash',
+      objectives: [
+        {
+          goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.',
+          watch: { label: 'Commander' },
+        },
+        {
+          goal: 'Une vente flash démarre. Gardez les paiements réussis pendant 2 minutes.',
+          watch: { label: 'Commander' },
+        },
+        {
+          goal: 'La vente est terminée. Maintenez Apdex au-dessus de 0,9 avec dépenses à 17 $/s ou moins.',
+        },
+      ],
+    },
+    'runaway-bill': {
+      name: 'Facture qui s’envole',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'La mise à l’échelle automatique va grandir sans rien à servir. Maintenez Apdex au-dessus de 0,9 avec dépenses à 12 $/s ou moins pendant 7 minutes.',
+        },
+      ],
+    },
+    'spot-reclaim': {
+      name: 'Récupération Spot',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Votre seul serveur tourne sur Spot, la capacité bon marché qu’un fournisseur peut reprendre. Il récupérera le nœud après un préavis de 10 secondes. Gardez au moins la moitié des demandes servies pendant son départ, et Apdex au-dessus de 0,85 pendant 2 minutes.',
+          watch: { label: 'Joignable' },
+        },
+      ],
+    },
+    reconnect: {
+      name: 'Tempête de reconnexions',
+      objectives: [
+        {
+          goal: 'Gardez tous les messages temps réel en circulation pendant 90 secondes.',
+          watch: { label: 'Temps réel' },
+        },
+        {
+          goal: 'Le hub temps réel va redémarrer. Gardez les messages temps réel au-dessus de 99 % pendant 2 minutes.',
+          watch: { label: 'Temps réel' },
+        },
+      ],
+    },
+    mtu: {
+      name: 'MTU incompatible',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Un réseau partenaire utilise une taille de paquet plus petite, et les envois plus gros que son MTU expirent à l’arrivée. Ramenez les erreurs sous 1 % et maintenez Apdex au-dessus de 0,9 pendant 2 minutes.',
+        },
+      ],
+    },
+    leak: {
+      name: 'Fuite de mémoire',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Un processus va fuir de la mémoire jusqu’à ce que le noyau le tue. Maintenez Apdex au-dessus de 0,9 pendant 2 minutes.',
+        },
+      ],
+    },
+    'psp-outage': {
+      name: 'Panne de paiement',
+      objectives: [
+        {
+          goal: 'Gardez chaque paiement fonctionnel pendant 90 secondes.',
+          watch: { label: 'Commander' },
+        },
+        {
+          goal: 'Le fournisseur de paiement est tombé en panne, et tous les paiements ont échoué. Gardez les paiements fonctionnels pendant tout l’épisode.',
+          watch: { label: 'Commander' },
+        },
+      ],
+    },
+    'double-charge': {
+      name: 'Double facturation',
+      objectives: [
+        {
+          goal: 'Gardez chaque paiement correct pendant 90 secondes.',
+          watch: { label: 'Commander' },
+        },
+        {
+          goal: 'Le fournisseur de paiement a ralenti. Des débits ont expiré et ont été relancés, et certains ont été facturés deux fois. Gardez chaque paiement débité une seule fois pendant tout l’épisode.',
+          watch: { label: 'Commander' },
+        },
+      ],
+    },
+    'gpu-shortage': {
+      name: 'Pénurie de GPU',
+      objectives: [
+        { goal: 'Servez chaque requête d’IA pendant 90 secondes.' },
+        {
+          goal: 'Le fournisseur a repris un nœud GPU. Il n’y a plus de capacité GPU ce mois-ci. Servez chaque requête d’IA pendant 2 minutes.',
+        },
+      ],
+    },
+    'cluster-upgrade': {
+      name: 'Mise à niveau forcée',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Le fournisseur cloud va mettre à niveau une grappe Kubernetes qui utilise une version qu’il ne prend plus en charge, et les Pods qui utilisent des API supprimées vont planter en boucle. Servez de nouveau en moins de 40 secondes.',
+          watch: { label: 'Joignable' },
+        },
+      ],
+    },
+    region: {
+      name: 'Panne régionale',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Une région entière est tombée, et son tableau est devenu gris. Maintenez Apdex au-dessus de 0,85 pendant 2 minutes.',
+        },
+      ],
+    },
+    bgp: {
+      name: 'Disparu d’Internet',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Un changement de routage a retiré l’entreprise d’Internet, et aucune région n’était joignable. Redevenez joignable en moins de 40 secondes.',
+          watch: { label: 'Joignable' },
+        },
+      ],
+    },
+    'dr-drill': {
+      name: 'Exercice de reprise',
+      objectives: [
         { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 2 minutes.' },
-        { goal: 'Une célébrité publiera. Maintenez Apdex au-dessus de 0,85 pendant 2 minutes.' },
+        {
+          goal: 'Menez un exercice de reprise : une panne programmée de la région d’origine. Servez chaque type depuis une autre région dans l’heure, sans perdre d’écritures.',
+        },
+      ],
+    },
+    'leap-second': {
+      name: 'Seconde intercalaire',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Une seconde intercalaire a répété une seconde de l’horloge. Les minuteries se sont déclenchées deux fois, les baux ont expiré trop tôt, et les demandes de toute la région ont expiré. Servez de nouveau en moins de 40 secondes.',
+          watch: { label: 'Joignable' },
+        },
+      ],
+    },
+    'operator-typo': {
+      name: 'Faute de frappe d’opérateur',
+      objectives: [
+        { goal: 'Maintenez Apdex au-dessus de 0,9 pendant 90 secondes.' },
+        {
+          goal: 'Une commande destinée à retirer un nœud a visé tout le composant, et la plupart de ses nœuds sont partis avec lui. Servez de nouveau en moins de 40 secondes.',
+          watch: { label: 'Joignable' },
+        },
       ],
     },
   },

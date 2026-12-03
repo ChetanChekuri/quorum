@@ -17,7 +17,7 @@ is the tutorial for a new player ([Progression](/design/10-progression#era-0-gar
 
 ### Guided Sandboxes
 
-A guided Sandbox teaches one mechanic through two to four ordered objectives, like a Factorio
+A guided Sandbox plays out one real incident through two to four ordered objectives, like a Factorio
 tutorial level.
 
 - **Start.** A fixed Design with the problem already on the Board, or one that appears within the
@@ -37,7 +37,7 @@ tutorial level.
   that the mechanic needs. A player cannot learn tail latency without seeing the p99.
 - **Money.** None. Placing and resizing are free; Burn shows, because some objectives set a budget.
 - **Length.** Varies with the mechanic. At 1× speed the fastest pass takes 4 to 11 sim minutes, and
-  a first attempt takes longer. Later tracks are longer, as later Factorio tutorials are.
+  a first attempt takes longer.
 
 A guided Sandbox has no text overlays, arrows, or step-by-step prompts. The Board, the Node cards, and
 the Tradeoff cards work as they do in a Company. The game teaches through consequences
@@ -47,35 +47,21 @@ Results are pass or fail. There is no score, no histogram, and no server. Nothin
 Insight, or Legacy, because a reward would make the Sandbox a required grind
 ([pillar 5](/design/01-vision#pillar-5-respect-the-player)).
 
-### Sandbox tracks
+### The guided Sandbox list
 
-A **Sandbox track** is the ordered set of guided Sandboxes for one Era. Every track is available from
-the start. Inside a track, each Sandbox opens when the player passes the one before it.
+There is one guided Sandbox for each Incident in the catalog, 60 in all, and each one opens a short
+scenario: a fixed Design that is weak to its Incident on purpose, and a few ordered objectives. None
+has an Era, a track, or a lock, so the player opens any of them at any time
+([ADR 0033](https://github.com/elianiva/quorum/blob/main/docs/adr/0033-sandboxes-are-open-scenarios.md)).
+The title screen and the [Sandboxes page](/sandboxes) group them by theme: starting out, traffic,
+cost, failures, deploys and code, security, data, and third parties and regions.
 
-| Era      | Guided Sandbox       | The problem on the Board                            | The fix it teaches                                                            |
-| -------- | -------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Garage   | Out of Credits       | A Burstable box is throttled to 20%                 | Change the Instance type: vertical scaling                                    |
-| Garage   | Shared Box           | App and database on one box run out of RAM          | Split the database onto its own Node                                          |
-| Garage   | Second Server        | One App Server at 100%                              | A Load Balancer and a second App Server                                       |
-| Pre-seed | Connection Limit     | More App Servers cause `refused` errors at Postgres | A Connection Pooler                                                           |
-| Pre-seed | Event Loop Stall     | 5% `login` on Node.js raises the p99 of every kind  | Route `login` to its own App Servers, or change Stack                         |
-| Pre-seed | Read Mostly          | The database is the bottleneck on `q-read`          | A Cache. A Read Replica passes the first objective, then fails on stale reads |
-| Seed     | Stampede             | A cache restart sends every miss to the database    | Stampede protection and cache warming                                         |
-| Seed     | Slow Uploads         | `upload` holds App Server slots                     | A Queue and a Worker                                                          |
-| Seed     | Bots                 | A `bot` flood takes Capacity from real users        | Rate limits and a WAF                                                         |
-| Series A | Zone Outage          | A zone fails at minute 2                            | Multi-zone with spare capacity                                                |
-| Series A | Cold Start           | New JVM Nodes are slow during a spike               | Warmup and spare capacity                                                     |
-| Series A | Stale Checkout       | `buy` reads its own write from a lagging replica    | Read-your-writes routing                                                      |
-| Series B | GC Pauses            | Heap above 90%: the p99 spikes and the p50 does not | More memory or a different collector                                          |
-| Series B | Retry Storm          | Retries multiply load after a short outage          | Retry budgets, backoff, and load shedding                                     |
-| Series B | Analytics on Primary | `report` queries slow down checkout on the primary  | A Warehouse                                                                   |
-| Series C | Far Away             | Users in another region see 150 ms more latency     | A second region                                                               |
-| Series C | Missed Write         | Reads miss the latest write                         | R + W > N                                                                     |
-| Series C | Hot Key              | One key receives 30% of reads                       | Key splitting and local caching                                               |
+A scenario passes with its fix, and it fails with the idle Design and with at least one plausible
+wrong option. A test plays each of the 60 both ways. A cost cap appears only when cost is the
+lesson. Passed Sandboxes are a checklist and nothing more.
 
-The list is a balance target. Each track arrives with the milestone that adds its mechanics
-([Scope and roadmap](/design/17-scope-and-roadmap#milestones)). All six tracks hold 18
-Sandboxes in all, and a test plays each one with its fix and with a wrong option.
+Each Sandbox has a page in the wiki, with the real-life cause, what to look at on the Board, and its
+ways to solve it behind a spoiler. A test fails when a Sandbox has no page.
 
 ### Free Sandbox
 
