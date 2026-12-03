@@ -91,7 +91,7 @@ pub fn bill_of(
                 let rates = pass.rates(slot);
                 for kind in 0..NR {
                     egress += ((rates[kind]
-                        * crate::model::cdn_hit(game, node, kind)
+                        * crate::flat::cdn_hit(game, node, kind)
                         * PROFILE_PAYLOAD_KB[kind])
                         / KB_PER_GB)
                         * EGRESS_CDN;

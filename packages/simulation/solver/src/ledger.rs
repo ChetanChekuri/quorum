@@ -715,7 +715,7 @@ pub fn ledger_of(setup: &crate::solve::Setup, pass: &Pass, tree: &mut Tree) -> L
                     component::SERVER if kind < NR => {
                         let code = setup.board.code.node(slot);
                         let flags = setup.board.flags.get(slot).copied().unwrap_or_default();
-                        Some(crate::model::server_receipt(
+                        Some(crate::server::server_receipt(
                             game,
                             node,
                             model,
@@ -726,7 +726,7 @@ pub fn ledger_of(setup: &crate::solve::Setup, pass: &Pass, tree: &mut Tree) -> L
                         ))
                     }
                     component::DATABASE | component::REPLICA => {
-                        crate::model::database_receipt(game, node, model, rates, kind)
+                        crate::database::database_receipt(game, node, model, rates, kind)
                     }
                     _ => None,
                 };
@@ -1138,7 +1138,7 @@ fn insight_of(
 }
 
 fn eviction_share_of(game: &GameCtx, node: &crate::model::Node) -> f64 {
-    let hot = crate::model::cache::hot_data_gb(game.users);
+    let hot = crate::flat::cache::hot_data_gb(game.users);
     if hot > 0.0 {
         (1.0 - (crate::model::flat_scale(node.size) * CACHE_ENGINES_MEMORY[node.cache_engine] / hot)
             .min(1.0))

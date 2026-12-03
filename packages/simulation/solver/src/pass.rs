@@ -1,11 +1,13 @@
 use crate::catalog::*;
 use crate::dist::task_attempts;
 use crate::extra::*;
-use crate::model::{cache, Waf};
+use crate::flat::{cache, Waf};
+use crate::database::database_model;
+use crate::flat::flat_component;
 use crate::model::{
-    cpu_base, database_model, flat_component, flat_scale, server_model, GameCtx, Incident, Model,
-    Node, Order, Rates, ServerCtx, ServerFlags,
+    flat_scale, GameCtx, Incident, Model, Node, Order, Rates, ServerCtx, ServerFlags,
 };
+use crate::server::{cpu_base, server_model};
 use crate::routing::{Design, Splits, Weights};
 
 pub struct Pass {
@@ -462,7 +464,7 @@ pub fn forward(run: &Run, splits: &mut Splits) -> Pass {
         };
         let model = if type_code == component::SERVER {
             let latency = run.call_latency.get(slot).unwrap_or(&[0.0; NK]);
-            crate::model::server_model_shed(game, node, &rates, code.node(slot), latency, &ctx)
+            crate::server::server_model_shed(game, node, &rates, code.node(slot), latency, &ctx)
         } else if type_code == component::WORKER {
             let tasks = rates[NR + backend::TASK] * run.attempts_per_task(node, slot)
                 / if node.poisoned {
@@ -479,7 +481,7 @@ pub fn forward(run: &Run, splits: &mut Splits) -> Pass {
             server_model(game, node, &work, code.node(slot), latency, &ctx)
         } else if type_code == component::FN {
             let latency = run.call_latency.get(slot).unwrap_or(&[0.0; NK]);
-            crate::model::serverless_model(node, &rates, code.node(slot), latency, boost)
+            crate::server::serverless_model(node, &rates, code.node(slot), latency, boost)
         } else if type_code == component::DATABASE || type_code == component::REPLICA {
             let connections = if type_code == component::DATABASE {
                 Run::at(run.connections, slot)
@@ -556,7 +558,7 @@ pub fn forward(run: &Run, splits: &mut Splits) -> Pass {
                 }
             }
         } else if type_code == component::CDN {
-            out.hits[slot] = crate::model::cdn_hit(game, node, kind::PAGE);
+            out.hits[slot] = crate::flat::cdn_hit(game, node, kind::PAGE);
             out.stale_hits[slot] = 0.0;
             for kind in order.iter() {
                 let processed = kept[kind];
@@ -566,7 +568,7 @@ pub fn forward(run: &Run, splits: &mut Splits) -> Pass {
                         splits,
                         slot,
                         kind,
-                        processed * (1.0 - crate::model::cdn_hit(game, node, kind)),
+                        processed * (1.0 - crate::flat::cdn_hit(game, node, kind)),
                         composition,
                     );
                 }

@@ -525,7 +525,7 @@ impl<'a> Tree<'a> {
                 let Some(game_node) = self.board.nodes.get(node).copied() else {
                     return failed(STRANDED);
                 };
-                let stops = crate::model::Waf::of(&game_node, self.board.game).stops(kind);
+                let stops = crate::flat::Waf::of(&game_node, self.board.game).stops(kind);
                 fail_some(self.relay(node, kind), stops, BLOCKED)
             }
             component::WORKER => self.worker(node, kind),
@@ -649,7 +649,7 @@ impl<'a> Tree<'a> {
     fn cdn(&mut self, node: usize, kind: usize) -> Outcome {
         let game_node = self.board.nodes[node];
         let game = self.board.game;
-        let hit = crate::model::cdn_hit(game, &game_node, kind);
+        let hit = crate::flat::cdn_hit(game, &game_node, kind);
         if hit <= 0.0 {
             return self.relay(node, kind);
         }
@@ -685,7 +685,7 @@ impl<'a> Tree<'a> {
         if kind == kind::CHANGE {
             return through(own, &[], false);
         }
-        let strategy = crate::model::cache::strategy(self.board.game, &game_node);
+        let strategy = crate::flat::cache::strategy(self.board.game, &game_node);
         let write = CACHE_STRATEGIES_WRITE[strategy];
         let call_hop_ms = hop_ms(self.board.game);
 
@@ -859,14 +859,14 @@ impl<'a> Tree<'a> {
         let variant = game_node.search_variant;
         let relevance =
             SEARCH_VARIANTS_CAP[variant].min(game.users * SEARCH_VARIANTS_RELEVANCE[variant]);
-        let stale = SEARCH_REFRESH_STALE[crate::model::refresh_row(&game_node)]
+        let stale = SEARCH_REFRESH_STALE[crate::flat::refresh_row(&game_node)]
             .max(diverged)
             .max(relevance);
         Outcome { stale, ..own }
     }
 
     fn wide(&mut self, node: usize, kind: usize) -> Outcome {
-        use crate::model::{quorum_n, quorum_r, quorum_w, split_work};
+        use crate::flat::{quorum_n, quorum_r, quorum_w, split_work};
         let Some(game_node) = self.board.nodes.get(node).copied() else {
             return failed(STRANDED);
         };
@@ -1003,7 +1003,7 @@ impl<'a> Tree<'a> {
 
         if kind == kind::Q_TX {
             let sharded = is_database && game_node.topology == crate::model::topology::SHARDED;
-            let logical = crate::model::sharding_of(&game_node);
+            let logical = crate::database::sharding_of(&game_node);
             let shards = logical.shards
                 * if sharded {
                     game_node.databases_in_group.max(1.0)
@@ -1044,7 +1044,7 @@ impl<'a> Tree<'a> {
             .unwrap_or(false);
         let own = Hop {
             fixed_ms: served.fixed_ms
-                + crate::model::transfer_ms(&game_node, kind, offloaded)
+                + crate::server::transfer_ms(&game_node, kind, offloaded)
                     * self.board.game.payload[kind],
             ..served
         };

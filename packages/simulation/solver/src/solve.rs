@@ -1,6 +1,8 @@
 use crate::catalog::*;
 use crate::ledger::{self, Ledger, Route};
-use crate::model::{database_model, flat_component, flat_scale, GameCtx, Order, Rates, ServerCtx};
+use crate::database::database_model;
+use crate::flat::flat_component;
+use crate::model::{flat_scale, GameCtx, Order, Rates, ServerCtx};
 use crate::outcomes::{hop_ms, tree, Memo};
 use crate::pass::{forward, is_down, Board, Pass, Run, BOOST_FACTOR};
 use crate::routing::{Splits, Weights};
@@ -113,7 +115,7 @@ pub fn probe_capacity(setup: &Setup, slot: usize, boost: Option<usize>, state: &
         0.0
     };
     let model = match node.type_code {
-        component::SERVER => crate::model::server_model_shed(
+        component::SERVER => crate::server::server_model_shed(
             board.game,
             node,
             &probe,
@@ -122,7 +124,7 @@ pub fn probe_capacity(setup: &Setup, slot: usize, boost: Option<usize>, state: &
             &ctx,
         ),
         component::FN => {
-            crate::model::serverless_model(node, &probe, board.code.node(slot), call_latency, boost)
+            crate::server::serverless_model(node, &probe, board.code.node(slot), call_latency, boost)
         }
         component::DATABASE | component::REPLICA => {
             database_model(board.game, node, &probe, boost, connections)
