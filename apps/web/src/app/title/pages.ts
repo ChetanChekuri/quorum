@@ -725,76 +725,101 @@ const sandboxBody = (
     ...SANDBOX_THEMES.map((theme) => {
       const passed = theme.sandboxes.filter((id) => model.passed.includes(id)).length
       const opened = theme.sandboxes.some((id) => id === next)
-      return h.details
-        .key(`theme-${theme.key}`)
-        .attr('open', opened ? '' : undefined)
-        .class(cx(S.SECTION, 'group'))
-        .children(
-          h.summary
-            .class(
-              cx(
-                S.EYEBROW,
-                css({
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  minHeight: '28px',
-                  paddingRight: '12px',
-                  cursor: 'pointer',
-                  listStyleType: 'none',
-                  '&::-webkit-details-marker': { display: 'none' },
-                  '&:hover': { color: 'var(--foreground)' },
-                }),
-              ),
-            )
-            .children(
-              h.span
-                .class(css({ flex: '1', minWidth: '0' }))
-                .children(t.title.sandboxThemes[theme.key]),
-              h.span
-                .attr('aria-hidden', 'true')
-                .class(css({ display: 'flex', gap: '3px' }))
-                .children(
-                  theme.sandboxes.map((id) =>
-                    h.span
-                      .key(id)
-                      .class(
-                        css({
-                          width: '6px',
-                          height: '6px',
-                          borderRadius: 'full',
-                          backgroundColor: model.passed.includes(id)
-                            ? 'var(--ok)'
-                            : 'color-mix(in oklab, var(--muted-foreground) 35%, transparent)',
-                        }),
-                      )
-                      .children(),
-                  ),
+      return (
+        h.details
+          .key(`theme-${theme.key}`)
+          .attr('open', opened ? '' : undefined)
+          /* A block, not the section's flex column: only a block's content height can animate. The clip
+           edge sits 14px out so the rails that climb into the first row stay drawn. */
+          .class(
+            cx(
+              S.SECTION,
+              'fold group',
+              css({
+                '&&': { display: 'block' },
+                '&::details-content': { overflowX: 'clip', overflowClipMargin: '14px' },
+              }),
+            ),
+          )
+          .children(
+            h.summary
+              .attr('data-nav', '')
+              .attr('data-key', `theme-${theme.key}`)
+              .class(
+                cx(
+                  S.EYEBROW,
+                  css({
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    minHeight: '28px',
+                    paddingRight: '12px',
+                    cursor: 'pointer',
+                    listStyleType: 'none',
+                    '&::-webkit-details-marker': { display: 'none' },
+                    '&:hover': { color: 'var(--foreground)' },
+                  }),
+                  S.FOCUS_OUTLINE,
                 ),
-              h.span
-                .class(
-                  css({ minWidth: '3ch', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }),
-                )
-                .children(`${passed}/${theme.sandboxes.length}`),
-              h.span
-                .class(css({ display: 'inline-flex', '.group[open] &': { rotate: '90deg' } }))
-                .children(glyph(ChevronRight, h)),
-            ),
-          h.div
-            .class(cx(S.GRID, css({ paddingBottom: '6px' })))
-            .attr('data-grid', '')
-            .children(
-              ...theme.sandboxes.map((id) =>
-                tile(h, t, {
-                  key: id,
-                  label: t.catalog.guided[id].name,
-                  detail: t.catalog.guided[id].objectives[teaserOf(id)]?.goal,
-                  state: model.passed.includes(id) ? 'done' : id === next ? 'next' : 'open',
-                  message: TitleMessage.GuidedStarted({ id }),
-                }),
+              )
+              .children(
+                h.span
+                  .class(css({ flex: '1', minWidth: '0' }))
+                  .children(t.title.sandboxThemes[theme.key]),
+                h.span
+                  .attr('aria-hidden', 'true')
+                  .class(css({ display: 'flex', gap: '3px' }))
+                  .children(
+                    theme.sandboxes.map((id) =>
+                      h.span
+                        .key(id)
+                        .class(
+                          css({
+                            width: '6px',
+                            height: '6px',
+                            borderRadius: 'full',
+                            backgroundColor: model.passed.includes(id)
+                              ? 'var(--ok)'
+                              : 'color-mix(in oklab, var(--muted-foreground) 35%, transparent)',
+                          }),
+                        )
+                        .children(),
+                    ),
+                  ),
+                h.span
+                  .class(
+                    css({
+                      minWidth: '3ch',
+                      textAlign: 'right',
+                      fontVariantNumeric: 'tabular-nums',
+                    }),
+                  )
+                  .children(`${passed}/${theme.sandboxes.length}`),
+                h.span
+                  .class(
+                    cx(
+                      css({ display: 'inline-flex', '.group[open] &': { rotate: '90deg' } }),
+                      'fold-chevron',
+                    ),
+                  )
+                  .children(glyph(ChevronRight, h)),
               ),
-            ),
-        )
+            h.div
+              .class(cx(S.GRID, css({ paddingTop: '24px', paddingBottom: '6px' })))
+              .attr('data-grid', '')
+              .children(
+                ...theme.sandboxes.map((id) =>
+                  tile(h, t, {
+                    key: id,
+                    label: t.catalog.guided[id].name,
+                    detail: t.catalog.guided[id].objectives[teaserOf(id)]?.goal,
+                    state: model.passed.includes(id) ? 'done' : id === next ? 'next' : 'open',
+                    message: TitleMessage.GuidedStarted({ id }),
+                  }),
+                ),
+              ),
+          )
+      )
     }),
   ]
 }

@@ -281,8 +281,14 @@ const screen = (
 const NAV = '[data-nav], .qm-setting :is([role="switch"], [role="slider"], button)'
 const ACTIVE = '.qm-page.is-active'
 
+/* A folded section keeps its boxes but hides its content, so only its summary is a stop. */
+const folded = (element: HTMLElement) =>
+  element.tagName !== 'SUMMARY' && element.closest('details:not([open])') !== null
+
 const shown = (element: HTMLElement) =>
-  element.getClientRects().length > 0 && !(element as HTMLButtonElement).disabled
+  element.getClientRects().length > 0 &&
+  !(element as HTMLButtonElement).disabled &&
+  !folded(element)
 
 const stopsOf = (root: ParentNode, from: Element | null): ReadonlyArray<HTMLElement> =>
   [...root.querySelectorAll<HTMLElement>(`${ACTIVE} :is(${NAV})`)].filter(
@@ -469,8 +475,18 @@ export const MenuDriver = Mount.make('TitleMenuDriver', {}, (element: HTMLElemen
               }
             }
           }
+          /* Where the mouse last moved. A column that opens or closes slides lines under a resting
+             mouse, and the browser reports each as a hover at that same spot: it is not the player
+             reaching for the line, so it must not take the focus from the keyboard. */
+          let pointerAt = ''
+          const spot = (event: PointerEvent) => `${event.clientX},${event.clientY}`
+          const onPointerMove = (event: Event) => {
+            if (event instanceof PointerEvent && event.pointerType === 'mouse')
+              pointerAt = spot(event)
+          }
           const onPointerOver = (event: Event) => {
             if (!(event instanceof PointerEvent) || event.pointerType !== 'mouse') return
+            if (spot(event) === pointerAt) return
             const line = event.target instanceof Element ? event.target.closest(NAV) : null
             if (!(line instanceof HTMLElement)) return
             const from = event.relatedTarget instanceof Node ? event.relatedTarget : null
@@ -492,10 +508,12 @@ export const MenuDriver = Mount.make('TitleMenuDriver', {}, (element: HTMLElemen
             if (event.target instanceof Element && event.target.closest('button')) play('choose')
           }
           window.addEventListener('keydown', onKeyDown, true)
+          element.addEventListener('pointermove', onPointerMove)
           element.addEventListener('pointerover', onPointerOver)
           element.addEventListener('click', onClick)
           return () => {
             window.removeEventListener('keydown', onKeyDown, true)
+            element.removeEventListener('pointermove', onPointerMove)
             element.removeEventListener('pointerover', onPointerOver)
             element.removeEventListener('click', onClick)
           }

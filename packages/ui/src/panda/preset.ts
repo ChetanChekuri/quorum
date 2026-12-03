@@ -430,19 +430,23 @@ const motion = {
       'block-size 200ms var(--ease-out), opacity 200ms var(--ease-out), content-visibility 200ms allow-discrete',
   },
   'details.fold[open]::details-content': { blockSize: 'auto', opacity: 1 },
-  '.fold-chevron': { transition: 'transform 200ms var(--ease-out)' },
+  '.fold-chevron': {
+    transition: 'transform 200ms var(--ease-out), rotate 200ms var(--ease-out)',
+  },
 
   /* Reduced motion keeps the fades and drops the movement. */
   '@media (prefers-reduced-motion: reduce)': {
     '.enter-backdrop': { transitionDuration: '0.01ms' },
     '.press:active:not([aria-haspopup], :disabled)': { transform: 'none' },
     '.enter-pop, .enter-badge, .enter-panel, .enter-modal, .enter-down, .enter-left, .enter-toast':
-      { '@starting-style': { transform: 'none' } },
+      { '@starting-style': { transform: 'none !important' } },
     '.stagger > *': { transform: 'none' },
     '.shine::after': { display: 'none' },
-    '.swap': { '@starting-style': { filter: 'none', transform: 'none' } },
+    '.swap': { '@starting-style': { filter: 'none !important', transform: 'none !important' } },
     '[data-exiting], [data-exiting] .enter-modal': { animationName: 'exit-fade !important' },
     '.ring': { animation: 'none' },
+    'details.fold::details-content': { transitionDuration: '0.01ms' },
+    '.fold-chevron': { transition: 'none' },
   },
 }
 

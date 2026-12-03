@@ -2610,6 +2610,7 @@ const MORE_ITEM_FULLSCREEN = css({
 const MORE_ITEMS = cx(
   css({ zIndex: '50', minWidth: '48', padding: '1', outlineStyle: 'none' }),
   FLOAT,
+  'enter-pop',
 )
 
 const MORE_BACKDROP = css({ position: 'fixed', inset: '0', zIndex: '40' })
@@ -2801,7 +2802,13 @@ const moreButton = (h: H<Message>, model: Model): Content => {
               .attr('aria-labelledby', 'more-menu-button')
               .attr('aria-activedescendant', active >= 0 ? `more-menu-item-${active}` : undefined)
               .attr('tabindex', '-1')
-              .style({ position: 'absolute', margin: '0', visibility: 'hidden' })
+              .attr('data-exit', 'gesture')
+              .style({
+                position: 'absolute',
+                margin: '0',
+                visibility: 'hidden',
+                '--transform-origin': 'top right',
+              })
               .onMount(MenuAnchor({}))
               .on('keydown', (payload) => itemsKeyDown(payload.key), { preventDefault: true })
               .on(

@@ -590,9 +590,12 @@ const header = (title: string, aside: Child, h: H<Message>): Content => {
         paddingInline: '2.5',
         paddingTop: '1.5',
         paddingBottom: '2',
+        /* The toolbar floats over the first row, so the title and the steps get a row of their own. */
         _compact: {
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 1fr) auto',
+          gridTemplateRows: '2.75rem auto',
           paddingBottom: '1',
-          paddingRight: 'var(--toolbar-w)',
         },
       }),
     )
@@ -606,6 +609,7 @@ const header = (title: string, aside: Child, h: H<Message>): Content => {
           className: css({
             marginLeft: '-0.375rem',
             color: 'mutedForeground',
+            _compact: { gridColumn: '1 / -1', justifySelf: 'start' },
           }),
           attributes: { 'aria-label': t.hud.menuEsc, title: t.hud.menuEsc },
         },
