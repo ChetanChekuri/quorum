@@ -138,7 +138,51 @@ const listFilters = (): void => {
   })
 }
 
+const TOP_LABELS: Readonly<Record<string, string>> = { es: 'Volver arriba', ja: '先頭へ' }
+
+/** On a phone, three thumb-reach buttons at the bottom of the window: menu, search, and back to top. */
+const mobileBar = (): void => {
+  const style = document.createElement('style')
+  style.textContent =
+    '.mobile-bar{display:none}@media (max-width:639px){.mobile-bar{position:fixed;left:0;right:0;bottom:0;z-index:45;display:flex;border-top:1px solid var(--border);background:var(--background);padding-bottom:env(safe-area-inset-bottom)}.mobile-bar button{flex:1;display:grid;place-items:center;height:3rem;font-size:1.125rem;background:none;border:0;color:var(--foreground)}body{padding-bottom:3.25rem}}'
+  const bar = document.createElement('div')
+  bar.className = 'mobile-bar'
+  const make = (glyph: string, label: () => string, action: () => void): HTMLButtonElement => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = glyph
+    button.addEventListener('click', action)
+    button.addEventListener('pointerenter', () => button.setAttribute('aria-label', label()))
+    button.setAttribute('aria-label', label())
+    return button
+  }
+  const header = (name: string): string =>
+    document.querySelector(`[data-needs-hydration="${name}"]`)?.getAttribute('aria-label') ?? ''
+  bar.append(
+    make(
+      '☰',
+      () => header('menu'),
+      () => {
+        document.querySelector<HTMLButtonElement>('[data-needs-hydration="menu"]')?.click()
+      },
+    ),
+    make(
+      '⌕',
+      () => document.getElementById('search')?.getAttribute('aria-label') ?? '',
+      openSearch,
+    ),
+    make(
+      '↑',
+      () => TOP_LABELS[document.documentElement.lang.slice(0, 2)] ?? 'Back to top',
+      () => scrollTo({ top: 0, behavior: 'smooth' }),
+    ),
+  )
+  document.head.append(style)
+  document.body.append(bar)
+}
+
 export const startReader = (): void => {
+  mobileBar()
   listFilters()
   hotkeys()
   progressLine()
