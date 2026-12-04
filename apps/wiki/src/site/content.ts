@@ -210,6 +210,14 @@ export const linksFrom = (
   }
 }
 
+const BACKLINKS = new Map<string, Array<string>>()
+for (const [from, found] of Object.entries(LINKS))
+  for (const to of found.paths) BACKLINKS.set(to, [...(BACKLINKS.get(to) ?? []), from])
+
+/** The pages whose prose links to this one. */
+export const linkedFrom = (path: string): ReadonlyArray<string> =>
+  (BACKLINKS.get(path) ?? []).filter((from) => from !== path)
+
 export const documentOf = (path: string): Markdown.Document | null => documents.en.get(path) ?? null
 
 export const proseEntries = (_locale: Locale): ReadonlyArray<[string, ContentEntry]> =>

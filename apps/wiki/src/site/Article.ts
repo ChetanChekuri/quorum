@@ -13,7 +13,7 @@ import { PathBar, PathNext } from './PathNav.ts'
 import type { Page } from './page.ts'
 import { prose } from './prose.ts'
 import { quadrantBadge } from './quadrant.ts'
-import { proseAt } from './content.ts'
+import { linkedFrom, proseAt } from './content.ts'
 import { eraPath } from './reference/shared.ts'
 
 const breadcrumbs = <Msg>(page: Page<Msg>, h: H<Msg>): View.Content<Msg> => {
@@ -52,7 +52,40 @@ const footer = <Msg>(page: Page<Msg>, h: H<Msg>): View.Content<Msg> => {
     const target = pageIn<Msg>(page.locale, path)
     return target ? [target] : []
   })
+  const mentions = linkedFrom(page.path).flatMap((path) => {
+    const target = pageIn<Msg>(page.locale, path)
+    return target && !related.includes(target) ? [target] : []
+  })
   return h.footer.class(css({ marginTop: '16' })).children(
+    mentions.length
+      ? h.div.class(css({ marginBottom: '10' })).children(
+          h.div
+            .class(css({ marginBottom: '3', fontSize: 'type.13', fontWeight: 'semibold' }))
+            .children(t.linkedFrom),
+          h.ul.class(css({ display: 'flex', flexWrap: 'wrap', gap: '2' })).children(
+            ...mentions.slice(0, 12).map((target) =>
+              h.li.key(target.path).children(
+                h.a
+                  .attr('href', target.path)
+                  .class(
+                    css({
+                      display: 'inline-block',
+                      borderRadius: 'full',
+                      borderWidth: '1px',
+                      borderStyle: 'solid',
+                      borderColor: 'border',
+                      paddingInline: '3',
+                      paddingBlock: '1',
+                      fontSize: 'type.13',
+                      _hover: { backgroundColor: 'muted' },
+                    }),
+                  )
+                  .children(target.title),
+              ),
+            ),
+          ),
+        )
+      : h.span.children(),
     related.length
       ? h.div.class(css({ marginBottom: '10' })).children(
           h.div

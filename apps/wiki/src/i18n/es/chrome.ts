@@ -50,6 +50,7 @@ export const chrome: Chrome = {
       chatgpt: 'Abrir en ChatGPT',
       prompt: (url: string) => `Lee ${url} y responde mis preguntas sobre ella.`,
     },
+    linkedFrom: 'Enlazada desde',
     seeAlso: 'Ver también',
     editOnGitHub: 'Editar esta página en GitHub',
     designNotes: 'Notas de diseño',

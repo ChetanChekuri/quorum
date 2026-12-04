@@ -49,6 +49,7 @@ export const chrome: Chrome = {
       chatgpt: 'ChatGPT で開く',
       prompt: (url: string) => `${url} を読んで、質問に答えてください。`,
     },
+    linkedFrom: 'リンク元',
     seeAlso: '関連項目',
     editOnGitHub: 'GitHub でこのページを編集',
     designNotes: '設計ノート',
