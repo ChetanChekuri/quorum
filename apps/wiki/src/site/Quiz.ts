@@ -1,14 +1,26 @@
-import { UiSchema } from 'effect/ui'
+import { Command, UiSchema } from 'effect/ui'
 import { Html } from 'effect/ui/html'
 import { Check, RotateCcw, X } from 'lucide'
 import { css, cx } from '@quorum/styled-system/css'
-import { Schema } from 'effect'
+import { Effect, Schema } from 'effect'
+import { recordAnswer } from './missed.ts'
 import { icon } from './icon.ts'
 
 export const QuizMessage = UiSchema.TaggedEnum({
   Chosen: { choice: Schema.Finite },
   Reset: {},
+  Recorded: {},
 })
+
+const RecordAnswer = Command.make(
+  'RecordAnswer',
+  { args: { question: Schema.String, right: Schema.Boolean } },
+  ({ question, right }) =>
+    Effect.sync(() => {
+      recordAnswer(question, right)
+      return QuizMessage.Recorded()
+    }),
+)
 
 const QuizModel = Schema.Struct({ chosen: Schema.NullOr(Schema.Finite) })
 
@@ -32,7 +44,14 @@ const QuizNoDeps = Html.component({
 }).make({
   init: () => ({ chosen: null }),
   update: {
-    Chosen: ($, { choice }) => $.evolve({ chosen: choice }),
+    Chosen: ($, { choice }) =>
+      $.evolve({ chosen: choice }).run(
+        RecordAnswer.make({
+          question: $.props.question,
+          right: choice === Number($.props.answer),
+        }),
+      ),
+    Recorded: ($) => $.model,
     Reset: ($) => $.evolve({ chosen: null }),
   },
   view: (h, model) => {

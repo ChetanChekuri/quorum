@@ -20,6 +20,7 @@ import { isFallback, needsProse } from './content.ts'
 import { pageAt } from './pages.ts'
 import { ogFile } from '../og-card.ts'
 import { pathOf, SiteRoute } from './routes.ts'
+import { readMissed } from './missed.ts'
 import { Resume } from './Resume.ts'
 import { Sidebar, ALL_ERAS } from './Sidebar.ts'
 import { Toc } from './Toc.ts'
@@ -35,7 +36,10 @@ export const SiteMessage = UiSchema.TaggedEnum({
   ChosenEra: { era: Schema.Finite },
   LoadedEra: { era: Schema.Finite },
   SavedEra: {},
-  LoadedProgress: { visited: Schema.Array(Schema.String) },
+  LoadedProgress: {
+    visited: Schema.Array(Schema.String),
+    missed: Schema.Array(Schema.Struct({ path: Schema.String, question: Schema.String })),
+  },
 })
 export type SiteMessage = typeof SiteMessage.Type
 
@@ -57,7 +61,7 @@ const LoadProgressCommand = Command.make(
     Effect.sync(() => {
       const visited = [...new Set([...readProgress(), path])]
       globalThis.localStorage?.setItem(PROGRESS_KEY, JSON.stringify(visited))
-      return SiteMessage.LoadedProgress({ visited })
+      return SiteMessage.LoadedProgress({ visited, missed: readMissed() })
     }),
 )
 
@@ -204,6 +208,7 @@ const AppModel = Schema.Struct({
   era: Schema.Finite,
   eraOpen: Schema.Boolean,
   visited: Schema.Array(Schema.String),
+  missed: Schema.Array(Schema.Struct({ path: Schema.String, question: Schema.String })),
 })
 
 const SiteAppNoDeps = Html.component({
@@ -230,6 +235,7 @@ const SiteAppNoDeps = Html.component({
       era: ALL_ERAS,
       eraOpen: false,
       visited: [],
+      missed: [],
     }).run(
       LoadProgressCommand.make({ path: stripLocale(pathOf($.props.route)) }),
       LoadEra.make({}),
@@ -257,7 +263,7 @@ const SiteAppNoDeps = Html.component({
     ClosedEraMenu: ($) => $.evolve({ eraOpen: false }),
     LoadedEra: ($, { era }) => $.evolve({ era }),
     SavedEra: ($) => $.model,
-    LoadedProgress: ($, { visited }) => $.evolve({ visited }),
+    LoadedProgress: ($, { visited, missed }) => $.evolve({ visited, missed }),
   },
 
   subscriptions: ({ model }) => [
@@ -321,7 +327,10 @@ const SiteAppNoDeps = Html.component({
         isHome
           ? h.div
               .class(css({ minWidth: '0' }))
-              .children(Resume(h, locale, model.visited), HomePage(h, { key: 'home' }))
+              .children(
+                Resume(h, locale, model.visited, model.missed),
+                HomePage(h, { key: 'home' }),
+              )
           : page === null
             ? NotFound(h, inner, locale)
             : Article(h, page, rail, model.visited),

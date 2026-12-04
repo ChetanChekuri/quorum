@@ -143,6 +143,7 @@ export const chrome: Chrome = {
     },
   },
   pathNav: {
+    review: 'Repasa lo que fallaste',
     resume: 'Sigue donde lo dejaste',
     stepTitle: (step, title) => `${step}. ${title}`,
     stepLabel: (step, title) => `Paso ${step}: ${title}`,

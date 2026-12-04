@@ -139,6 +139,7 @@ export const chrome: Chrome = {
     },
   },
   pathNav: {
+    review: '間違えた問題の復習',
     resume: '前回の続きから',
     stepTitle: (step, title) => `${step}. ${title}`,
     stepLabel: (step, title) => `ステップ ${step}：${title}`,

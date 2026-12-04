@@ -131,6 +131,7 @@ export const chrome = {
     },
   },
   pathNav: {
+    review: 'Review what you missed',
     resume: 'Pick up where you left off',
     stepTitle: (step: number, title: string) => `${step}. ${title}`,
     stepLabel: (step: number, title: string) => `Step ${step}: ${title}`,

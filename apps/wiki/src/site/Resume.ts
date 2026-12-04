@@ -5,10 +5,22 @@ import { css } from '@quorum/styled-system/css'
 import { langOf } from '../i18n/lang.ts'
 import type { Locale } from '../i18n/locale.ts'
 import { icon } from './icon.ts'
+import type { Missed } from './missed.ts'
 import { placeOf, resumeOf, stepsOf } from './paths.ts'
 
 /** A returning reader's next unread step, from the path they read most recently. */
 export const Resume = <Msg>(
+  h: H<Msg>,
+  locale: Locale,
+  visited: ReadonlyArray<string>,
+  missed: ReadonlyArray<Missed>,
+): View.Content<Msg> => {
+  const review = missed.length === 0 ? null : review_(h, locale, missed)
+  const resume = resumeCard(h, locale, visited)
+  return h.div.children(resume, review ?? h.span.children())
+}
+
+const resumeCard = <Msg>(
   h: H<Msg>,
   locale: Locale,
   visited: ReadonlyArray<string>,
@@ -55,3 +67,34 @@ export const Resume = <Msg>(
   }
   return h.span.children()
 }
+
+const review_ = <Msg>(
+  h: H<Msg>,
+  locale: Locale,
+  missed: ReadonlyArray<Missed>,
+): View.Content<Msg> =>
+  h.section.class(css({ marginBlock: '6' })).children(
+    h.div
+      .class(css({ marginBottom: '2', fontSize: 'type.12', color: 'mutedForeground' }))
+      .children(langOf(locale).t.pathNav.review),
+    h.ul.children(
+      ...missed.slice(0, 5).map((entry) =>
+        h.li.key(entry.question).children(
+          h.a
+            .attr('href', entry.path)
+            .class(
+              css({
+                display: 'block',
+                borderTopWidth: '1px',
+                borderTopStyle: 'solid',
+                borderColor: 'border',
+                paddingBlock: '2',
+                fontSize: 'type.14',
+                _hover: { textDecorationLine: 'underline' },
+              }),
+            )
+            .children(entry.question),
+        ),
+      ),
+    ),
+  )
