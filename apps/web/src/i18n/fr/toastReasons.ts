@@ -249,6 +249,8 @@ export const reasons: Messages['toasts']['reasons'] = {
     'Un appelant ne lit qu’un seul Data Group. Regroupez les Databases dans un même groupe, ou faites passer un second stockage par une API Gateway et son propre App Server.',
   aDomainResolvesToOneHost:
     'Un domaine résout vers un seul hôte. Placez un DNS ou un Load Balancer devant pour en atteindre davantage.',
+  aDomainResolvesToOneHostResearch:
+    'Un domaine résout vers un seul hôte. Recherchez DNS round robin pour répartir les Users sur davantage d’hôtes.',
   aConnectionPoolerPoolsToOneHost:
     'Un Connection Pooler regroupe les connexions vers un seul hôte. Placez un Load Balancer après pour en atteindre davantage.',
 }

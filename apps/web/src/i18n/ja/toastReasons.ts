@@ -238,6 +238,8 @@ export const reasons: Messages['toasts']['reasons'] = {
     '1 つの呼び出し元が読めるのは 1 つの Data Group だけです。Database を 1 つのグループにまとめるか、2 つ目のストアを API Gateway と専用の App Server 経由にしてください。',
   aDomainResolvesToOneHost:
     'ドメインは 1 つのホストに解決されます。より多くのホストに届けるには、DNS または Load Balancer を前に置いてください。',
+  aDomainResolvesToOneHostResearch:
+    'ドメインは 1 つのホストに解決されます。DNS round robin を研究すると、Users を複数のホストに分散できます。',
   aConnectionPoolerPoolsToOneHost:
     'Connection Pooler は 1 つのホストへの接続をまとめます。より多くのホストに届けるには、後ろに Load Balancer を置いてください。',
 }

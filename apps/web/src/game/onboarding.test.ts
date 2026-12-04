@@ -185,6 +185,7 @@ describe('a keyboard action that has nothing to do', () => {
 describe('a Link refusal in another language', () => {
   const reasons: ReadonlyArray<string> = [
     'A domain resolves to one host. Put DNS or a Load Balancer in front to reach more.',
+    'A domain resolves to one host. Research DNS round robin to spread Users over more.',
     'One caller reads one Data Group. Box the Databases into one group, or route a second store through an API Gateway and its own App Server.',
     'A Connection Pooler pools to one host. Put a Load Balancer after it to reach more.',
     'An L7 Load Balancer reads HTTP. Switch it to L4 to balance queries.',

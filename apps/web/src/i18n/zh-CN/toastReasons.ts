@@ -213,6 +213,8 @@ export const reasons: Messages['toasts']['reasons'] = {
     '一个调用方只能读取一个 Data Group。把 Database 归入同一个组，或让第二个存储经由 API Gateway 和它自己的 App Server。',
   aDomainResolvesToOneHost:
     '一个域名只解析到一个主机。在前面放置 DNS 或 Load Balancer 才能覆盖更多主机。',
+  aDomainResolvesToOneHostResearch:
+    '一个域名只解析到一个主机。研究 DNS round robin，即可把 Users 分散到更多主机。',
   aConnectionPoolerPoolsToOneHost:
     'Connection Pooler 只把连接汇聚到一个主机。在后面放置 Load Balancer 才能覆盖更多主机。',
 }

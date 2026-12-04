@@ -566,7 +566,9 @@ export const linkRefusalOf = (game: Game, from: string, to: string): string | nu
   })
   if (routing.length >= sourceDef.maxOut)
     return source.type === 'users'
-      ? 'A domain resolves to one host. Put DNS or a Load Balancer in front to reach more.'
+      ? isUnlocked(game, 'dns') || isUnlocked(game, 'lb')
+        ? 'A domain resolves to one host. Put DNS or a Load Balancer in front to reach more.'
+        : 'A domain resolves to one host. Research DNS round robin to spread Users over more.'
       : source.type === 'pooler'
         ? 'A Connection Pooler pools to one host. Put a Load Balancer after it to reach more.'
         : `${sourceDef.name} takes ${sourceDef.maxOut} links.`

@@ -28,6 +28,21 @@ describe('the reason a Link is refused', () => {
       expect(result.failure.reason).toBe('Already linked.')
   })
 
+  test('a second host from Users names the Research when DNS and the Load Balancer are locked', () => {
+    const base = newGame()
+    const game = { ...base, nodes: [...base.nodes, node('server2', 'server', 900, 280)] }
+    expect(Actions.linkRefusalOf(game, 'users', 'server2')).toBe(
+      'A domain resolves to one host. Research DNS round robin to spread Users over more.',
+    )
+    expect(
+      Actions.linkRefusalOf(
+        { ...game, researched: [...game.researched, 'dns-rr'] },
+        'users',
+        'server2',
+      ),
+    ).toBe('A domain resolves to one host. Put DNS or a Load Balancer in front to reach more.')
+  })
+
   test('a target with no input says so instead of accepting a dead Link', () => {
     expect(Actions.linkRefusalOf(newGame(), 'server', 'payments')).toBe('Payments has no input.')
   })

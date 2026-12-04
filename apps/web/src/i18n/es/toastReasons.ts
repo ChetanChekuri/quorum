@@ -240,6 +240,8 @@ export const reasons: Messages['toasts']['reasons'] = {
     'Un llamador lee un solo Grupo de datos. Agrupa las Bases de datos en un grupo, o envía un segundo almacén por un API Gateway y su propio App Server.',
   aDomainResolvesToOneHost:
     'Un dominio resuelve a un solo host. Pon DNS o un Load Balancer delante para llegar a más.',
+  aDomainResolvesToOneHostResearch:
+    'Un dominio resuelve a un solo host. Investiga DNS round robin para repartir a los Users entre más hosts.',
   aConnectionPoolerPoolsToOneHost:
     'Un Connection Pooler agrupa conexiones a un solo host. Pon un Load Balancer después para llegar a más.',
 }

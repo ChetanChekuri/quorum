@@ -224,6 +224,8 @@ export const reasons = {
     'One caller reads one Data Group. Box the Databases into one group, or route a second store through an API Gateway and its own App Server.',
   aDomainResolvesToOneHost:
     'A domain resolves to one host. Put DNS or a Load Balancer in front to reach more.',
+  aDomainResolvesToOneHostResearch:
+    'A domain resolves to one host. Research DNS round robin to spread Users over more.',
   aConnectionPoolerPoolsToOneHost:
     'A Connection Pooler pools to one host. Put a Load Balancer after it to reach more.',
 }
