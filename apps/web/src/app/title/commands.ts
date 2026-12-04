@@ -2,6 +2,7 @@ import { Command } from 'effect/ui'
 import { encodeText } from '@quorum/simulation/codec'
 import { newGame } from '@quorum/simulation/company'
 import { Founder } from '@quorum/simulation/founder'
+import { Game } from '@quorum/simulation/state'
 import { solveFlow } from '@quorum/simulation/solve'
 import { Effect, Result, Schema } from 'effect'
 import { Locale } from '../../i18n/index.ts'
@@ -24,7 +25,13 @@ import {
 } from '../../game/saves.ts'
 import { setMuted, setVolume } from '../../game/sound.ts'
 import { FOUNDER_KEY, PREFS_KEY, SAVE_INDEX_KEY, writeStored } from '../../game/storage.ts'
-import { PRIVACY_URL, setAnalyticsEnabled, trackInstallPrompt } from '../../platform/analytics.ts'
+import {
+  PRIVACY_URL,
+  forward,
+  setAnalyticsEnabled,
+  trackInstallPrompt,
+} from '../../platform/analytics.ts'
+import { appendLog, LogEntry } from '../../game/playlog.ts'
 import { promptInstall } from '../../platform/pwa.ts'
 import { loadPrefs } from '../../game/prefs-store.ts'
 import { loadFounder, loadPassed, loadSaves, today } from './data.ts'
@@ -186,13 +193,17 @@ export const StartCompany = Command.make(
       json: Schema.String,
       founder: Founder,
       current: CurrentCompany,
+      game: Game,
+      log: Schema.Array(LogEntry),
     },
   },
-  ({ id, index, json, founder, current }) =>
+  ({ id, index, json, founder, current, game, log }) =>
     Effect.promise(async () => {
       await writeCompany(companyDb(), id, json)
       writeStored(SAVE_INDEX_KEY, JSON.stringify(index))
       writeStored(FOUNDER_KEY, JSON.stringify(founder))
+      appendLog(log)
+      forward(log, game)
       return TitleMessage.CompanyStarted({ index, current })
     }),
 )

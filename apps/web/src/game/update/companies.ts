@@ -51,7 +51,7 @@ import {
   type Menu,
 } from '../model.ts'
 import { companyIdOf, isOpening, isPlaying, opened, step } from '../company-machine.ts'
-import { line } from '../telemetry.ts'
+import { companyStarted } from '../telemetry.ts'
 import { newGame, preseedGame } from '@quorum/simulation/company'
 import { normalizeOrdinals } from '@quorum/simulation/labels'
 import { challengeById } from '@quorum/simulation/challenges'
@@ -90,18 +90,7 @@ const startCompany = (
       ...saveCommands(next),
       FitBoard.make({}),
       AppendLog.make({
-        entries: [
-          line(game.time, 'CompanyStarted', {
-            stage: game.stage,
-            seed: game.seed,
-            venture: game.founding.venture,
-            mutators: game.founding.mutators,
-            first: savesOf(model.saves).companies.length === 0,
-            viewport:
-              typeof window === 'undefined' ? null : [window.innerWidth, window.innerHeight],
-            agent: typeof navigator === 'undefined' ? null : navigator.userAgent,
-          }),
-        ],
+        entries: [companyStarted(game, savesOf(model.saves).companies.length === 0)],
       }),
     ],
   }

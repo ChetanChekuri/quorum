@@ -17,6 +17,17 @@ export const line = (t: number, type: string, data: unknown): LogEntry => ({
   data: JSON.stringify(data),
 })
 
+export const companyStarted = (game: Game, first: boolean): LogEntry =>
+  line(game.time, 'CompanyStarted', {
+    stage: game.stage,
+    seed: game.seed,
+    venture: game.founding.venture,
+    mutators: game.founding.mutators,
+    first,
+    viewport: typeof window === 'undefined' ? null : [window.innerWidth, window.innerHeight],
+    agent: typeof navigator === 'undefined' ? null : navigator.userAgent,
+  })
+
 const SETTINGS = ['size', 'family', 'runtime', 'framework', 'workers', 'sample', 'localDb'] as const
 
 export const diffOf = (before: Game, after: Game): Record<string, unknown> => {

@@ -2,10 +2,12 @@ import type { CaptureResult } from 'posthog-js'
 import type { Locale } from '../i18n/index.ts'
 import { eraOf } from '@quorum/simulation/lookups'
 import { bottleneckOf } from '@quorum/simulation/solve'
+import type { Game } from '@quorum/simulation/state'
 import { SIM_VERSION } from '@quorum/simulation/version'
 import { eventsOf } from '../game/analytics-bridge.ts'
 import { allow } from '../game/analytics-budget.ts'
 import { halted, ledgerOf, type Model } from '../game/model.ts'
+import { loadPrefs } from '../game/prefs-store.ts'
 import { savesOf } from '../game/saves-machine.ts'
 import type { LogEntry } from '../game/playlog.ts'
 import { onBoard } from '../game/route.ts'
@@ -37,7 +39,7 @@ export const componentUrl = (id: string, locale: Locale = 'en'): string =>
 let client: Client | null = null
 let starting = false
 let latest: Model | null = null
-let enabled = true
+let enabled = typeof window === 'undefined' ? true : loadPrefs().analytics
 let ended = false
 let startedAt = Date.now()
 let activeSince = Date.now()
@@ -89,11 +91,13 @@ const beforeSend = (event: CaptureResult | null): CaptureResult | null => {
   }
 }
 
-const sessionStart = (model: Model): Record<string, unknown> => {
+type Entry = Pick<Model, 'founder' | 'prefs' | 'saves'> & Readonly<{ route: string }>
+
+const sessionStart = (model: Entry): Record<string, unknown> => {
   const params = search()
   const mode = displayMode()
   return {
-    entry_route: model.route._tag,
+    entry_route: model.route,
     referrer_domain: typeof document === 'undefined' ? null : referrerDomain(document.referrer),
     utm_source: params.get('utm_source'),
     utm_medium: params.get('utm_medium'),
@@ -162,7 +166,7 @@ const heartbeat = (): void => {
   })
 }
 
-const start = async (model: Model): Promise<void> => {
+const start = async (model: Entry): Promise<void> => {
   if (starting || client !== null || TOKEN === undefined || TOKEN === '') return
   starting = true
   try {
@@ -198,9 +202,13 @@ const start = async (model: Model): Promise<void> => {
   }
 }
 
+export const begin = (entry: Entry): void => {
+  if (client === null && !starting && entry.founder.deviceId !== '') void start(entry)
+}
+
 export const observe = (model: Model): void => {
   latest = model
-  if (client === null && !starting && model.founder.deviceId !== '') void start(model)
+  begin({ ...model, route: model.route._tag })
   if (onBoard(model.route) && model.board.session._tag === 'Company') {
     maxEra = Math.max(maxEra, model.board.game.stage)
     const played = savesOf(model.saves).lastPlayed
@@ -222,9 +230,12 @@ export const observe = (model: Model): void => {
   })
 }
 
-export const forward = (entries: ReadonlyArray<LogEntry>): void => {
-  if (client === null || latest === null || entries.length === 0) return
-  for (const event of eventsOf(entries, { game: latest.board.game, seenComponents }))
+export const forward = (
+  entries: ReadonlyArray<LogEntry>,
+  game: Game | undefined = latest?.board.game,
+): void => {
+  if (client === null || game === undefined || entries.length === 0) return
+  for (const event of eventsOf(entries, { game, seenComponents }))
     client.capture(event.event, event.properties)
 }
 

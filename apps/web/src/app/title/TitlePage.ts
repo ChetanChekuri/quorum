@@ -23,10 +23,11 @@ import { Locale } from '../../i18n/index.ts'
 import { fileOf, fileFor, newSaveId, withFile, MAX_COMPANY_NAME, nameOr } from '../../game/saves.ts'
 import { Game } from '@quorum/simulation/state'
 import { savesOf } from '../../game/saves-machine.ts'
+import { companyStarted } from '../../game/telemetry.ts'
 import { pwaInstallable, pwaInstalled, pwaStep } from '../../game/pwa-machine.ts'
 import { step as confirmDeleteStep } from '../../game/confirm-delete-machine.ts'
 import { volumeIn } from '../../game/prefs-schema.ts'
-import { DISCLAIMER_URL, SOURCE_URL, WIKI_URL } from '../../platform/analytics.ts'
+import { DISCLAIMER_URL, SOURCE_URL, WIKI_URL, begin } from '../../platform/analytics.ts'
 import { browserFamilyOf, onIos, watchPwa } from '../../platform/pwa.ts'
 import * as S from '../../game/title-styles.ts'
 import { AppRoute } from '../routes.ts'
@@ -556,6 +557,8 @@ const startCommand = (model: TitleModel, preseed: boolean) => {
     json: newSaveJson(game),
     founder,
     current: currentOf(file, game, solveFlow(game).latency),
+    game,
+    log: [companyStarted(game, savesOf(model.saves).companies.length === 0)],
   })
 }
 
@@ -586,7 +589,10 @@ export const TitlePage = Html.component({
 
     FounderLoaded: ($, { founder, today }) => $.evolve({ founder, today }),
 
-    PrefsLoaded: ($, { prefs }) => $.evolve({ prefs }),
+    PrefsLoaded: ($, { prefs }) => {
+      begin({ ...$.model, prefs, route: $.props.menu === 'main' ? 'Title' : 'Menu' })
+      return $.evolve({ prefs })
+    },
 
     SandboxLoaded: ($, { passed }) => $.evolve({ passed }),
 

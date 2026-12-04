@@ -4,7 +4,10 @@ import { Effect, Layer } from 'effect'
 import { App } from './app/App.ts'
 import { AppRoute } from './app/routes.ts'
 import { startMotion } from './game/motion.ts'
+import { startSentry } from './platform/sentry.ts'
 import './styles.css'
+
+startSentry()
 
 const root = document.documentElement
 addEventListener('keydown', () => (root.dataset['input'] = 'keyboard'), true)

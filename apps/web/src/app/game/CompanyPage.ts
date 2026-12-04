@@ -30,7 +30,7 @@ import { dock } from './Dock.ts'
 import * as Legacy from './Legacy.ts'
 import { challengeBar, challengeHud, challengePanel } from './Challenge.ts'
 import { objectiveBar, passedPanel, sandboxHud } from './Sandbox.ts'
-import { inboxButton, inboxPanel, mailQueueRow, peek } from './Inbox.ts'
+import { inboxButton, inboxPanel, mailQueueRow, peek, unreadCount } from './Inbox.ts'
 import { nodeList } from './NodeList.ts'
 import { alertsNotice, incidentNotice, researchOffer } from './Notices.ts'
 import { commandPalette } from './Palette.ts'
@@ -68,7 +68,15 @@ import { Shop } from './Shop.ts'
 import { blurs, keys } from './keys.ts'
 import { AppRoute } from '../routes.ts'
 import { ServerMessage } from '@quorum/simulation/room'
-import { clearSeatCursors, hideSeatCursor, moveSeatCursor } from '@quorum/ui/board/board'
+import {
+  clearSeatCursors,
+  hideSeatCursor,
+  moveSeatCursor,
+  setSeatActivity,
+} from '@quorum/ui/board/board'
+import { activityChange } from '../../game/presence.ts'
+import { observe } from '../../platform/analytics.ts'
+import { syncAppBadge } from '../../platform/pwa.ts'
 import { seatColour } from '../../game/seat-colour.ts'
 import { savesReady } from '../../game/saves-machine.ts'
 import { inRoom } from '../../game/room-machine.ts'
@@ -258,8 +266,12 @@ export const CompanyPage = Html.component({
 
   update: ($, message) => {
     const result = update($.model, message)
+    const activity = activityChange($.model, result.model)
+    if (activity !== undefined) setSeatActivity('board', activity)
     syncAgent(result.model)
     syncMusic(result.model)
+    observe(result.model)
+    syncAppBadge(unreadCount(result.model))
     const next = $.set(result.model)
     return result.commands === undefined ? next : next.run(...result.commands)
   },
