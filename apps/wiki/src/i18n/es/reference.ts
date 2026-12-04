@@ -464,6 +464,7 @@ export const reference: Messages['reference'] = {
       outside: 'Terceros y regiones',
     },
     entityAliases: ['sandbox', 'desafío', 'tutorial', 'challenge'],
+    playInGame: 'Juega este Sandbox en el juego',
     guided: 'Un Sandbox guiado. Su Diseño es fijo; tus cambios se quedan en el Sandbox.',
     users: (count) => ` · ${count} usuarios`,
   },

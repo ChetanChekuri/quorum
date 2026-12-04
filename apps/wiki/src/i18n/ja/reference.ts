@@ -461,6 +461,7 @@ export const reference: Messages['reference'] = {
       'challenge',
       'tutorial',
     ],
+    playInGame: 'このサンドボックスをゲームで遊ぶ',
     guided: 'ガイド付きサンドボックスです。設計は固定で、変更はサンドボックス内に残ります。',
     users: (count) => ` · ${count} ユーザー`,
   },

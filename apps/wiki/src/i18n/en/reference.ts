@@ -392,6 +392,7 @@ export const reference = {
       outside: 'Third parties and regions',
     },
     entityAliases: ['sandbox', 'challenge', 'tutorial', 'scenario'],
+    playInGame: 'Play this Sandbox in the game',
     guided: 'A guided Sandbox. Its Design is fixed; your changes stay in the Sandbox.',
     users: (count: string) => ` · ${count} users`,
   },

@@ -36,6 +36,7 @@ import {
   table,
   type Lang,
 } from './shared.ts'
+import { GAME_ORIGIN } from '../../site.ts'
 import { componentList, componentsPlacing, incidentPath, sandboxPath } from './systems-links.ts'
 
 /** `page` keeps the shared defaults but its body is typed for `never`; these bodies send no message. */
@@ -414,6 +415,24 @@ const sandbox = <Msg>(l: Lang, def: GuidedSummary): Page<Msg> => {
     body: (h) =>
       h.div.class(proseStyle).children(
         h.p.children(t.guided),
+        h.p.children(
+          h.a
+            .attr('href', `${GAME_ORIGIN}/sandbox/${def.id}`)
+            .class(
+              css({
+                display: 'inline-flex',
+                borderRadius: 'md',
+                backgroundColor: 'foreground',
+                color: 'background',
+                paddingInline: '4',
+                paddingBlock: '2',
+                fontSize: 'type.14',
+                fontWeight: 'medium',
+                textDecorationLine: 'none',
+              }),
+            )
+            .children(`${t.playInGame} ↗`),
+        ),
         ...(found.prose === null
           ? []
           : [prose(h, l.locale, found.prose.document, found.prose.anchors ?? undefined)]),
