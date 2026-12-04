@@ -1,3 +1,6 @@
+import { localeOfPath, stripLocale } from '../i18n/locale.ts'
+import { indexUrl } from '../search.ts'
+
 const typing = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&
   (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
@@ -41,7 +44,88 @@ const progressLine = (): void => {
   update()
 }
 
+type Preview = Readonly<{ title: string; summary: string }>
+
+const previews = new Map<string, Promise<ReadonlyMap<string, Preview>>>()
+
+const previewsFor = (
+  locale: ReturnType<typeof localeOfPath>,
+): Promise<ReadonlyMap<string, Preview>> => {
+  const known = previews.get(locale)
+  if (known !== undefined) return known
+  const loaded = fetch(indexUrl(locale))
+    .then(
+      (response) =>
+        response.json() as Promise<{ storedFields?: Record<string, Preview & { path: string }> }>,
+    )
+    .then(
+      (index) =>
+        new Map(Object.values(index.storedFields ?? {}).map((field) => [field.path, field])),
+    )
+    .catch(() => new Map<string, Preview>())
+  previews.set(locale, loaded)
+  return loaded
+}
+
+/** A card with a page's title and summary beside any link to a wiki page, after a short hover or on focus. */
+const linkPreviews = (): void => {
+  const card = document.createElement('div')
+  card.setAttribute('role', 'tooltip')
+  card.style.cssText =
+    'position:fixed;z-index:70;display:none;max-width:20rem;padding:.625rem .75rem;border:1px solid var(--border);border-radius:.5rem;background:var(--background);box-shadow:0 8px 24px rgb(0 0 0/.12);pointer-events:none;font-size:.8125rem;line-height:1.4'
+  document.body.append(card)
+  let timer = 0
+  let shown: HTMLAnchorElement | null = null
+
+  const hide = (): void => {
+    clearTimeout(timer)
+    shown = null
+    card.style.display = 'none'
+  }
+
+  const show = async (link: HTMLAnchorElement): Promise<void> => {
+    const url = new URL(link.href, location.href)
+    if (url.origin !== location.origin || url.pathname === location.pathname) return
+    const path = stripLocale(url.pathname).replace(/(.)\/$/, '$1')
+    const found = (await previewsFor(localeOfPath(url.pathname))).get(path)
+    if (found === undefined || shown !== link) return
+    const title = document.createElement('div')
+    title.style.fontWeight = '600'
+    title.textContent = found.title
+    const summary = document.createElement('div')
+    summary.style.cssText =
+      'display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:.25rem;color:var(--muted-foreground, color-mix(in oklab, var(--foreground) 65%, transparent))'
+    summary.textContent = found.summary
+    card.replaceChildren(title, summary)
+    card.style.display = 'block'
+    const box = link.getBoundingClientRect()
+    const width = card.offsetWidth
+    card.style.left = `${Math.max(8, Math.min(box.left, innerWidth - width - 8))}px`
+    const below = box.bottom + 8
+    card.style.top = `${below + card.offsetHeight > innerHeight ? box.top - card.offsetHeight - 8 : below}px`
+  }
+
+  const open = (target: EventTarget | null, delay: number): void => {
+    const link = target instanceof Element ? target.closest('main a[href]') : null
+    if (!(link instanceof HTMLAnchorElement) || link === shown) return
+    hide()
+    shown = link
+    timer = window.setTimeout(() => void show(link), delay)
+  }
+
+  document.addEventListener('pointerover', (event) => {
+    if (event.pointerType === 'mouse') open(event.target, 350)
+  })
+  document.addEventListener('pointerout', (event) => {
+    if (shown !== null && !shown.contains(event.relatedTarget as Node | null)) hide()
+  })
+  document.addEventListener('focusin', (event) => open(event.target, 0))
+  document.addEventListener('focusout', hide)
+  addEventListener('scroll', hide, { passive: true })
+}
+
 export const startReader = (): void => {
   hotkeys()
   progressLine()
+  linkPreviews()
 }
