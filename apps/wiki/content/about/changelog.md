@@ -9,6 +9,14 @@ toc: top
 
 Quorum has no versions. It changes all the time, and this page lists the latest days, newest first, so you can see what moved since you last played. A page on this wiki can lag behind the game by a few days. Older days are in the [full changelog](/about/changelog/all).
 
+## Thursday, 3 December 2026
+
+### Changed
+
+- Polish the Sandbox menu and compact HUD ([7cefde4](https://github.com/elianiva/quorum/commit/7cefde444c44032dc328e40482da40b83329f904))
+- Declare Sandboxes in the content language ([af02d90](https://github.com/elianiva/quorum/commit/af02d9055d2c995ea6a1b3fa3f85348ddfb285f5))
+- Rebuild the Sandbox as open scenarios, one per incident ([17429b8](https://github.com/elianiva/quorum/commit/17429b8c136a82590fda99c8074bfeaae79d7f19))
+
 ## Tuesday, 1 December 2026
 
 ### Changed
@@ -128,15 +136,3 @@ Quorum has no versions. It changes all the time, and this page lists the latest 
 - Align settings rows with the menu lines ([29acacd](https://github.com/elianiva/quorum/commit/29acacd17cbc024ae9ff937846478f242f66c08c))
 - Name current real products in the component catalog ([6172ff8](https://github.com/elianiva/quorum/commit/6172ff8262ad49db7a6562e9bc03a0c0136f5dda))
 - Add the changelog entry for 2026-11-25 (#70) ([f06cf4a](https://github.com/elianiva/quorum/commit/f06cf4a2dbaeedea4ecff24c8ebeb189509be070))
-
-## Wednesday, 25 November 2026
-
-### Changed
-
-- Add the changelog entry for 2026-11-24 (#69) ([7f251ae](https://github.com/elianiva/quorum/commit/7f251ae7d7ddf5805c48d92f9adc5911e8fb9dfa))
-- Name regions and pricing by their generated ids ([09aeaae](https://github.com/elianiva/quorum/commit/09aeaae534f012f89b1cace6a3b6d7cf234e9e50))
-- Fix the qmc review findings and validate research ids ([19362f1](https://github.com/elianiva/quorum/commit/19362f173d2339e046cc9e8aa620bd63bc74e611))
-- Move the catalog types and ids into qmc ([0863e1d](https://github.com/elianiva/quorum/commit/0863e1d82293ab4a2e6212cc427a3f9fc11375b7))
-- Write the catalog in Lisp and compile it with qmc ([bbfaf6c](https://github.com/elianiva/quorum/commit/bbfaf6ccbcba4c0ed8a7282cd56d511b6025616e))
-- Hang Settings from its own line and frame each new menu column in full ([6c2f4e8](https://github.com/elianiva/quorum/commit/6c2f4e8e04c41834a7523a5d41579a4b31d6e57c))
-- Give every Sandbox Easy mode's pause and speed controls ([ecccd2a](https://github.com/elianiva/quorum/commit/ecccd2a99fcf990ea7bd4b0b71663470dea88d3e))
