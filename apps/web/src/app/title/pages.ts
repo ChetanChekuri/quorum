@@ -434,18 +434,17 @@ const readout = (
     )
 }
 
-const firstRun = (h: H<TitleMessage>, t: Messages, open: boolean) =>
+const firstRun = (h: H<TitleMessage>, t: Messages) =>
   h.section.class(cx(S.READOUT, 'is-empty')).children(
     h.p.class(S.PITCH).children(t.title.pitch),
     h.button
-      .class(cx(CTA, open && 'is-open'))
+      .class(CTA)
       .attr('type', 'button')
       .attr('data-nav', '')
       .attr('data-key', 'start')
       .attr('data-first', '')
-      .attr('data-branch', '')
-      .on('click', () => TitleMessage.MenuChosen({ menu: 'found' }))
-      .children(h.span.children(t.title.startACompany), glyph(ChevronRight, h)),
+      .on('click', () => TitleMessage.CompanyFounded())
+      .children(h.span.children(t.title.playNow), glyph(ChevronRight, h)),
   )
 
 const mainIndex = (
@@ -562,7 +561,7 @@ export const mainPage = (
         .class(S.HERO)
         .children(
           h.h1.class(S.HERO_TITLE).children(wordmark(h)),
-          file === null ? firstRun(h, t, menu === 'found') : readout(h, model, file, t),
+          file === null ? firstRun(h, t) : readout(h, model, file, t),
           notice(h, model, active),
         ),
       mainIndex(h, model, t, menu),

@@ -6,7 +6,7 @@ export const title: Messages['title'] = {
   newCompany: '创办公司',
   importACompany: '导入公司',
   importedCompany: '导入的公司',
-  startACompany: '创办公司',
+  playNow: '立即开始',
   pitch: '为一家创业公司搭建系统，一次解决一个瓶颈。',
   companies: '公司列表',
   startInPreSeed: '从天使轮起步',

@@ -35,9 +35,9 @@ it('boots into the title and founds a company through the wizard', async () => {
         yield* play.click(HtmlLocator.role('button', { name: 'Clock in' }))
         expect(played).toEqual(['clockin'])
         yield* TestClock.adjust('900 millis')
-        yield* play.expect(Locator.text('Start a company')).toExist()
+        yield* play.expect(Locator.text('Play now')).toExist()
 
-        yield* play.click(HtmlLocator.role('button', { name: 'Start a company' }))
+        yield* play.click(Locator.attr('data-key', 'new'))
         yield* play.expect(Locator.text('Company name')).toExist()
         yield* play.type(HtmlLocator.label('Company name'), 'Acme')
 
@@ -69,7 +69,7 @@ it('opens the title in the saved language', async () => {
           yield* Effect.promise(() =>
             vi.waitFor(() => expect(copyIn('ja')).not.toBe(copyIn('en')), { timeout: 4_000 }),
           )
-          yield* play.expect(Locator.text('会社を始める')).toExist()
+          yield* play.expect(Locator.text('今すぐプレイ')).toExist()
         }),
       ).pipe(Effect.provide(testLayers)),
     )
