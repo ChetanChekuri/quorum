@@ -20,6 +20,7 @@ import { isFallback, needsProse } from './content.ts'
 import { pageAt } from './pages.ts'
 import { ogFile } from '../og-card.ts'
 import { pathOf, SiteRoute } from './routes.ts'
+import { Resume } from './Resume.ts'
 import { Sidebar, ALL_ERAS } from './Sidebar.ts'
 import { Toc } from './Toc.ts'
 
@@ -318,7 +319,9 @@ const SiteAppNoDeps = Html.component({
             })
           : null,
         isHome
-          ? HomePage(h, { key: 'home' })
+          ? h.div
+              .class(css({ minWidth: '0' }))
+              .children(Resume(h, locale, model.visited), HomePage(h, { key: 'home' }))
           : page === null
             ? NotFound(h, inner, locale)
             : Article(h, page, rail, model.visited),

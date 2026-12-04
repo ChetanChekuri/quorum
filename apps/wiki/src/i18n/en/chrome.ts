@@ -130,6 +130,7 @@ export const chrome = {
     },
   },
   pathNav: {
+    resume: 'Pick up where you left off',
     stepTitle: (step: number, title: string) => `${step}. ${title}`,
     stepLabel: (step: number, title: string) => `Step ${step}: ${title}`,
     guidedPath: (title: string) => `Guided path: ${title}`,
