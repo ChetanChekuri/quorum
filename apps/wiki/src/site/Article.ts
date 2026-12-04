@@ -8,6 +8,7 @@ import { withLocale } from '../i18n/locale.ts'
 import { KOFI, editUrl } from '../site.ts'
 import { icon } from './icon.ts'
 import { pageIn } from './pages.ts'
+import { Helpful } from './Helpful.ts'
 import { PageActions } from './PageActions.ts'
 import { PathBar, PathNext } from './PathNav.ts'
 import type { Page } from './page.ts'
@@ -151,6 +152,7 @@ const footer = <Msg>(page: Page<Msg>, h: H<Msg>): View.Content<Msg> => {
             ),
         )
       : h.span.children(),
+    Helpful(h, { key: 'helpful', props: { path: page.path, locale: page.locale } }),
     h.div
       .class(
         css({

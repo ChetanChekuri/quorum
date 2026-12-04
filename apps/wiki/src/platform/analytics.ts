@@ -40,3 +40,10 @@ export const startAnalytics = (): void => {
     })
     .catch(() => {})
 }
+
+export const captureFeedback = (path: string, helpful: boolean): void => {
+  if (TOKEN === undefined || TOKEN === '' || typeof window === 'undefined') return
+  void import('posthog-js')
+    .then(({ default: posthog }) => posthog.capture('wiki_page_feedback', { path, helpful }))
+    .catch(() => {})
+}

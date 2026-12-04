@@ -46,6 +46,12 @@ export const chrome = {
       prompt: (url: string) => `Read ${url} and answer my questions about it.`,
     },
     linkedFrom: 'Linked from',
+    helpful: {
+      question: 'Was this page helpful?',
+      yes: 'Yes',
+      no: 'No',
+      thanks: 'Thanks for the feedback.',
+    },
     seeAlso: 'See also',
     editOnGitHub: 'Edit this page on GitHub',
     designNotes: 'Design notes',

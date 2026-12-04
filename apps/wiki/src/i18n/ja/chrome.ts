@@ -50,6 +50,12 @@ export const chrome: Chrome = {
       prompt: (url: string) => `${url} を読んで、質問に答えてください。`,
     },
     linkedFrom: 'リンク元',
+    helpful: {
+      question: 'このページは役に立ちましたか?',
+      yes: 'はい',
+      no: 'いいえ',
+      thanks: 'ご意見ありがとうございます。',
+    },
     seeAlso: '関連項目',
     editOnGitHub: 'GitHub でこのページを編集',
     designNotes: '設計ノート',
