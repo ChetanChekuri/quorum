@@ -124,7 +124,22 @@ const linkPreviews = (): void => {
   addEventListener('scroll', hide, { passive: true })
 }
 
+/** Hides the rows of a list that do not contain every word typed into the filter that names it. */
+const listFilters = (): void => {
+  document.addEventListener('input', (event) => {
+    const input = event.target
+    if (!(input instanceof HTMLInputElement) || input.dataset['filter'] === undefined) return
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean)
+    const list = document.querySelector(`[data-filter-list="${input.dataset['filter']}"]`)
+    for (const row of list?.querySelectorAll<HTMLElement>('[data-filter-text]') ?? []) {
+      const text = row.dataset['filterText'] ?? ''
+      row.style.display = words.every((word) => text.includes(word)) ? '' : 'none'
+    }
+  })
+}
+
 export const startReader = (): void => {
+  listFilters()
   hotkeys()
   progressLine()
   linkPreviews()

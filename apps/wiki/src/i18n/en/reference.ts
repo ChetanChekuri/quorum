@@ -20,6 +20,7 @@ export const reference = {
     componentsItHits: 'Components it hits',
     practiceIt: 'Practice it',
     allIncidents: 'All incidents',
+    failureAtlas: 'Failure atlas',
     traffic: 'Traffic',
     raisingNext: 'Raising the next round',
     whatArrives: 'What arrives',
@@ -134,6 +135,9 @@ export const reference = {
     startsAt: 'Starts at',
     escalatesTo: 'Escalates to',
     lasts: 'Lasts',
+    atlasIntro:
+      'Pick the Component that is failing to see every incident that can hit it. Or describe the symptom, such as "p99 spiking" or "disk full".',
+    atlasFilter: 'Describe what you see',
     postmortem: 'The postmortem opens the first of these that you do not own yet:',
     shapeAndLimit: ' shows the shape and says where the game stops.',
     columns: ['Incident', 'Era', 'Severity', 'Prevented by'],

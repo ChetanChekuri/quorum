@@ -22,6 +22,7 @@ export const reference: Messages['reference'] = {
     componentsItHits: '影響するコンポーネント',
     practiceIt: '練習する',
     allIncidents: 'すべてのインシデント',
+    failureAtlas: '障害マップ',
     traffic: 'トラフィック',
     raisingNext: '次のラウンドの調達',
     whatArrives: 'やってくるもの',
@@ -134,6 +135,9 @@ export const reference: Messages['reference'] = {
     startsAt: '開始',
     escalatesTo: 'エスカレート先',
     lasts: '継続時間',
+    atlasIntro:
+      '壊れているコンポーネントを選ぶと、そこに起きうるインシデントがすべて分かります。「p99 が上がる」「ディスクが満杯」のように症状を書いてもかまいません。',
+    atlasFilter: '見えている症状を書く',
     postmortem: 'ポストモーテムは、まだ持っていない最初のものを開きます：',
     shapeAndLimit: ' はその形を示し、ゲームがどこで止まるかを説明します。',
     columns: ['インシデント', '時代', '深刻度', '防ぐリサーチ'],

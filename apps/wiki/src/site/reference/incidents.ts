@@ -91,6 +91,9 @@ const sandboxesFiring = (incident: IncidentId): ReadonlyArray<SandboxId> =>
     GUIDED_SUMMARY[id].objectives.some((objective) => objective.incident?.kind === incident),
   )
 
+const incidentsHitting = (component: ComponentId): ReadonlyArray<IncidentId> =>
+  INCIDENT_IDS.filter((id) => componentLinks.get(component)?.paths.has(`/incidents/${id}`))
+
 const entity = <Msg>(l: Lang, def: IncidentDef): Page<Msg> => {
   const t = l.t.reference.incidents
   const path = incidentPath(def.id)
@@ -211,11 +214,80 @@ export const incidentPages = <Msg>(l: Lang): ReadonlyArray<Page<Msg>> => {
     summary: t.summary,
     order: 5,
     aliases: t.aliases,
-    headings: headingsFor([l.title('allIncidents')]),
+    headings: headingsFor([l.title('failureAtlas'), l.title('allIncidents')]),
     text: entities.map((entry) => entry.title).join(' '),
     body: (h) =>
       h.div.class(proseStyle).children(
         paragraph(t.intro, h),
+        section(
+          l.title('failureAtlas'),
+          [
+            paragraph(t.atlasIntro, h),
+            h.input
+              .attr('type', 'search')
+              .attr('data-filter', 'atlas')
+              .attr('aria-label', t.atlasFilter)
+              .attr('placeholder', t.atlasFilter)
+              .class(
+                css({
+                  marginBottom: '4',
+                  width: '100%',
+                  borderRadius: 'md',
+                  borderWidth: '1px',
+                  borderStyle: 'solid',
+                  borderColor: 'border',
+                  paddingInline: '3',
+                  paddingBlock: '2',
+                  fontSize: 'type.14',
+                }),
+              ),
+            h.ul.attr('data-filter-list', 'atlas').children(
+              ...COMPONENT_IDS.flatMap((component) => {
+                const hit = incidentsHitting(component)
+                if (hit.length === 0) return []
+                const name = l.cat.COMPONENTS[component].name
+                return [
+                  h.li
+                    .key(component)
+                    .attr(
+                      'data-filter-text',
+                      [name, ...hit.map((id) => `${incidents[id].name} ${incidents[id].cause}`)]
+                        .join(' ')
+                        .toLowerCase(),
+                    )
+                    .class(
+                      css({
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'baseline',
+                        gap: '2',
+                        borderTopWidth: '1px',
+                        borderTopStyle: 'solid',
+                        borderColor: 'border',
+                        paddingBlock: '2.5',
+                      }),
+                    )
+                    .children(
+                      h.span
+                        .class(css({ minWidth: '10rem', fontWeight: 'medium' }))
+                        .children(link(`/components/${component}`, name, h)),
+                      ...hit.map((id) =>
+                        h.span
+                          .key(id)
+                          .class(css({ fontSize: 'type.13' }))
+                          .children(
+                            severityChip(incidents[id].severity, h),
+                            ' ',
+                            link(incidentPath(id), incidents[id].name, h),
+                          ),
+                      ),
+                    ),
+                ]
+              }),
+            ),
+          ],
+          h,
+        ),
         section(
           l.title('allIncidents'),
           [

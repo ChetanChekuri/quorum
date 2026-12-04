@@ -22,6 +22,7 @@ export const reference: Messages['reference'] = {
     componentsItHits: 'Componentes a los que afecta',
     practiceIt: 'Practícalo',
     allIncidents: 'Todos los incidentes',
+    failureAtlas: 'Atlas de fallos',
     traffic: 'Tráfico',
     raisingNext: 'Levantar la siguiente ronda',
     whatArrives: 'Qué llega',
@@ -136,6 +137,9 @@ export const reference: Messages['reference'] = {
     startsAt: 'Empieza en',
     escalatesTo: 'Escala a',
     lasts: 'Dura',
+    atlasIntro:
+      'Elige el Componente que falla para ver cada incidente que puede afectarlo. O describe el síntoma, como «p99 sube» o «disco lleno».',
+    atlasFilter: 'Describe lo que ves',
     postmortem: 'El postmortem abre la primera de estas que aún no tengas:',
     shapeAndLimit: ' muestra la forma y dice dónde se detiene el juego.',
     columns: ['Incidente', 'Era', 'Severidad', 'Se evita con'],
