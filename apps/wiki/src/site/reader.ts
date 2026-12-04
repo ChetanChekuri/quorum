@@ -1,3 +1,4 @@
+import { langOf } from '../i18n/lang.ts'
 import { localeOfPath, stripLocale } from '../i18n/locale.ts'
 import { indexUrl } from '../search.ts'
 
@@ -121,6 +122,9 @@ const linkPreviews = (): void => {
   })
   document.addEventListener('focusin', (event) => open(event.target, 0))
   document.addEventListener('focusout', hide)
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') hide()
+  })
   addEventListener('scroll', hide, { passive: true })
 }
 
@@ -181,7 +185,121 @@ const mobileBar = (): void => {
   document.body.append(bar)
 }
 
+const mainOf = (): HTMLElement | null => document.querySelector('main')
+
+const focusMain = (): void => {
+  const main = mainOf()
+  if (main === null) return
+  main.setAttribute('tabindex', '-1')
+  main.focus({ preventScroll: true })
+}
+
+/** A skip link that is the first Tab stop, and focus that follows in-app navigation to the new page. */
+const focusFollowsNavigation = (skipLabel: () => string): void => {
+  const skip = document.createElement('a')
+  skip.href = '#main'
+  skip.className = 'skip-link'
+  skip.textContent = skipLabel()
+  skip.addEventListener('focus', () => {
+    skip.textContent = skipLabel()
+  })
+  skip.addEventListener('click', (event) => {
+    event.preventDefault()
+    focusMain()
+  })
+  document.body.prepend(skip)
+  const arrived = (): void => {
+    if (location.hash === '') requestAnimationFrame(() => setTimeout(focusMain, 60))
+  }
+  const push = history.pushState.bind(history)
+  history.pushState = (...args) => {
+    const from = location.pathname
+    push(...args)
+    if (location.pathname !== from) arrived()
+  }
+  addEventListener('popstate', arrived)
+}
+
+const dialogCopy = () => langOf(localeOfPath(location.pathname)).t.keys
+
+/** Escape closes whatever is open, and `?` lists the keys. */
+const keyHelp = (): void => {
+  const dialog = document.createElement('dialog')
+  dialog.setAttribute('aria-labelledby', 'keys-title')
+  dialog.style.cssText =
+    'max-width:26rem;width:calc(100% - 2rem);padding:1.25rem;border:1px solid var(--border);border-radius:.75rem;background:var(--background);color:var(--foreground)'
+  document.body.append(dialog)
+  const render = (): void => {
+    const copy = dialogCopy()
+    const title = document.createElement('h2')
+    title.id = 'keys-title'
+    title.textContent = copy.title
+    title.style.cssText = 'font-weight:600;margin-bottom:.75rem'
+    const list = document.createElement('dl')
+    list.style.cssText =
+      'display:grid;grid-template-columns:auto 1fr;gap:.5rem 1rem;font-size:.875rem'
+    for (const [keys, what] of copy.rows) {
+      const dt = document.createElement('dt')
+      dt.textContent = keys
+      dt.style.fontFamily = 'ui-monospace,monospace'
+      const dd = document.createElement('dd')
+      dd.textContent = what
+      list.append(dt, dd)
+    }
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.textContent = copy.close
+    close.style.cssText =
+      'margin-top:1rem;border:1px solid var(--border);border-radius:.375rem;padding:.25rem .75rem;font-size:.8125rem'
+    close.addEventListener('click', () => dialog.close())
+    dialog.replaceChildren(title, list, close)
+  }
+  document.addEventListener('keydown', (event) => {
+    if (event.key === '?' && !typing(event.target) && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault()
+      render()
+      dialog.showModal()
+      return
+    }
+    if (event.key !== 'Escape' || dialog.open) return
+    const open = document.querySelector<HTMLElement>(
+      '[aria-expanded="true"][aria-haspopup], [data-needs-hydration="menu"][aria-expanded="true"]',
+    )
+    if (open !== null) {
+      open.click()
+      open.focus()
+    }
+  })
+}
+
+/** Enter in the search box opens the highlighted result, or the first. */
+const searchEnter = (): void => {
+  document.addEventListener('keydown', (event) => {
+    const input = event.target
+    if (event.key !== 'Enter' || !(input instanceof HTMLInputElement) || input.id !== 'search')
+      return
+    const active = input.getAttribute('aria-activedescendant')
+    const hit = document.getElementById(active || 'hit-0')
+    if (hit instanceof HTMLAnchorElement) {
+      event.preventDefault()
+      hit.click()
+      input.blur()
+    }
+  })
+}
+
+const focusRing = (): void => {
+  const style = document.createElement('style')
+  style.textContent =
+    ':where(a,button,summary,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--foreground);outline-offset:2px}.skip-link{position:fixed;left:.75rem;top:.75rem;z-index:80;transform:translateY(-200%);padding:.5rem .75rem;border-radius:.375rem;background:var(--foreground);color:var(--background);font-size:.875rem}.skip-link:focus{transform:none}'
+  document.head.append(style)
+}
+
 export const startReader = (): void => {
+  focusRing()
+  focusFollowsNavigation(() => dialogCopy().skip)
+  keyHelp()
+  searchEnter()
   mobileBar()
   listFilters()
   hotkeys()

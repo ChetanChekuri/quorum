@@ -541,6 +541,14 @@ const searchView = (
       ),
     model.open &&
       h.div
+        .attr('role', 'status')
+        .attr(
+          'style',
+          'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap',
+        )
+        .children(hits.length === 0 ? empty : t.found(hits.length)),
+    model.open &&
+      h.div
         .attr('id', 'search-results')
         .attr('role', 'listbox')
         .attr('aria-label', t.results)

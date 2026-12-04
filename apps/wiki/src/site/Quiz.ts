@@ -184,49 +184,51 @@ const QuizNoDeps = Html.component({
                 )
             }),
           ),
-        chosen === null
-          ? h.span.children()
-          : h.div
-              .class(
-                css({
-                  marginTop: '3',
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'baseline',
-                  gap: '3',
-                }),
-              )
-              .children(
-                h.p
-                  .class(
-                    css({
-                      flex: '1 1 12rem',
-                      fontSize: 'type.13',
-                      lineHeight: 'snug',
-                      color: 'mutedForeground',
-                    }),
-                  )
-                  .children(h.props.explain),
-                h.button
-                  .attr('type', 'button')
-                  .on('click', QuizMessage.Reset())
-                  .class(
-                    css({
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '1.5',
-                      borderRadius: 'md',
-                      borderWidth: '1px',
-                      borderStyle: 'solid',
-                      borderColor: 'border',
-                      paddingInline: '2.5',
-                      paddingBlock: '1',
-                      fontSize: 'type.12',
-                      _hover: { backgroundColor: 'muted' },
-                    }),
-                  )
-                  .children(icon(h, RotateCcw, css({ width: '3', height: '3' })), t.retry),
-              ),
+        h.div.attr('aria-live', 'polite').children(
+          chosen === null
+            ? h.span.children()
+            : h.div
+                .class(
+                  css({
+                    marginTop: '3',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'baseline',
+                    gap: '3',
+                  }),
+                )
+                .children(
+                  h.p
+                    .class(
+                      css({
+                        flex: '1 1 12rem',
+                        fontSize: 'type.13',
+                        lineHeight: 'snug',
+                        color: 'mutedForeground',
+                      }),
+                    )
+                    .children(h.props.explain),
+                  h.button
+                    .attr('type', 'button')
+                    .on('click', QuizMessage.Reset())
+                    .class(
+                      css({
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '1.5',
+                        borderRadius: 'md',
+                        borderWidth: '1px',
+                        borderStyle: 'solid',
+                        borderColor: 'border',
+                        paddingInline: '2.5',
+                        paddingBlock: '1',
+                        fontSize: 'type.12',
+                        _hover: { backgroundColor: 'muted' },
+                      }),
+                    )
+                    .children(icon(h, RotateCcw, css({ width: '3', height: '3' })), t.retry),
+                ),
+        ),
       )
   },
 })

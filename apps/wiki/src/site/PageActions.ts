@@ -71,6 +71,7 @@ export const PageActions = Html.component({
     return h.div
       .attr('role', 'group')
       .attr('aria-label', t.label)
+      .attr('aria-live', 'polite')
       .class(css({ marginTop: '4', display: 'flex', flexWrap: 'wrap', gap: '2' }))
       .children(
         h.button
