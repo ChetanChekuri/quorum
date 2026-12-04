@@ -198,6 +198,7 @@ export const HeaderMessage = UiSchema.TaggedEnum({
   SearchFocused: {},
   SearchPanelOpened: {},
   SearchClosed: {},
+  SearchPicked: {},
   SearchMoved: { delta: Schema.Finite, count: Schema.Finite },
   IndexLoaded: {},
   IndexFailed: {},
@@ -567,6 +568,7 @@ const searchView = (
                   .attr('role', 'option')
                   .attr('aria-selected', position === model.active ? 'true' : 'false')
                   .attr('href', hrefOf(hit))
+                  .on('click', HeaderMessage.SearchPicked())
                   .class(
                     cx(
                       css({
@@ -752,6 +754,7 @@ export const Header = Html.component({
       return loading ? next.run(LoadIndex.make({ locale: $.props.locale })) : next
     },
     SearchClosed: ($) => $.evolve({ open: false, panel: false }),
+    SearchPicked: ($) => $.evolve({ open: false, panel: false, query: '', active: 0 }),
     SearchMoved: ($, { delta, count }) =>
       $.evolve({
         active: count === 0 ? 0 : ($.model.active + delta + count) % count,
