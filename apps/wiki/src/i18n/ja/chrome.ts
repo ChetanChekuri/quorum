@@ -39,6 +39,16 @@ export const chrome: Chrome = {
   toc: { onThisPage: 'このページの内容' },
   prose: { linkToSection: 'このセクションへのリンク' },
   article: {
+    actions: {
+      label: 'ページの操作',
+      copy: 'ページをコピー',
+      copied: 'コピーしました',
+      failed: 'コピーに失敗しました',
+      markdown: 'Markdown で表示',
+      claude: 'Claude で開く',
+      chatgpt: 'ChatGPT で開く',
+      prompt: (url: string) => `${url} を読んで、質問に答えてください。`,
+    },
     seeAlso: '関連項目',
     editOnGitHub: 'GitHub でこのページを編集',
     designNotes: '設計ノート',

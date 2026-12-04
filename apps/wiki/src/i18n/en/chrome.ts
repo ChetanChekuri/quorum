@@ -35,6 +35,16 @@ export const chrome = {
   toc: { onThisPage: 'On this page' },
   prose: { linkToSection: 'Link to this section' },
   article: {
+    actions: {
+      label: 'Page actions',
+      copy: 'Copy page',
+      copied: 'Copied',
+      failed: 'Copy failed',
+      markdown: 'View as Markdown',
+      claude: 'Open in Claude',
+      chatgpt: 'Open in ChatGPT',
+      prompt: (url: string) => `Read ${url} and answer my questions about it.`,
+    },
     seeAlso: 'See also',
     editOnGitHub: 'Edit this page on GitHub',
     designNotes: 'Design notes',

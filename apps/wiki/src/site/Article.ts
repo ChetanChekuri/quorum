@@ -8,6 +8,7 @@ import { withLocale } from '../i18n/locale.ts'
 import { KOFI, editUrl } from '../site.ts'
 import { icon } from './icon.ts'
 import { pageIn } from './pages.ts'
+import { PageActions } from './PageActions.ts'
 import { PathBar, PathNext } from './PathNav.ts'
 import type { Page } from './page.ts'
 import { prose } from './prose.ts'
@@ -303,6 +304,7 @@ export const Article = <Msg>(
               }),
             )
             .children(page.summary),
+          PageActions(h, { key: 'actions', props: { path: page.path, locale: page.locale } }),
           PathBar(h, page, visited),
         ),
       rail ?? h.span.children(),
