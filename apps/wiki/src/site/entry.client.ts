@@ -11,11 +11,13 @@ import '../locales/es.ts'
 import '../locales/ja.ts'
 import { SiteApp } from './App.ts'
 import { loadProse } from './content.ts'
+import { startReader } from './reader.ts'
 import { SiteRoute } from './routes.ts'
 import { installSolver, solverReadyForBoard } from '../solver.ts'
 
 startTheme()
 startAnalytics()
+startReader()
 
 installSolver(async () => {
   const { solverReady } = await import('@quorum/simulation/host/browser')
