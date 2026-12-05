@@ -4,7 +4,7 @@ import { Effect, Layer } from 'effect'
 import { App } from './app/App.ts'
 import { AppRoute } from './app/routes.ts'
 import { startMotion } from './game/motion.ts'
-import { startSentry } from './platform/sentry.ts'
+import { muteSentry, startSentry } from './platform/sentry.ts'
 import './styles.css'
 
 startSentry()
@@ -14,10 +14,13 @@ addEventListener('keydown', () => (root.dataset['input'] = 'keyboard'), true)
 addEventListener('pointerdown', () => (root.dataset['input'] = 'pointer'), true)
 
 /* A deploy replaces the hashed chunks, so a page loaded before it can fail to import the
-   title or the game. Reload once to fetch the new ones. */
+   title, the game, or the board's renderer. Reload to fetch the new ones, once per build:
+   this chunk's own hashed URL names the build, so a later deploy reloads again and a broken
+   one does not loop. The error is the old build's, so it is not reported. */
 addEventListener('vite:preloadError', () => {
-  if (sessionStorage.getItem('quorum-chunk-reload') !== null) return
-  sessionStorage.setItem('quorum-chunk-reload', '1')
+  if (sessionStorage.getItem('quorum-chunk-reload') === import.meta.url) return
+  sessionStorage.setItem('quorum-chunk-reload', import.meta.url)
+  muteSentry()
   location.reload()
 })
 

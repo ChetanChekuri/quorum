@@ -21,6 +21,13 @@ const optedOut = (): boolean => {
   }
 }
 
+let muted = false
+
+/** Drops every later report from this page, which is about to reload. */
+export const muteSentry = (): void => {
+  muted = true
+}
+
 export const setSentryConsent = (next: boolean): void => {
   if (!next) void Sentry.close()
 }
@@ -36,6 +43,7 @@ export const startSentry = (): void => {
     profileLifecycle: 'trace',
     tracePropagationTargets: [`${API_PREFIX}/`],
     initialScope: { tags: { service: 'web', sim_version: SIM_VERSION } },
+    beforeSend: (event) => (muted ? null : event),
   })
 }
 
