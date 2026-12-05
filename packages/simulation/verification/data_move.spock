@@ -1,0 +1,338 @@
+// The data move machine (packages/simulation/src/data-move-machine.ts: Idle | Building | Copying;
+// events Queued, Built, Finished) as `Game.reshard.phase` and `Game.engineChange.phase` use it,
+// and what a Node's sale, drain or shutdown does to a move.
+// work.ts `queueReshard` and `queueTopology` send Queued and `queueEngineChange` sends Queued; each
+// also puts one `move` item on the backlog (`reshard`, `engine`). `moved` sends Built when that
+// item completes, `cancelItem` on an unassigned item deletes it and sends Finished, and
+// `finishReshard` / `finishEngineChange` (end of the work step) send Finished once Copying is over.
+// A move finishes only while no Database it writes is Shut (`finishReshard` and
+// `finishEngineChange` wait), and `sell` of a move's target drops its item and sends Finished.
+// An assigned (Held) cancel and the copy deadline `until` are outside this model: a Copying move
+// may finish at any time. Two databases n1, n2: the engine change rewrites `dbEngine` and the
+// reshard rewrites `topology` on every database (of the group), and `shards` only on the target.
+// A reshard and an engine change may overlap: they are separate fields, and the design document
+// does not forbid it. An engine change rewrites every Database by design ("it copies every copy
+// at once"). The model treats every Node as a Database of the group.
+
+type Node;
+
+// Constants, each a guard of the code when it is true:
+// true is the code: both queue functions refuse while the phase is not Idle or an item is queued.
+// false drops that refusal.
+const SINGLE_GUARD: Bool;
+// true is the code: a move does not finish while a Node is Shut. false finishes it anyway.
+const SHUT_GUARD: Bool;
+// true is the code: selling a move's target cancels the move. false leaves it.
+const SELL_GUARD: Bool;
+
+type Phase = | Idle | Building | Copying
+
+type Event = | Queued | Built | Finished
+
+type Service = | InService | Draining | Shut
+
+struct State {
+    rphase: Phase,
+    rnode: Option<Node>,
+    ritems: 0..=2,
+    ephase: Phase,
+    enode: Option<Node>,
+    eitems: 0..=2,
+    present: Map<Node, Bool>,
+    service: Map<Node, Service>,
+    applied: Set<Node>,
+    orphan: Bool,
+}
+
+// data-move-machine.ts `step`: an event with no transition leaves the phase as it is.
+fn step(p: Phase, e: Event) -> Phase {
+    if p == Idle && e == Queued { Building }
+    else if p == Building && e == Built { Copying }
+    else if p == Building && e == Finished { Idle }
+    else if p == Copying && e == Finished { Idle }
+    else { p }
+}
+
+impl State {
+    action init() -> State {
+        State {
+            rphase: Idle,
+            rnode: None,
+            ritems: 0,
+            ephase: Idle,
+            enode: None,
+            eitems: 0,
+            present: { n -> true for n: Node },
+            service: { n -> InService for n: Node },
+            applied: {},
+            orphan: false,
+        }
+    }
+
+    // work.ts `queueReshard`, `queueTopology`: the target is a Database that exists. It may be
+    // Draining or Shut; the code does not look. It does not look at `engineChange` either.
+    action queue_reshard(self, n: Node) -> State {
+        require self.present[n] && self.ritems < 2;
+        require !SINGLE_GUARD || (self.rphase == Idle && self.ritems == 0);
+        Self {
+            ..self,
+            rphase: step(self.rphase, Queued),
+            rnode: Some(n),
+            ritems: self.ritems + 1,
+            applied: {},
+        }
+    }
+
+    // work.ts `queueEngineChange`.
+    action queue_engine(self, n: Node) -> State {
+        require self.present[n] && self.eitems < 2;
+        require !SINGLE_GUARD || (self.ephase == Idle && self.eitems == 0);
+        Self {
+            ..self,
+            ephase: step(self.ephase, Queued),
+            enode: Some(n),
+            eitems: self.eitems + 1,
+            applied: {},
+        }
+    }
+
+    // work.ts `moved`: the `reshard` item completes (`Idle` leaves the game as it was).
+    action built_reshard(self) -> State {
+        require self.ritems > 0;
+        Self { ..self, ritems: self.ritems - 1, rphase: step(self.rphase, Built), applied: {} }
+    }
+
+    // work.ts `moved`: the `engine` item completes.
+    action built_engine(self) -> State {
+        require self.eitems > 0;
+        Self { ..self, eitems: self.eitems - 1, ephase: step(self.ephase, Built), applied: {} }
+    }
+
+    // work.ts `cancelItem` on an unassigned `reshard` / `engine` item: deleted, then Finished.
+    action cancel_reshard(self) -> State {
+        require self.ritems > 0;
+        Self { ..self, ritems: self.ritems - 1, rphase: step(self.rphase, Finished), applied: {} }
+    }
+
+    action cancel_engine(self) -> State {
+        require self.eitems > 0;
+        Self { ..self, eitems: self.eitems - 1, ephase: step(self.ephase, Finished), applied: {} }
+    }
+
+    // The Nodes a finishing move writes are not Shut (`SHUT_GUARD`).
+    fn none_shut(self) -> Bool {
+        !SHUT_GUARD || all n: Node { !self.present[n] || self.service[n] != Shut }
+    }
+
+    // Whether a move's target was sold.
+    fn sold(self, target: Option<Node>) -> Bool {
+        match target {
+            Some(n) => !self.present[n],
+            None => false,
+        }
+    }
+
+    // work.ts `finishReshard`: Copying is over; every database of the group gets the topology,
+    // and the target gets the shards. `applied` is the Nodes written. A sold target is an orphan.
+    action finish_reshard(self) -> State {
+        require self.rphase == Copying;
+        require self.none_shut();
+        Self {
+            ..self,
+            rphase: step(self.rphase, Finished),
+            applied: { n for n: Node if self.present[n] },
+            orphan: self.orphan || self.sold(self.rnode),
+        }
+    }
+
+    // work.ts `finishEngineChange`: every database gets `dbEngine`.
+    action finish_engine(self) -> State {
+        require self.ephase == Copying;
+        require self.none_shut();
+        Self {
+            ..self,
+            ephase: step(self.ephase, Finished),
+            applied: { n for n: Node if self.present[n] },
+            orphan: self.orphan || self.sold(self.enode),
+        }
+    }
+
+    // actions.ts `sell`: the Node leaves, and a move aimed at it is cancelled (`cancelMoves`): its
+    // item is deleted and Finished is sent.
+    action sell(self, n: Node) -> State {
+        require self.present[n];
+        let cr = SELL_GUARD && self.rnode == Some(n) && self.rphase != Idle;
+        let ce = SELL_GUARD && self.enode == Some(n) && self.ephase != Idle;
+        Self {
+            ..self,
+            present: self.present.update(n, false),
+            applied: {},
+            rphase: if cr { step(self.rphase, Finished) } else { self.rphase },
+            ritems: if cr { 0 } else { self.ritems },
+            ephase: if ce { step(self.ephase, Finished) } else { self.ephase },
+            eitems: if ce { 0 } else { self.eitems },
+        }
+    }
+
+    // actions.ts `drain` and step.ts `DrainFinished`.
+    action drain(self, n: Node) -> State {
+        require self.present[n] && self.service[n] == InService;
+        Self { ..self, service: self.service.update(n, Draining), applied: {} }
+    }
+
+    action drain_done(self, n: Node) -> State {
+        require self.present[n] && self.service[n] == Draining;
+        Self { ..self, service: self.service.update(n, InService), applied: {} }
+    }
+
+    // runway.ts `shutdownNode`, and lookups.ts `restarted` bringing a Shut Node back.
+    action shut(self, n: Node) -> State {
+        require self.present[n] && self.service[n] != Shut;
+        Self { ..self, service: self.service.update(n, Shut), applied: {} }
+    }
+
+    action revive(self, n: Node) -> State {
+        require self.present[n] && self.service[n] == Shut;
+        Self { ..self, service: self.service.update(n, InService), applied: {} }
+    }
+
+    action next(self) -> State {
+        any {
+            self.built_reshard(), self.built_engine(), self.cancel_reshard(), self.cancel_engine(),
+            self.finish_reshard(), self.finish_engine(),
+            any n: Node {
+                any {
+                    self.queue_reshard(n), self.queue_engine(n), self.sell(n), self.drain(n),
+                    self.drain_done(n), self.shut(n), self.revive(n)
+                }
+            }
+        }
+    }
+
+    // At most one move item per kind, and Building matches a queued item.
+    fn at_most_one_item(self) -> Bool {
+        self.ritems <= 1 && self.eitems <= 1
+    }
+
+    // A move item sits on the backlog only while its phase is Building.
+    fn item_means_building(self) -> Bool {
+        (self.ritems > 0 ==> self.rphase == Building) && (self.eitems > 0 ==> self.ephase == Building)
+    }
+
+    // A move never finishes on a Shut Node, and never after its target was sold.
+    fn no_move_on_shut(self) -> Bool {
+        all n in self.applied { self.service[n] != Shut }
+    }
+
+    fn no_orphan_move(self) -> Bool {
+        !self.orphan
+    }
+}
+
+model code {
+    type Node = {n1, n2};
+    const SINGLE_GUARD = true;
+    const SHUT_GUARD = true;
+    const SELL_GUARD = true;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::at_most_one_item,
+        State::item_means_building,
+        State::no_move_on_shut,
+        State::no_orphan_move,
+    ];
+    deadlock = false;
+}
+
+// Without the single-move refusal, a second move item is queued on top of the first.
+model no_single_guard {
+    ..code;
+    const SINGLE_GUARD = false;
+    expect = invariant(State::at_most_one_item);
+}
+
+// Without the wait, a move finishes and writes a Shut Node.
+model no_shut_guard {
+    ..code;
+    const SHUT_GUARD = false;
+    expect = invariant(State::no_move_on_shut);
+}
+
+// Without the cancel on sale, a move finishes after its target was sold.
+model no_sell_guard {
+    ..code;
+    const SELL_GUARD = false;
+    expect = invariant(State::no_orphan_move);
+}
+
+impl State {
+    // Strengthens the proof: a move under way aims at a Node that is still there.
+    fn target_present(self) -> Bool {
+        (self.rphase != Idle ==> match self.rnode { Some(n) => self.present[n], None => false })
+            && (self.ephase != Idle ==> match self.enode { Some(n) => self.present[n], None => false })
+    }
+}
+
+impl State {
+    // A queued move item leaves the backlog: built, cancelled, or dropped by a sale.
+    fn item_leaves() -> Temporal {
+        leads_to(|s: State| s.ritems > 0, |s: State| s.ritems == 0)
+            && leads_to(|s: State| s.eitems > 0, |s: State| s.eitems == 0)
+    }
+}
+
+// The rules for any number of Databases and every length of run.
+model proof {
+    const SINGLE_GUARD = true;
+    const SHUT_GUARD = true;
+    const SELL_GUARD = true;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::at_most_one_item,
+        State::item_means_building,
+        State::no_move_on_shut,
+        State::no_orphan_move,
+    ];
+    inductive = [
+        State::at_most_one_item,
+        State::item_means_building,
+        State::no_move_on_shut,
+        State::no_orphan_move,
+        State::target_present,
+    ];
+    deadlock = false;
+}
+
+// The team keeps working the backlog (work.ts `advanceTeam` every Step), so a move item is built
+// unless the player cancels it first.
+model item_leaves {
+    ..code;
+    properties = [State::item_leaves];
+    fairness = [
+        weakly_fair(|s: State| s.built_reshard()),
+        weakly_fair(|s: State| s.built_engine()),
+    ];
+}
+
+// Without the team at work, a move item may sit on the backlog forever.
+model item_leaves_without_team {
+    ..item_leaves;
+    fairness = [];
+    expect = property(State::item_leaves);
+}
+
+// What test/data-move-model.test.ts plays on two Databases: the player's `queue_reshard` (a new
+// shard key), `queue_engine`, `cancel_reshard` and `cancel_engine` (cancelItem on an unassigned
+// item), `sell` and `drain` are logged, and each Step of the game is a line without an action.
+// The team builds the move items and the copies finish inside a Step, and a drain ends there, so
+// those are not logged; neither is a runway shutdown or a revival. Observed: `rphase`, `ephase`,
+// `ritems`, `eitems`, `present` and `service`.
+model played {
+    ..code;
+    hidden = [
+        State::built_reshard, State::built_engine, State::finish_reshard, State::finish_engine,
+        State::drain_done, State::shut, State::revive,
+    ];
+}

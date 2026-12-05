@@ -1,0 +1,120 @@
+// The funding round (era-round-machine.ts). step.ts writes Offered when `canRaise` holds; actions.ts
+// `advanceEra` (raise and decline) writes Raised or Declined and moves to the next Era. `users` is
+// a level from 0 to ERAS; Era `stage` needs level stage + 1 (`raiseAt`). ERAS is 3 in the finite
+// models and unbound in the proof.
+
+// true is the code: advanceEra also needs round = Offered. false removes the guard.
+const CHECK: Bool;
+
+const ERAS: Int;
+
+type Round = | Waiting | Offered | Raised | Declined
+
+type Last = | Start | UsersGrow | UsersLeave | RoundOffered | AnswerOffer | AnswerNoOffer
+
+struct State {
+    stage: 0..=ERAS,
+    round: Round,
+    users: 0..=ERAS,
+    last: Last,
+}
+
+impl State {
+    fn can_raise(self) -> Bool {
+        self.stage < ERAS && self.users >= self.stage + 1
+    }
+
+    action init() -> State {
+        State { stage: 0, round: Waiting, users: 0, last: Start }
+    }
+
+    action grow(self) -> State {
+        require self.users < ERAS;
+        Self { ..self, users: self.users + 1, last: UsersGrow }
+    }
+
+    action leave(self) -> State {
+        require self.users > 0;
+        Self { ..self, users: self.users - 1, last: UsersLeave }
+    }
+
+    // step.ts: the Era's Milestone puts its round on the table.
+    action offer(self) -> State {
+        require self.can_raise() && self.round != Offered;
+        Self { ..self, round: Offered, last: RoundOffered }
+    }
+
+    // actions.ts advanceEra: checks canRaise only.
+    action answer(self, r: Round) -> State {
+        require self.can_raise() && (!CHECK || self.round == Offered);
+        Self {
+            ..self,
+            stage: self.stage + 1,
+            round: r,
+            last: if self.round == Offered { AnswerOffer } else { AnswerNoOffer },
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            self.grow(), self.leave(), self.offer(),
+            self.answer(Raised), self.answer(Declined)
+        }
+    }
+
+    // A round is answered only when it is on the table (10-progression.md).
+    fn answer_needs_offer(self, next: State) -> Bool {
+        next.stage == self.stage + 1 ==> self.round == Offered
+    }
+}
+
+model code {
+    const ERAS = 3;
+    const CHECK = true;
+    init = State::init;
+    next = State::next;
+    step_properties = [State::answer_needs_offer];
+    deadlock = false;
+}
+
+// Without the check, the player answers a round that was never offered.
+model no_offer_check {
+    ..code;
+    const CHECK = false;
+    expect = step_property(State::answer_needs_offer);
+}
+
+// There is at least one round to raise.
+fn eras_positive() -> Bool { ERAS >= 1 }
+
+impl State {
+    // Strengthens the proof: the Era and the user level stay in range, the start is the first
+    // state only, and a round once answered is never Waiting again.
+    fn in_range(self) -> Bool {
+        self.stage >= 0 && self.stage <= ERAS && self.users >= 0 && self.users <= ERAS
+            && (self.last == Start ==> (self.stage == 0 && self.users == 0 && self.round == Waiting))
+            && (self.stage > 0 ==> self.round != Waiting)
+    }
+}
+
+// The rule for every number of Eras and every length of run.
+model proof {
+    const CHECK = true;
+    init = State::init;
+    next = State::next;
+    step_properties = [State::answer_needs_offer];
+    assumptions = [eras_positive];
+    inductive = [State::in_range];
+    deadlock = false;
+}
+
+// What test/era-round-model.test.ts plays from Era 1 (`stage` 0 here) up to the Era before the
+// IPO: the player's `raise` and `decline` are logged as `answer(Raised)` and `answer(Declined)`,
+// and each Step of the game is a line without an action (its step is `offer`, or none). Users
+// grow and leave inside a Step and between moves; that is not logged. `stage` and `round` are
+// observed. Five Eras can raise before the IPO.
+model played {
+    ..code;
+    const ERAS = 5;
+    hidden = [State::grow, State::leave];
+}

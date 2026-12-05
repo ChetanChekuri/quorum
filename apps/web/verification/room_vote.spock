@@ -1,0 +1,209 @@
+// A Room's vote (packages/simulation/src/vote-machine.ts: `RoomVote = Idle | Open { vote }` with
+// `Opened`, `Balloted` and `Closed`; the machine keeps Open on Balloted and has no handler for a
+// second Opened) as its callers move it. apps/backend/src/contexts/room/room.ts `startVote` sends
+// Opened and refuses while a vote is open; `ballot` sends Balloted while the vote does not pass,
+// and Closed when it passes, when it is an exit, when the deadline has gone and when `raise` or
+// `decline` refuses; `leave` sets the vote to Idle when the last seat goes; `advance` sends Closed
+// when `game.time` reaches `closesAt`. room-object.ts routes `startVote` and `ballot` and gates
+// them with `openVoteOf` and the open vote's id. apps/web/src/game/update/room.ts projects the
+// wire `Vote | null` into `RoomVote` (`roomVoteOf`); like the wire, that is outside this model.
+// `phase` and `seats` are the Room lifecycle's, so "only a Live Room with a seat opens a vote"
+// means something; the exit's Room end (`stepLifecycle` Ended, then `handOver`) is
+// RoomLifecycle's, and this model stops at Closed. `votePasses` and the Game's answer are outside
+// the model: `pass` and `failed_answer` are the two ways a passing fund or decline vote ends.
+// `leave` closes the vote when the last seat goes, so an Idle Room never carries an Open vote;
+// `seats` stops at one, so every leave is the last seat. A leave that keeps a seat drops that
+// seat's ballot through Balloted, which this one-seat model does not need.
+
+// false is the code: `startVote` refuses while a vote is open. true drops that guard, so a second
+// Opened reaches the machine, which ignores it, and `second_open_refused` breaks.
+const ALLOW_SECOND_OPEN: Bool;
+// true is the code: `leave` sets the vote to Idle when the last seat goes. false keeps it Open,
+// so `no_open_vote_when_idle` breaks.
+const CLOSE_ON_LEAVE: Bool;
+
+type Phase = | Idle | Live
+
+type Vote = | Idle | Open
+
+type Kind = | Fund | Exit
+
+type Close = | Pass | Exit | Failed | Lapse
+
+struct State {
+    phase: Phase,
+    seats: 0..=1,
+    vote: Vote,
+    kind: Option<Kind>,
+    opens: Int,
+    ballots: Int,
+    last_close: Option<Close>,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            phase: Phase::Idle,
+            seats: 0,
+            vote: Vote::Idle,
+            kind: None,
+            opens: 0,
+            ballots: 0,
+            last_close: None,
+        }
+    }
+
+    // room.ts `join` and `watching`: a seat joins and the Room is Live.
+    action join(self) -> State {
+        require self.phase == Phase::Idle && self.seats == 0;
+        Self { ..self, phase: Live, seats: 1 }
+    }
+
+    // room.ts `leave`: the last seat goes, the Room turns Idle, and the vote goes with it.
+    action leave(self) -> State {
+        require self.seats == 1;
+        Self {
+            ..self,
+            seats: 0,
+            phase: Phase::Idle,
+            vote: if CLOSE_ON_LEAVE { Vote::Idle } else { self.vote },
+            kind: if CLOSE_ON_LEAVE { None } else { self.kind },
+        }
+    }
+
+    // room.ts `startVote`, then the machine's Opened: only a Live Room with a seat starts one, and
+    // only when no vote is open. A second Opened is ignored by the machine.
+    action open(self, k: Kind) -> State {
+        require self.phase == Live && self.seats > 0 && self.opens < 2;
+        require ALLOW_SECOND_OPEN || self.vote == Vote::Idle;
+        let idle = self.vote == Vote::Idle;
+        Self {
+            ..self,
+            opens: self.opens + 1,
+            vote: if idle { Open } else { self.vote },
+            kind: if idle { Some(k) } else { self.kind },
+            last_close: if idle { None } else { self.last_close },
+        }
+    }
+
+    // room.ts `ballot`: a ballot that does not pass is Balloted, and the vote stays open.
+    action ballot(self) -> State {
+        require self.vote == Open && self.seats > 0 && self.ballots < 2;
+        Self { ..self, ballots: self.ballots + 1 }
+    }
+
+    // room.ts `ballot`: the fund or decline vote passes and its answer lands.
+    action pass(self) -> State {
+        require self.vote == Open && self.seats > 0 && self.kind != Some(Kind::Exit);
+        require self.ballots < 2;
+        Self { ..self, ballots: self.ballots + 1, vote: Vote::Idle, last_close: Some(Pass) }
+    }
+
+    // room.ts `ballot`: the exit vote passes, so Closed (the Room then ends through
+    // RoomLifecycle).
+    action exit(self) -> State {
+        require self.vote == Open && self.seats > 0 && self.kind == Some(Kind::Exit);
+        require self.ballots < 2;
+        Self { ..self, ballots: self.ballots + 1, vote: Vote::Idle, last_close: Some(Close::Exit) }
+    }
+
+    // room.ts `ballot`: the vote passes but `raise` or `decline` refuses, so it closes without an
+    // answer.
+    action failed_answer(self) -> State {
+        require self.vote == Open && self.seats > 0 && self.kind != Some(Kind::Exit);
+        require self.ballots < 2;
+        Self { ..self, ballots: self.ballots + 1, vote: Vote::Idle, last_close: Some(Failed) }
+    }
+
+    // room.ts `advance`, and `ballot` when the deadline has gone: Closed.
+    action lapse(self) -> State {
+        require self.vote == Open && self.phase == Live;
+        Self { ..self, vote: Vote::Idle, last_close: Some(Lapse) }
+    }
+
+    action next(self) -> State {
+        any {
+            self.join(), self.leave(), self.ballot(), self.pass(), self.exit(),
+            self.failed_answer(), self.lapse(),
+            any k: Kind { self.open(k) }
+        }
+    }
+
+    fn bounded(self) -> Bool { self.opens <= 2 && self.ballots <= 2 }
+
+    // Only a Live Room with a seat opens a vote.
+    fn open_needs_live_seat(self, next: State) -> Bool {
+        next.opens > self.opens ==> (self.phase == Live && self.seats > 0)
+    }
+
+    // A second open is refused: no Opened reaches the machine while a vote is open.
+    fn second_open_refused(self, next: State) -> Bool {
+        next.opens > self.opens ==> self.vote == Vote::Idle
+    }
+
+    // Only an Open vote accepts a ballot.
+    fn ballot_needs_open(self, next: State) -> Bool {
+        next.ballots > self.ballots ==> self.vote == Open
+    }
+
+    // A passing ballot closes the vote.
+    fn pass_closes(self, next: State) -> Bool {
+        next.last_close == Some(Pass) ==> next.vote == Vote::Idle
+    }
+
+    // A passing exit closes the vote.
+    fn exit_closes(self, next: State) -> Bool {
+        next.last_close == Some(Close::Exit) ==> next.vote == Vote::Idle
+    }
+
+    // A lapse closes the vote.
+    fn lapse_closes(self, next: State) -> Bool {
+        next.last_close == Some(Lapse) ==> next.vote == Vote::Idle
+    }
+
+    // A refused raise or decline closes the vote.
+    fn failed_answer_closes(self, next: State) -> Bool {
+        next.last_close == Some(Failed) ==> next.vote == Vote::Idle
+    }
+
+    // An Idle Room carries no Open vote.
+    fn no_open_vote_when_idle(self) -> Bool {
+        self.phase == Phase::Idle ==> self.vote == Vote::Idle
+    }
+
+    // An Open vote always carries its Vote.
+    fn open_has_vote(self) -> Bool { self.vote == Vote::Idle || self.kind != None }
+}
+
+model code {
+    const ALLOW_SECOND_OPEN = false;
+    const CLOSE_ON_LEAVE = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::open_has_vote, State::no_open_vote_when_idle];
+    step_properties = [
+        State::open_needs_live_seat,
+        State::second_open_refused,
+        State::ballot_needs_open,
+        State::pass_closes,
+        State::exit_closes,
+        State::lapse_closes,
+        State::failed_answer_closes,
+    ];
+    constraints = [State::bounded];
+    deadlock = false;
+}
+
+// `startVote` without its guard: a second Opened reaches the machine while a vote is open.
+model second_open {
+    ..code;
+    const ALLOW_SECOND_OPEN = true;
+    expect = step_property(State::second_open_refused);
+}
+
+// `leave` without closing the vote: an Idle Room keeps an Open vote.
+model keep_vote_on_leave {
+    ..code;
+    const CLOSE_ON_LEAVE = false;
+    expect = invariant(State::no_open_vote_when_idle);
+}

@@ -1,0 +1,126 @@
+// The browser Room phase (apps/web/src/game/room-machine.ts) and the socket status that drives it
+// (apps/web/src/platform/room-socket.ts).
+
+// false is the code. true drops the socket failure transition, a negative control for the
+// Connecting rules.
+const IGNORE_ERROR: Bool;
+
+type Phase = | Idle | Connecting | Online | Reconnecting | Closed | Failed
+
+type Status = | Open | Closed | Error | Full
+
+struct State {
+    phase: Phase,
+    status: Status,
+    welcomed: Bool,
+    failures: Int,
+}
+
+impl State {
+    action init() -> State {
+        State { phase: Phase::Idle, status: Status::Open, welcomed: false, failures: 0 }
+    }
+
+    action connect(self) -> State {
+        require self.phase == Phase::Idle || self.phase == Phase::Closed
+            || self.phase == Phase::Failed;
+        Self { ..self, phase: Phase::Connecting, status: Status::Open, welcomed: false }
+    }
+
+    action welcome(self) -> State {
+        require self.phase == Phase::Connecting || self.phase == Phase::Reconnecting
+            || self.phase == Phase::Failed;
+        Self { ..self, phase: Phase::Online, status: Status::Open, welcomed: true }
+    }
+
+    action drop(self) -> State {
+        require self.phase == Phase::Online;
+        Self { ..self, phase: Phase::Reconnecting, status: Status::Closed, welcomed: false }
+    }
+
+    action fail(self, reason: Status) -> State {
+        require self.phase == Phase::Connecting || self.phase == Phase::Online
+            || self.phase == Phase::Reconnecting;
+        let phase = if IGNORE_ERROR {
+            self.phase
+        } else if self.phase == Phase::Connecting {
+            Phase::Failed
+        } else if self.phase == Phase::Online {
+            Phase::Reconnecting
+        } else {
+            self.phase
+        };
+        Self {
+            ..self,
+            status: reason,
+            phase,
+            welcomed: if phase == Phase::Online { self.welcomed } else { false },
+            failures: self.failures + 1,
+        }
+    }
+
+    action full(self) -> State {
+        require self.status == Status::Full;
+        Self {
+            ..self,
+            status: Status::Full,
+            phase: if self.phase == Phase::Connecting || self.phase == Phase::Online {
+                Phase::Failed
+            } else {
+                self.phase
+            },
+            welcomed: false,
+        }
+    }
+
+    action socket_open(self) -> State {
+        require self.status == Status::Open;
+        self
+    }
+
+    action left(self) -> State {
+        require self.phase != Phase::Idle;
+        Self { ..self, phase: Phase::Idle, status: Status::Open, welcomed: false }
+    }
+
+    action next(self) -> State {
+        any {
+            self.connect(), self.welcome(), self.drop(), self.full(), self.left(),
+            self.fail(Status::Closed), self.fail(Status::Error),
+            self.socket_open()
+        }
+    }
+
+    fn bounded(self) -> Bool { self.failures <= 3 }
+
+    // A Connecting panel can only exist while the socket is open.
+    fn no_connecting_on_error(self) -> Bool {
+        self.phase == Phase::Connecting ==> self.status == Status::Open
+    }
+
+    // A full Room never leaves the panel on Online or Connecting.
+    fn full_is_failed(self) -> Bool {
+        self.status == Status::Full ==> (self.phase == Phase::Idle || self.phase == Phase::Failed)
+    }
+
+    // Online is only shown after a Welcome.
+    fn online_needs_welcome(self) -> Bool {
+        self.phase == Phase::Online ==> self.welcomed
+    }
+}
+
+model code {
+    const IGNORE_ERROR = false;
+    init = State::init;
+    next = State::next;
+    invariants = [State::no_connecting_on_error, State::full_is_failed, State::online_needs_welcome];
+    constraints = [State::bounded];
+    deadlock = false;
+}
+
+// Without the failure transition, a Connecting panel stays up on a closed or failed socket.
+model ignore_error {
+    ..code;
+    const IGNORE_ERROR = true;
+    expect = invariant(State::no_connecting_on_error);
+}

@@ -1,0 +1,148 @@
+// The Era card (components/lab/panels.ts eraPanel), and the round that opens it. Each step is one
+// indivisible step of the real code:
+//
+//   offer       step.ts writes round = "Offered" once `canRaise` holds (Progression milestones).
+//   open_offer  Message.PanelOpened({ panel: "offer" }) from the HUD's offer row.
+//   raise       Message.RoundRaised: actions.ts `raise` -> `advanceEra` moves one Era, takes the
+//               grant and the dilution, and update/exit.ts sets panel = afterRound(game) = "era".
+//   decline     Message.RoundDeclined: `advanceEra` keeps Equity, lowers growth, panel = "era".
+//   found       `found` (update/companies.ts): a Head start Company starts above Garage and opens
+//               the card at once, with no round on the table.
+//   close       Message.PanelClosed -> `closePanel` returns to the board.
+//
+// CARD = true is the code: the card names the Era the Company entered. EARLY_CARD = false is the
+// code: the card never opens while the round is still on the table. Each flip removes a guard.
+// `card` is None when no card is open.
+
+// true is the code: the card names the Era the Company entered. false names the Era it left.
+const CARD: Bool;
+// false is the code: the card never opens while the round is on the table. true lets it.
+const EARLY_CARD: Bool;
+
+type Round = | Waiting | Offered | Raised | Declined
+type Panel = | Board | Offer | Era
+
+struct State {
+    stage: Int,
+    round: Round,
+    panel: Panel,
+    card: Option<Int>,
+    start: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State { stage: 0, round: Waiting, panel: Board, card: None, start: false }
+    }
+
+    // step.ts: the Era's Milestone puts its round on the table.
+    action offer(self) -> State {
+        require self.stage < 2;
+        require self.round == Waiting;
+        Self { ..self, round: Offered }
+    }
+
+    action open_offer(self) -> State {
+        require self.panel == Board;
+        require self.round == Offered;
+        Self { ..self, panel: Offer }
+    }
+
+    // advanceEra: only a round that is on the table can be answered, and the answer moves one Era.
+    action answer(self, r: Round) -> State {
+        require self.panel == Offer;
+        require self.round == Offered;
+        require self.stage < 2;
+        let stage = self.stage + 1;
+        Self {
+            ..self,
+            stage,
+            round: r,
+            panel: Era,
+            card: Some(if CARD { stage } else { self.stage }),
+            start: false,
+        }
+    }
+
+    action raise(self) -> State { self.answer(Raised) }
+
+    action decline(self) -> State { self.answer(Declined) }
+
+    // found + startCompany with the head-start Perk: the card opens with no round behind it.
+    action found(self) -> State {
+        require self.panel == Board;
+        require self.round == Waiting;
+        require self.stage < 2;
+        let stage = self.stage + 1;
+        Self {
+            ..self,
+            stage,
+            panel: Era,
+            card: Some(if CARD { stage } else { self.stage }),
+            start: true,
+        }
+    }
+
+    // The card opens itself while the round is on the table: the bug EARLY_CARD models.
+    action early_open(self) -> State {
+        require EARLY_CARD;
+        require self.round == Offered;
+        require self.panel == Board;
+        Self { ..self, panel: Era, card: Some(self.stage) }
+    }
+
+    action close(self) -> State {
+        require self.panel == Era;
+        Self { ..self, panel: Board, card: None, start: false }
+    }
+
+    action next(self) -> State {
+        any {
+            self.offer(), self.open_offer(), self.raise(), self.decline(),
+            self.found(), self.early_open(), self.close()
+        }
+    }
+
+    fn bounded(self) -> Bool { self.stage <= 2 }
+
+    // The card names the Era the Company just entered.
+    fn card_names_entered_era(self) -> Bool {
+        self.panel == Era ==> self.card == Some(self.stage)
+    }
+
+    // The card opens only once the round is answered, never while it is still on the table.
+    fn card_opens_after_answer(self, next: State) -> Bool {
+        (next.panel == Era && self.panel != Era) ==> next.round != Offered
+    }
+
+    // Answering a round moves one Era and opens the card.
+    fn answer_moves_era(self, next: State) -> Bool {
+        (self.round != next.round && (next.round == Raised || next.round == Declined))
+            ==> (next.stage == self.stage + 1 && next.panel == Era)
+    }
+}
+
+model code {
+    const CARD = true;
+    const EARLY_CARD = false;
+    init = State::init;
+    next = State::next;
+    invariants = [State::card_names_entered_era];
+    step_properties = [State::card_opens_after_answer, State::answer_moves_era];
+    constraints = [State::bounded];
+    deadlock = false;
+}
+
+// The card names the Era the Company left instead of the one it entered.
+model stale_card {
+    ..code;
+    const CARD = false;
+    expect = invariant(State::card_names_entered_era);
+}
+
+// The card opens while the round is still on the table.
+model early_card {
+    ..code;
+    const EARLY_CARD = true;
+    expect = step_property(State::card_opens_after_answer);
+}

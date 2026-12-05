@@ -78,7 +78,8 @@ jobs:
       # balance moves, not on every push.
       - run: pnpm test
 
-  # everystate is a pinned devDependency (a native binary), so this job needs no Rust and no Java.
+  # spock is a pinned devDependency (a native binary), so this job needs no Rust and no Java. Its
+  # proofs need z3.
   verify:
     runs-on: ubuntu-latest
     steps:
@@ -89,6 +90,7 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: sudo apt-get install -y z3
       - run: pnpm verify
 
   build:

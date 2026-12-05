@@ -1,0 +1,148 @@
+// The DR drill (drill-machine.ts), ticked each Step by ipo.ts `advanceDrill`. `elapsed` counts
+// Steps since the drill began; LIMIT is DRILL_SECONDS + DRILL_RTO. The model follows one attempt
+// from Idle: a drill started again after one finishes, and the audit Incident that resets one
+// (director.ts), are new attempts and outside this model.
+
+const LIMIT: Int;
+// true is the code: the drill fails at the limit. false removes the limit, a negative control.
+const TIMEOUT: Bool;
+
+type Phase = | Idle | Running | Recovered | Failed
+
+type Reason = | Timeout | DataLoss
+
+struct State {
+    phase: Phase,
+    elapsed: Int,
+    reason: Option<Reason>,
+}
+
+impl State {
+    action init() -> State {
+        State { phase: Idle, elapsed: 0, reason: None }
+    }
+
+    // runDrill: a drill starts only from Idle.
+    action start(self) -> State {
+        require self.phase == Idle;
+        Self { ..self, phase: Running }
+    }
+
+    // Ticked: errors under 1% recover the drill; at the limit it fails. Other phases ignore the tick.
+    action tick(self, low: Bool) -> State {
+        require self.phase == Running;
+        let elapsed = self.elapsed + 1;
+        if low {
+            Self { ..self, elapsed, phase: Recovered }
+        } else if TIMEOUT && elapsed >= LIMIT {
+            Self { ..self, elapsed, phase: Failed, reason: Some(Timeout) }
+        } else {
+            Self { ..self, elapsed }
+        }
+    }
+
+    action done(self) -> State {
+        require self.finished();
+        self
+    }
+
+    action next(self) -> State {
+        any { self.start(), self.tick(true), self.tick(false), self.done() }
+    }
+
+    fn bounded(self) -> Bool {
+        self.elapsed <= LIMIT + 1
+    }
+
+    fn finished(self) -> Bool {
+        self.phase == Recovered || self.phase == Failed
+    }
+
+    // A drill ends by its limit.
+    fn ends_by_limit(self) -> Bool {
+        self.phase == Running ==> self.elapsed < LIMIT
+    }
+
+    // A finished drill never changes.
+    fn final(self, next: State) -> Bool {
+        self.finished() ==> next == self
+    }
+
+    // The only failure the machine can write is the timeout, so `data-loss` is dead.
+    fn no_data_loss(self) -> Bool {
+        self.reason != Some(DataLoss)
+    }
+}
+
+model code {
+    const LIMIT = 3;
+    const TIMEOUT = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::ends_by_limit, State::no_data_loss];
+    step_properties = [State::final];
+    constraints = [State::bounded];
+    deadlock = false;
+}
+
+// Without the limit a drill runs past it.
+model no_timeout {
+    ..code;
+    const TIMEOUT = false;
+    expect = invariant(State::ends_by_limit);
+}
+
+// A drill's limit is a positive number of Steps (DRILL_SECONDS + DRILL_RTO).
+fn limit_positive() -> Bool { LIMIT >= 1 }
+
+impl State {
+    // One tick of the clock, whatever the error rate.
+    action clock(self) -> State {
+        any { self.tick(true), self.tick(false) }
+    }
+
+    // Strengthens the proof: the count starts at zero and nothing is written before the start.
+    fn idle_is_fresh(self) -> Bool {
+        self.elapsed >= 0 && (self.phase == Idle ==> (self.elapsed == 0 && self.reason == None))
+    }
+
+    // A running drill ends: it recovers or fails by its limit.
+    fn drill_ends() -> Temporal {
+        leads_to(|s: State| s.phase == Running, |s: State| s.finished())
+    }
+}
+
+// The rules for every limit and every length of run.
+model proof {
+    const TIMEOUT = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::ends_by_limit, State::no_data_loss];
+    step_properties = [State::final];
+    assumptions = [limit_positive];
+    inductive = [State::ends_by_limit, State::no_data_loss, State::idle_is_fresh];
+    deadlock = false;
+}
+
+// The Step clock keeps ticking (ipo.ts `advanceDrill` runs every Step), so a drill ends.
+model ends {
+    ..code;
+    properties = [State::drill_ends];
+    fairness = [weakly_fair(|s: State| s.clock())];
+}
+
+// Without the ticking clock, a drill may run forever.
+model ends_without_clock {
+    ..ends;
+    fairness = [];
+    expect = property(State::drill_ends);
+}
+
+// What test/drill-model.test.ts plays: the player's `start` (runDrill) is logged, and each Step
+// of 10 seconds is a line without an action. `phase`, `reason` and `elapsed` (Steps since the
+// start; for a Recovered drill its `rto` in Steps) are observed. The limit, 120 seconds, is 12
+// such Steps.
+model played {
+    ..code;
+    const LIMIT = 12;
+}

@@ -1,0 +1,338 @@
+// The clock with every reason that pauses it. clock_overlay.spock models only the overlay, player
+// pause, blur and Severe on a Running clock; this model adds what happens to a reason that
+// arrives while another holds the clock, plus Resumed, Exit, Room frames and leaving.
+//
+// `mode`, `causes` and `before` are clock-machine.ts ClockMode: Running, PausedByPlayer,
+// PausedByBlur, PausedByIncident, PausedByOverlay{causes, before}; `before` is PauseCause.
+// `ui` is what is on screen (palette open, menu or settings panel, boot reveal): the code calls
+// withOverlay (update/shared.ts) to tell the machine, but some paths change `panel` directly.
+// `pw`, `bw`, `iw` are not in the code. They record the reason a player, a blur or an incident
+// gave, so the promises can say "no reason holds".
+//
+// Actions and the code they stand for:
+// open_ov / close_ov  withOverlay -> overlayOpen / overlayClose (palette.ts, panels.ts PanelOpened,
+//                     shared.ts closePanel, shell.ts Connected and MenuChosen, update.ts connect).
+//                     closePanel and every PanelOpened call withOverlay(.., 'menu', ..) whatever the
+//                     panel was, so close_ov(Menu) needs no open menu.
+// toggle              clock.ts PauseToggled (Space; Easy mode): PauseToggled event.
+// blur / focus        panels.ts WindowBlurred (blurPause, on the board, no Room) and WindowFocused
+//                     (only when clockAway): Blurred and Focused events.
+// tick                clock.ts tick; Severe is its `autoPaused` branch (not clockPaused):
+//                     SevereIncident. Acknowledging an incident has no clock event: the player
+//                     resumes it with toggle.
+// era                 exit.ts RoundRaised / RoundDeclined set panel 'era' or 'offer' through `act`,
+//                     which never touches the clock.
+// easy_off            panels.ts plainClock when Easy mode goes off: Resumed unless clockAway.
+//                     Resumed on an overlay keeps the overlay and drops what it held back
+//                     (before = Running).
+// exit                exit.ts ExitTaken: Paused event, panel 'exited'. Taken from the Legacy panel,
+//                     so no overlay is open (ui = {}); toggle afterwards is the player's own choice.
+// frame               room.ts `painted` (Welcome, Snapshot): Resumed, so an open overlay keeps
+//                     holding.
+// room_leave          room.ts RoomLeaveAsked, handover, Ended, RoomChecked: panel 'none', route
+//                     Company, and withOverlay closes the menu cause.
+// leave_board         session.ts leaveBoard: withOverlay closes palette, boot and menu.
+// continue_board      session.ts continued, back on the board: Resumed.
+//
+// Assumptions: Easy mode is on (the Sandbox always has it) and blurPause is on. leave_board
+// stands for leaveExited too.
+
+// true is the code: the gate at the top of clock.ts `tick` (`clockPaused`: no Room and the clock
+// not Running), which replaces the subscription gate 3d57c7a^ game/subscriptions.ts had
+// (`running: onBoard && !halted`). false is the code without it (the bug).
+const TICK_GATE: Bool;
+// true is the code. false drops `stronger`.
+const BLUR_RANK: Bool;
+
+type Cause = | Palette | Menu | Boot
+type Mode = | Running | Player | Blur | Incident | Overlay
+type Before = | Running | Player | Blur | Incident
+
+struct State {
+    mode: Mode,
+    causes: Set<Cause>,
+    before: Before,
+    ui: Set<Cause>,
+    room: Bool,
+    board: Bool,
+    exited: Bool,
+    pw: Bool,
+    bw: Bool,
+    iw: Bool,
+    era: Bool,
+    tick_paused: Bool,
+    tick_ui: Bool,
+}
+
+fn release(b: Before) -> Mode {
+    match b {
+        Before::Player => Mode::Player,
+        Before::Blur => Mode::Blur,
+        Before::Incident => Mode::Incident,
+        Before::Running => Mode::Running,
+    }
+}
+
+fn rank(b: Before) -> Int {
+    match b {
+        Before::Running => 0,
+        Before::Blur => 1,
+        Before::Player => 2,
+        Before::Incident => 3,
+    }
+}
+
+fn stronger(l: Before, r: Before) -> Before {
+    if rank(r) > rank(l) { r } else { l }
+}
+
+impl State {
+    action init() -> State {
+        State {
+            mode: Mode::Running, causes: {}, before: Before::Running,
+            ui: {}, room: false, board: true, exited: false,
+            pw: false, bw: false, iw: false, era: false,
+            tick_paused: false, tick_ui: false,
+        }
+    }
+
+    fn before_of(self) -> Before {
+        match self.mode {
+            Mode::Running => Before::Running,
+            Mode::Player => Before::Player,
+            Mode::Blur => Before::Blur,
+            Mode::Incident => Before::Incident,
+            Mode::Overlay => self.before,
+        }
+    }
+
+    fn away(self) -> Bool {
+        self.mode == Mode::Blur || (self.mode == Mode::Overlay && self.before == Before::Blur)
+    }
+
+    fn halted(self) -> Bool { !self.room && self.mode != Mode::Running }
+
+    // Every step but tick clears what the tick saw.
+    fn quiet(self) -> State { Self { ..self, tick_paused: false, tick_ui: false } }
+
+    fn machine(self, m: Mode, cs: Set<Cause>, b: Before) -> State {
+        Self { ..self, mode: m, causes: cs, before: b }
+    }
+
+    fn resumed(self) -> State {
+        Self { ..self.machine(Mode::Running, {}, Before::Running), pw: false, bw: false, iw: false }
+    }
+
+    fn close_all(self) -> State {
+        if self.mode == Mode::Overlay { self.machine(release(self.before), {}, Before::Running) } else { self }
+    }
+
+    // Closes cause `c` on the machine.
+    fn close_cause(self, c: Cause) -> State {
+        if self.mode != Mode::Overlay {
+            self
+        } else if (self.causes - {c}).len() == 0 {
+            self.machine(release(self.before), {}, Before::Running)
+        } else {
+            self.machine(Mode::Overlay, self.causes - {c}, self.before)
+        }
+    }
+
+    action open_ov(self, c: Cause) -> State {
+        require self.board;
+        let s = if self.mode == Mode::Overlay {
+            self.machine(Mode::Overlay, self.causes | {c}, self.before)
+        } else {
+            self.machine(Mode::Overlay, {c}, self.before_of())
+        };
+        Self { ..s.quiet(), ui: self.ui | {c} }
+    }
+
+    action close_ov(self, c: Cause) -> State {
+        require self.board;
+        require c in self.ui || c == Menu;
+        Self { ..self.close_cause(c).quiet(), ui: self.ui - {c} }
+    }
+
+    action toggle(self) -> State {
+        require self.board && self.mode != Mode::Overlay;
+        let s = if self.mode == Mode::Running {
+            Self { ..self.machine(Mode::Player, {}, Before::Running), pw: true }
+        } else {
+            self.resumed()
+        };
+        s.quiet()
+    }
+
+    action blur(self) -> State {
+        require self.board && !self.room;
+        require self.mode == Mode::Running || self.mode == Mode::Overlay;
+        let s = if self.mode == Mode::Running {
+            Self { ..self.machine(Mode::Blur, {}, Before::Running), bw: true }
+        } else {
+            let nb = if BLUR_RANK { stronger(self.before, Before::Blur) } else { Before::Blur };
+            Self { ..self.machine(Mode::Overlay, self.causes, nb), bw: nb == Before::Blur }
+        };
+        s.quiet()
+    }
+
+    action focus(self) -> State {
+        require self.board && self.away();
+        let s = if self.mode == Mode::Blur {
+            self.machine(Mode::Running, {}, Before::Running)
+        } else {
+            self.machine(Mode::Overlay, self.causes, Before::Running)
+        };
+        Self { ..s.quiet(), bw: false }
+    }
+
+    action tick(self) -> State {
+        require self.board && (!TICK_GATE || !self.halted());
+        let s = Self {
+            ..self,
+            tick_paused: !self.room && self.mode != Mode::Running,
+            tick_ui: !self.room && self.ui.len() != 0,
+        };
+        any { s.keep(), s.severe() }
+    }
+
+    // clock.ts tick without an incident: the clock stays as it is.
+    action keep(self) -> State { self }
+
+    // clock.ts tick's `autoPaused` branch: SevereIncident.
+    action severe(self) -> State {
+        require !self.room && self.mode == Mode::Running;
+        Self { ..self.machine(Mode::Incident, {}, Before::Running), iw: true }
+    }
+
+    action era_step(self) -> State {
+        require self.board;
+        Self { ..self.quiet(), era: !self.era }
+    }
+
+    // Resumed that keeps an open overlay and drops what it held back.
+    fn resumed_keep_overlay(self) -> State {
+        if self.mode == Mode::Overlay {
+            Self { ..self.machine(Mode::Overlay, self.causes, Before::Running), pw: false, bw: false, iw: false }
+        } else {
+            self.resumed()
+        }
+    }
+
+    action easy_off(self) -> State {
+        require self.board && !self.away();
+        self.resumed_keep_overlay().quiet()
+    }
+
+    action exit(self) -> State {
+        require self.board && !self.room && !self.exited && self.ui.len() == 0;
+        let s = if self.mode == Mode::Overlay {
+            self
+        } else {
+            Self { ..self.machine(Mode::Player, {}, Before::Running), pw: true, bw: false, iw: false }
+        };
+        Self { ..s.quiet(), exited: true }
+    }
+
+    action frame(self) -> State {
+        require self.board && !self.exited;
+        Self { ..self.resumed_keep_overlay().quiet(), room: true }
+    }
+
+    action room_leave(self) -> State {
+        require self.room;
+        Self { ..self.close_cause(Menu).quiet(), room: false, ui: self.ui - {Menu} }
+    }
+
+    action leave_board(self) -> State {
+        require self.board && !self.room;
+        Self { ..self.close_all().quiet(), board: false, exited: false, ui: {} }
+    }
+
+    action continue_board(self) -> State {
+        require !self.board;
+        Self { ..self.resumed().quiet(), board: true, exited: false }
+    }
+
+    action next(self) -> State {
+        any {
+            any c: Cause { any { self.open_ov(c), self.close_ov(c) } },
+            self.toggle(), self.blur(), self.focus(), self.tick(), self.era_step(),
+            self.easy_off(), self.exit(), self.frame(), self.room_leave(),
+            self.leave_board(), self.continue_board()
+        }
+    }
+
+    fn reasons(self) -> Bool { self.pw || self.bw || self.iw || self.causes.len() != 0 }
+
+    // Promises the machine makes.
+
+    // The clock never runs while a reason holds.
+    fn no_early_resume(self) -> Bool {
+        self.mode == Mode::Running ==> (!self.pw && !self.bw && !self.iw && self.causes.len() == 0)
+    }
+
+    // The clock is never held once every reason is gone.
+    fn no_stuck_pause(self) -> Bool { self.mode != Mode::Running ==> self.reasons() }
+
+    // A blur, a focus or a closed overlay never undoes a player pause.
+    fn player_pause_kept(self) -> Bool {
+        self.pw ==> (self.mode == Mode::Player || (self.mode == Mode::Overlay && self.before == Before::Player))
+    }
+
+    // The overlay state always has a cause.
+    fn overlay_has_cause(self) -> Bool { self.mode == Mode::Overlay ==> self.causes.len() != 0 }
+
+    // Opening or closing the Era round changes nothing about the clock.
+    fn era_keeps_clock(self, next: State) -> Bool {
+        next.era != self.era ==>
+            (next.mode == self.mode && next.causes == self.causes && next.before == self.before)
+    }
+
+    // Promises of the code around the machine.
+
+    // The game never advances while the clock is paused, or behind an open overlay.
+    fn no_tick_while_paused(self) -> Bool { !self.tick_paused }
+    fn no_tick_behind_overlay(self) -> Bool { !self.tick_ui }
+
+    // An overlay on screen holds the clock, and a held clock has an overlay on screen.
+    fn overlay_visible_holds(self) -> Bool {
+        (self.board && !self.room && self.ui.len() != 0) ==> self.mode == Mode::Overlay
+    }
+    fn no_phantom_pause(self) -> Bool {
+        (self.board && !self.room && self.mode == Mode::Overlay) ==> self.ui.len() != 0
+    }
+}
+
+model code {
+    const TICK_GATE = true;
+    const BLUR_RANK = true;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::no_early_resume,
+        State::no_stuck_pause,
+        State::player_pause_kept,
+        State::overlay_has_cause,
+        State::no_tick_while_paused,
+        State::no_tick_behind_overlay,
+        State::overlay_visible_holds,
+        State::no_phantom_pause,
+    ];
+    step_properties = [State::era_keeps_clock];
+    deadlock = false;
+}
+
+// Drops the `clockPaused` gate in clock.ts `tick`, so a paused clock ticks.
+model no_tick_gate {
+    ..code;
+    const TICK_GATE = false;
+    expect = invariant(State::no_tick_while_paused);
+}
+
+// Drops `stronger`, so a blur on an overlay replaces the player pause it held back.
+model no_blur_rank {
+    ..code;
+    const BLUR_RANK = false;
+    expect = invariant(State::player_pause_kept);
+}

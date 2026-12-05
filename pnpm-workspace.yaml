@@ -39,7 +39,7 @@ minimumReleaseAgeExclude:
   - '@types/node@26.6.11'
   - '@vitest/browser-playwright@5.1.2'
   - effect@4.2.0
-  - everystate@0.4.6
+  - spock-cli@0.12.0
   - fast-check@4.11.0
   - lefthook-darwin-arm64@2.2.4
   - lefthook-darwin-x64@2.2.4

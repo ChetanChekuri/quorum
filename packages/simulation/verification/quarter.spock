@@ -1,0 +1,115 @@
+// The quarter's state (quarter-machine.ts), written by actions.ts `advanceEra` at the IPO
+// (Started, via quarters.ts `firstQuarter`), actions.ts `setGuidance` (GuidanceSet), and
+// quarters.ts `advanceQuarter` (Ended, once every 7 days).
+
+// true is the code: a new quarter opens guidance again (10-progression.md). false removes the guard.
+const REOPEN: Bool;
+// The last quarter a finite check explores. The proof leaves it unbound.
+const LAST: Int;
+
+type Phase = | NotStarted | AwaitingGuidance | Running
+
+struct State {
+    phase: Phase,
+    index: Int,
+    opened: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State { phase: NotStarted, index: 0, opened: false }
+    }
+
+    // firstQuarter: the IPO opens the first quarter with guidance.
+    action start(self) -> State {
+        require self.phase == NotStarted;
+        Self { ..self, phase: AwaitingGuidance, index: 1, opened: true }
+    }
+
+    // setGuidance: refused unless the phase is AwaitingGuidance.
+    action set_guidance(self) -> State {
+        require self.phase == AwaitingGuidance;
+        Self { ..self, phase: Running }
+    }
+
+    // advanceQuarter: the Ended event moves a started quarter to the next one.
+    action quarter_ends(self) -> State {
+        require self.phase == AwaitingGuidance || self.phase == Running;
+        let phase = if REOPEN { AwaitingGuidance } else { Running };
+        Self { ..self, index: self.index + 1, phase, opened: phase == AwaitingGuidance }
+    }
+
+    action next(self) -> State {
+        any { self.start(), self.set_guidance(), self.quarter_ends() }
+    }
+
+    fn bounded(self) -> Bool {
+        self.index <= LAST
+    }
+
+    // The player can set guidance at the start of every quarter (10-progression.md).
+    fn guidance_opens_each_quarter(self) -> Bool {
+        self.phase != NotStarted ==> self.opened
+    }
+}
+
+model code {
+    const LAST = 3;
+    const REOPEN = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::guidance_opens_each_quarter];
+    constraints = [State::bounded];
+    deadlock = false;
+}
+
+// Without the reopen, a new quarter starts Running with guidance closed.
+model no_reopen {
+    ..code;
+    const REOPEN = false;
+    expect = invariant(State::guidance_opens_each_quarter);
+}
+
+impl State {
+    // Strengthens the proof: quarters are counted from 1 once the IPO opens the first.
+    fn counted(self) -> Bool {
+        if self.phase == NotStarted { self.index == 0 && !self.opened } else { self.index >= 1 }
+    }
+
+    // A running quarter comes to an end and the next one opens guidance again.
+    fn guidance_reopens() -> Temporal {
+        leads_to(|s: State| s.phase == Running, |s: State| s.phase == AwaitingGuidance)
+    }
+}
+
+// The rule for every number of quarters.
+model proof {
+    const REOPEN = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::guidance_opens_each_quarter];
+    inductive = [State::guidance_opens_each_quarter, State::counted];
+    deadlock = false;
+}
+
+// The game clock keeps running, so `advanceQuarter` ends every quarter after 7 days.
+model reopens {
+    ..code;
+    properties = [State::guidance_reopens];
+    fairness = [weakly_fair(|s: State| s.quarter_ends())];
+}
+
+// Without the clock, a quarter may run forever with guidance closed.
+model reopens_without_clock {
+    ..reopens;
+    fairness = [];
+    expect = property(State::guidance_reopens);
+}
+
+// What test/quarter-model.test.ts plays: the IPO's `start` (quarters.ts `firstQuarter`, as
+// actions.ts `advanceEra` calls it) and the player's `set_guidance` are logged, and each Step of
+// the game is a line without an action. `phase` and `index` are observed.
+model played {
+    ..code;
+    const LAST = 1000;
+}

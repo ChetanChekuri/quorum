@@ -1,0 +1,190 @@
+// The Study queue (packages/simulation/src/study-machine.ts: `StudyQueue`, `studyQueueMachine`,
+// `phaseStep`, `queueStep`) as `advanceStudies` in studies.ts moves it: it cancels the Studies
+// whose Research is already in `researched` (Drop), ticks only the head (Tick) and sends Finished
+// when the head reaches 1. actions.ts `study` sends Added with the prerequisites the queue is
+// missing, `moveStudyTo` sends Moved, and `cancelStudy` sends Cancelled for the id and every
+// queued Study that needs it (`needs` in lookups.ts).
+// The queue holds up to three Research: a, b that needs a, and c that needs nothing. A Study is
+// Queued until Tick marks it Running; the model leaves out progress values, the Insight pools,
+// the stall checks, the booster and the Step events.
+
+// true is the code: Added drops the ids it brings from the queue before it inserts. false drops
+// that merge, a negative control.
+const MERGE: Bool;
+
+type Id = | A | B | C
+
+type Tag = | Empty | Working
+
+struct State {
+    q: Seq<Id>,
+    tag: Tag,
+    ticked: Option<Id>,
+    cancelled: Option<Id>,
+    cancels: Int,
+    finished: 0..=1,
+}
+
+// lookups.ts `needs`: b requires a; c requires nothing.
+fn needs(x: Id, y: Id) -> Bool { x == B && y == A }
+
+// actions.ts `study`: the prerequisites the Game is missing, then the id.
+fn chain(id: Id) -> Seq<Id> {
+    if needs(id, A) { [A, id] } else { [id] }
+}
+
+fn has(s: Seq<Id>, id: Id) -> Bool { any i in 0..s.len() { s[i] == id } }
+
+fn remove(s: Seq<Id>, ids: Set<Id>) -> Seq<Id> {
+    if s.len() == 0 {
+        s
+    } else if s.head() in ids {
+        remove(s.tail(), ids)
+    } else {
+        [s.head()] ++ remove(s.tail(), ids)
+    }
+}
+
+fn index(s: Seq<Id>, id: Id) -> Int { choose i in 0..s.len() { s[i] == id } }
+
+// moveStudy: swap one entry with its neighbour.
+fn swap(s: Seq<Id>, i: Int) -> Seq<Id> {
+    if i == 0 { [s[1], s[0]] ++ s.tail().tail() } else { [s.head()] ++ swap(s.tail(), i - 1) }
+}
+
+fn tag_of(s: Seq<Id>) -> Tag {
+    if s.len() == 0 { Empty } else { Working }
+}
+
+impl State {
+    action init() -> State {
+        State { q: [], tag: Empty, ticked: None, cancelled: None, cancels: 0, finished: 0 }
+    }
+
+    // The machine's `insert` and `remove` branches both pick Empty or Working from what is left,
+    // so the tag follows the length. actions.ts `study` / `filePostmortem`: Added with the missing
+    // prerequisites. `first` puts the chain at the head.
+    action add(self, id: Id, first: Bool) -> State {
+        require !has(self.q, id) || first;
+        let held = { x for x: Id if has(self.q, x) };
+        let fresh = remove(chain(id), held);
+        let added = if first { chain(id) } else { fresh };
+        let kept = remove(self.q, { x for x: Id if has(added, x) });
+        let q = if MERGE {
+            if first { added ++ kept } else { kept ++ added }
+        } else {
+            if first { chain(id) ++ self.q } else { self.q ++ added }
+        };
+        Self { ..self, q, tag: tag_of(q) }
+    }
+
+    // studies.ts `advanceStudies`: only the head Study ticks, and only while it is Running.
+    action tick(self) -> State {
+        require self.q.len() > 0;
+        Self { ..self, ticked: Some(self.q.head()) }
+    }
+
+    // studies.ts `advanceStudies`: Finished takes the head, and only the head.
+    action finish(self) -> State {
+        require self.q.len() > 0 && self.ticked == Some(self.q.head()) && self.finished < 1;
+        let q = self.q.tail();
+        Self { ..self, q, tag: tag_of(q), finished: self.finished + 1 }
+    }
+
+    // actions.ts `cancelStudy`: the id and every queued Study that needs it.
+    action cancel(self, id: Id) -> State {
+        require has(self.q, id);
+        let q = remove(self.q, { x for x: Id if x == id || needs(x, id) });
+        Self {
+            ..self,
+            q,
+            tag: tag_of(q),
+            cancelled: if id == A { Some(A) } else { None },
+            cancels: self.cancels + 1,
+        }
+    }
+
+    // studies.ts `advanceStudies`: it cancels the ids already in `researched`, and only those ids,
+    // so a queued Study that needs one of them stays.
+    action drop(self, id: Id) -> State {
+        require has(self.q, id);
+        let q = remove(self.q, {id});
+        Self { ..self, q, tag: tag_of(q) }
+    }
+
+    // actions.ts `moveStudy`: one step up or down, refused when the Study it crosses is one it
+    // needs.
+    action move_up(self, id: Id) -> State {
+        require has(self.q, id) && index(self.q, id) > 0;
+        let i = index(self.q, id);
+        require !needs(id, self.q[i - 1]);
+        Self { ..self, q: swap(self.q, i - 1) }
+    }
+
+    action move_down(self, id: Id) -> State {
+        require has(self.q, id) && index(self.q, id) < self.q.len() - 1;
+        let i = index(self.q, id);
+        require !needs(self.q[i + 1], id);
+        Self { ..self, q: swap(self.q, i) }
+    }
+
+    action next(self) -> State {
+        any {
+            any id: Id {
+                any {
+                    self.add(id, false), self.add(id, true), self.cancel(id), self.drop(id),
+                    self.move_up(id), self.move_down(id)
+                }
+            },
+            self.tick(),
+            self.finish()
+        }
+    }
+
+    fn bounded(self) -> Bool { self.q.len() <= 3 && self.cancels <= 1 }
+
+    // The queue never holds the same Research twice.
+    fn no_duplicates(self) -> Bool {
+        { self.q[i] for i in 0..self.q.len() }.len() == self.q.len()
+    }
+
+    // Working always has a current Study.
+    fn working_has_study(self) -> Bool { self.tag == Working ==> self.q.len() > 0 }
+
+    // Only the current Study ticks.
+    fn only_current_ticks(self, next: State) -> Bool {
+        (self.q.len() > 0 && next.ticked != self.ticked) ==> next.ticked == Some(self.q.head())
+    }
+
+    // Finished removes only the current Study.
+    fn finished_takes_current(self, next: State) -> Bool {
+        next.finished > self.finished ==> (self.q.len() > 0 && next.q == self.q.tail())
+    }
+
+    // Cancelling a prerequisite removes the queue children the code removes, and keeps the rest.
+    fn cancel_takes_children(self, next: State) -> Bool {
+        (next.cancels > self.cancels && next.cancelled == Some(A))
+            ==> (!has(next.q, B) && (has(self.q, C) ==> has(next.q, C)))
+    }
+}
+
+model code {
+    const MERGE = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::no_duplicates, State::working_has_study];
+    step_properties = [
+        State::only_current_ticks,
+        State::finished_takes_current,
+        State::cancel_takes_children,
+    ];
+    constraints = [State::bounded];
+    deadlock = false;
+}
+
+// Without the merge, Added can queue an id the queue already holds.
+model no_merge {
+    ..code;
+    const MERGE = false;
+    expect = invariant(State::no_duplicates);
+}

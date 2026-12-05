@@ -1,0 +1,89 @@
+// A client charges a card through a server and retries when the reply is lost.
+// Promise: the card is charged at most once, and the client eventually learns the charge went
+// through.
+
+// true: the server remembers the request key and does not charge again.
+const IDEMPOTENT: Bool;
+// Bound on how many times the client sends the request.
+const MAX_SENDS: Int;
+
+struct State {
+    // How many times the client has sent the request.
+    sent: 0..=MAX_SENDS,
+    // Requests on the wire, not yet handled by the server.
+    in_flight: 0..=MAX_SENDS,
+    // How many times the card was charged.
+    charges: 0..=MAX_SENDS,
+    // The server has recorded the request key.
+    seen: Bool,
+    // Replies on the wire, not yet read by the client.
+    replies: 0..=MAX_SENDS,
+    // The client knows the charge went through.
+    confirmed: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State { sent: 0, in_flight: 0, charges: 0, seen: false, replies: 0, confirmed: false }
+    }
+
+    // The client sends the request: the first time, or again after a timeout.
+    action send(self) -> State {
+        require !self.confirmed && self.sent < MAX_SENDS;
+        Self { ..self, sent: self.sent + 1, in_flight: self.in_flight + 1 }
+    }
+
+    // The server handles one request and replies.
+    action handle(self) -> State {
+        require self.in_flight > 0;
+        Self {
+            ..self,
+            in_flight: self.in_flight - 1,
+            charges: if IDEMPOTENT && self.seen { self.charges } else { self.charges + 1 },
+            seen: true,
+            replies: self.replies + 1,
+        }
+    }
+
+    // The network loses a reply. It never loses the last one the client can still get.
+    action lose_reply(self) -> State {
+        require self.replies > 0 && (self.sent < MAX_SENDS || self.in_flight + self.replies > 1);
+        Self { ..self, replies: self.replies - 1 }
+    }
+
+    // The client reads a reply.
+    action receive(self) -> State {
+        require self.replies > 0;
+        Self { ..self, replies: self.replies - 1, confirmed: true }
+    }
+
+    action next(self) -> State {
+        any { self.send(), self.handle(), self.lose_reply(), self.receive() }
+    }
+
+    fn charged_at_most_once(self) -> Bool { self.charges <= 1 }
+
+    fn eventually_confirmed() -> Temporal { eventually(|s: State| s.confirmed) }
+}
+
+model code {
+    const IDEMPOTENT = true;
+    const MAX_SENDS = 3;
+    init = State::init;
+    next = State::next;
+    invariants = [State::charged_at_most_once];
+    properties = [State::eventually_confirmed];
+    fairness = [
+        weakly_fair(|s: State| s.send()),
+        weakly_fair(|s: State| s.handle()),
+        weakly_fair(|s: State| s.receive()),
+    ];
+    deadlock = false;
+}
+
+// The server charges every request it handles, so a retry charges twice.
+model not_idempotent {
+    ..code;
+    const IDEMPOTENT = false;
+    expect = invariant(State::charged_at_most_once);
+}

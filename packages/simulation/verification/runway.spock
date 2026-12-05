@@ -1,0 +1,242 @@
+// Model of packages/simulation/src/runway.ts `advanceRunway` and `acceptBridge`,
+// run once per Step from step.ts. Money is whole units: one Tick is one Step,
+// and a calendar day is DAY ticks (the real Step is 0.1 s of a 1440 s day).
+
+const SALARY: Int;
+const DAY: Int;
+// false is the code: a bridge is offered only while none was offered before. true removes the guard.
+const RE_BRIDGE: Bool;
+// false is the code: a shutdown waits for a bridge offered on an earlier Step. true removes the guard.
+const SAME_STEP: Bool;
+
+type Node = | A | B
+
+type Bridge = | NotOffered | Offered | Taken
+
+fn nodes() -> Set<Node> { {A, B} }
+
+fn cost(n: Node) -> Int {
+    match n {
+        A => 2,
+        B => 3,
+    }
+}
+
+// Written out for the two Nodes, so the proof needs no recursion.
+fn sum_cost(s: Set<Node>) -> Int {
+    (if A in s { cost(A) } else { 0 }) + (if B in s { cost(B) } else { 0 })
+}
+
+fn billing(sh: Set<Node>) -> Set<Node> { nodes() - sh }
+
+// gross Burn, as `ledger.burn`
+fn burn(sh: Set<Node>) -> Int { SALARY + sum_cost(billing(sh)) }
+
+fn dearest(sh: Set<Node>) -> Node {
+    choose x in billing(sh) { all y in billing(sh) { cost(x) >= cost(y) } }
+}
+
+// runway.ts `shutdown`: shut the dearest billing Node until net Burn is 0 or none bills. Each
+// round shuts one Node, so two rounds shut both; written out so the proof needs no recursion.
+fn shut_one(sh: Set<Node>, rev: Int) -> Set<Node> {
+    if burn(sh) - rev <= 0 || billing(sh).len() == 0 {
+        sh
+    } else {
+        sh | {dearest(sh)}
+    }
+}
+
+fn shutdown(sh: Set<Node>, rev: Int) -> Set<Node> {
+    shut_one(shut_one(sh, rev), rev)
+}
+
+struct State {
+    cash: Int,
+    bridge: Bridge,
+    grant: Int,
+    gone: Set<Node>,
+    offers: Int,
+    accepts: Int,
+    runway_shut: Bool,
+    just_shut: Bool,
+    last_rev: Int,
+    offer_and_shut: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            cash: 6,
+            bridge: NotOffered,
+            grant: 0,
+            gone: {},
+            offers: 0,
+            accepts: 0,
+            runway_shut: false,
+            just_shut: false,
+            last_rev: 0,
+            offer_and_shut: false,
+        }
+    }
+
+    // One Step: Cash moves by revenue minus Burn, then `advanceRunway` runs on the new Cash.
+    fn tick(self, rev: Int) -> State {
+        let b = burn(self.gone);
+        let c = self.cash + rev - b;
+        let can_offer = if RE_BRIDGE { self.bridge != Offered } else { self.bridge == NotOffered };
+        let offered = can_offer && c <= -b * DAY;
+        let br = if offered { Offered } else { self.bridge };
+        let shut = (if SAME_STEP { br } else { self.bridge }) == Offered && c <= -b * DAY * 3;
+        Self {
+            ..self,
+            cash: c,
+            bridge: if shut { Taken } else { br },
+            grant: if offered { b * DAY * 3 } else { self.grant },
+            offers: if offered { self.offers + 1 } else { self.offers },
+            gone: if shut { shutdown(self.gone, rev) } else { self.gone },
+            runway_shut: self.runway_shut || shut,
+            just_shut: shut,
+            last_rev: rev,
+            offer_and_shut: offered && shut,
+        }
+    }
+
+    action tick_without_revenue(self) -> State { self.tick(0) }
+    action tick_earning_little(self) -> State { self.tick(2) }
+    action tick_earning_much(self) -> State { self.tick(5) }
+
+    action accept_bridge(self) -> State {
+        require self.bridge == Offered;
+        Self {
+            ..self,
+            cash: self.cash + self.grant,
+            bridge: Taken,
+            accepts: self.accepts + 1,
+            just_shut: false,
+            offer_and_shut: false,
+        }
+    }
+
+    // The player sells a Node, or places one back while Cash is positive.
+    action sell(self, n: Node) -> State {
+        require !(n in self.gone);
+        Self { ..self, gone: self.gone | {n}, just_shut: false, offer_and_shut: false }
+    }
+
+    action place(self, n: Node) -> State {
+        require n in self.gone && self.cash > 0;
+        Self { ..self, gone: self.gone - {n}, just_shut: false, offer_and_shut: false }
+    }
+
+    action next(self) -> State {
+        any {
+            self.tick_without_revenue(), self.tick_earning_little(), self.tick_earning_much(),
+            self.accept_bridge(),
+            any n: Node { self.sell(n) },
+            any n: Node { self.place(n) }
+        }
+    }
+
+    fn bounded(self) -> Bool {
+        self.cash >= -90 && self.cash <= 90
+    }
+
+    fn offered_once(self) -> Bool {
+        self.offers <= 1
+    }
+
+    // The grant and the dilution are taken at most once.
+    fn taken_once(self) -> Bool {
+        self.accepts <= 1
+    }
+
+    // A bridge that was accepted never leads to a runway shutdown (09 "Runway and running out of Cash").
+    fn no_shutdown_after_accept(self) -> Bool {
+        !(self.accepts > 0 && self.runway_shut)
+    }
+
+    // After a shutdown, net Burn is zero or nothing bills.
+    fn shutdown_stops(self) -> Bool {
+        self.just_shut ==> (burn(self.gone) - self.last_rev <= 0 || billing(self.gone).len() == 0)
+    }
+
+    // The player always gets a Step to answer the offer.
+    fn answer_window(self) -> Bool {
+        !self.offer_and_shut
+    }
+}
+
+model code {
+    const SALARY = 1;
+    const DAY = 3;
+    const RE_BRIDGE = false;
+    const SAME_STEP = false;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::offered_once,
+        State::taken_once,
+        State::no_shutdown_after_accept,
+        State::shutdown_stops,
+        State::answer_window,
+    ];
+    constraints = [State::bounded];
+    deadlock = false;
+}
+
+// A bridge already taken is offered again.
+model re_bridge {
+    ..code;
+    const RE_BRIDGE = true;
+    expect = invariant(State::offered_once);
+}
+
+// The shutdown runs on the Step that makes the offer, before the player can answer it.
+model same_step {
+    ..code;
+    const SAME_STEP = true;
+    expect = invariant(State::answer_window);
+}
+
+// Salaries are not negative, and a day is at least one Step.
+fn sizes_sane() -> Bool { SALARY >= 0 && DAY >= 1 }
+
+impl State {
+    // Strengthens the proof: `offers` and `accepts` are what `bridge` says happened, a runway
+    // shutdown takes the bridge, an accepted bridge is Taken, no grant comes before the offer, Cash
+    // before the offer is above the offer line, and revenue is one of the three.
+    fn bridge_counts(self) -> Bool {
+        self.offers >= 0 && self.offers <= 1 && self.accepts >= 0 && self.accepts <= 1
+            && ((self.offers == 0) == (self.bridge == NotOffered))
+            && (self.accepts == 1 ==> (self.bridge == Taken && !self.runway_shut))
+            && (self.runway_shut ==> (self.bridge == Taken && self.accepts == 0))
+            && (self.just_shut ==> self.runway_shut)
+            && (self.bridge == NotOffered ==> (self.grant == 0 && self.cash > -burn({}) * DAY))
+            && (self.last_rev == 0 || self.last_rev == 2 || self.last_rev == 5)
+    }
+}
+
+// The rules for every salary, every day length, any Cash and every length of run.
+model proof {
+    const RE_BRIDGE = false;
+    const SAME_STEP = false;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::offered_once,
+        State::taken_once,
+        State::no_shutdown_after_accept,
+        State::shutdown_stops,
+        State::answer_window,
+    ];
+    assumptions = [sizes_sane];
+    inductive = [
+        State::offered_once,
+        State::taken_once,
+        State::no_shutdown_after_accept,
+        State::shutdown_stops,
+        State::answer_window,
+        State::bridge_counts,
+    ];
+    deadlock = false;
+}

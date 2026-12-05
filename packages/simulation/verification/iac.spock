@@ -1,0 +1,158 @@
+// `Game.iac` (packages/simulation/src/state.ts: `Iac = NotChosen | Chosen { tool, until, sync }`)
+// as packages/simulation/src/mirror.ts moves it. `pickIacTool` goes from NotChosen to Chosen, and
+// a switch sets `until = time + IAC_SWITCH_MINUTES` and resets every Mirror's sync to InSync.
+// `setSyncMode` needs a tool already chosen (and the `gitops` Research for a mode; the model
+// assumes the player has it). `switchLeft` is `max(0, until - time)`. `applyRefusal` is the gate
+// in front of `applyMirror` and `advanceMirrors`: no tool, a switch in flight, an Apply landing,
+// unread drift and the price all refuse.
+// SWITCH_GUARD = true is the code: an Apply waits for `switchLeft` to reach 0. false drops
+// that wait, a negative control. The plan itself, the drift, the cash and the price are outside
+// this model; `land` is `advanceMirrors` landing an Apply whose `readyAt` has passed.
+// PICK_GUARD = true is the code: `pickIacTool` refuses while any Mirror is Applying. false
+// drops that refusal, which lets a pick reset the Mirror to InSync and lose the Apply.
+// `sync` is None for no sync mode.
+
+// true is the code: an Apply waits for the tool switch. false drops the wait.
+const SWITCH_GUARD: Bool;
+// true is the code: a pick waits for a landing Apply. false drops the refusal.
+const PICK_GUARD: Bool;
+
+type Tool = | Terraform | Pulumi
+type Mode = | All | Staged
+type Mirror = | InSync | Applying
+
+struct State {
+    chosen: Bool,
+    tool: Tool,
+    until: Int,
+    time: 0..=2,
+    sync: Option<Mode>,
+    mirror: Mirror,
+    ready_at: Int,
+    applies: Int,
+    picks: Int,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            chosen: false,
+            tool: Terraform,
+            until: 0,
+            time: 0,
+            sync: None,
+            mirror: InSync,
+            ready_at: 0,
+            applies: 0,
+            picks: 0,
+        }
+    }
+
+    // mirror.ts `switchLeft`: minutes left on a tool switch (IAC_SWITCH_MINUTES is a calendar day).
+    fn switch_left(self) -> Int {
+        if self.chosen { self.until - self.time } else { 0 }
+    }
+
+    // mirror.ts `pickIacTool`: the tool is refused while a switch is in flight or a Mirror is
+    // applying, a switch starts the clock, and every Mirror drops its sync state.
+    action pick(self, t: Tool) -> State {
+        require !(self.chosen && self.tool == t);
+        require self.switch_left() <= 0;
+        require !PICK_GUARD || self.mirror != Applying;
+        require self.picks < 2;
+        Self {
+            ..self,
+            chosen: true,
+            tool: t,
+            until: if self.chosen { self.time + 2 } else { self.time },
+            mirror: InSync,
+            picks: self.picks + 1,
+        }
+    }
+
+    // mirror.ts `setSyncMode`: refused until a tool is chosen.
+    action set_mode(self, m: Option<Mode>) -> State {
+        require self.chosen;
+        Self { ..self, sync: m }
+    }
+
+    // The clock.
+    action tick(self) -> State {
+        require self.time < 2;
+        Self { ..self, time: self.time + 1 }
+    }
+
+    // mirror.ts `applyRefusal` then `applyMirror`: an Apply starts only with a tool, no switch in
+    // flight and no Apply already landing.
+    action apply(self) -> State {
+        require self.chosen;
+        require !SWITCH_GUARD || self.switch_left() <= 0;
+        require self.mirror != Applying;
+        require self.applies < 2;
+        Self { ..self, mirror: Applying, ready_at: self.time + 2, applies: self.applies + 1 }
+    }
+
+    // mirror.ts `advanceMirrors`: an Apply lands once its time has passed.
+    action land(self) -> State {
+        require self.mirror == Applying;
+        require self.time >= self.ready_at;
+        Self { ..self, mirror: InSync }
+    }
+
+    action next(self) -> State {
+        any {
+            any t: Tool { self.pick(t) },
+            self.set_mode(None), self.set_mode(Some(All)), self.set_mode(Some(Staged)),
+            self.tick(), self.apply(), self.land()
+        }
+    }
+
+    fn bounded(self) -> Bool { self.applies <= 2 && self.picks <= 2 }
+
+    // A sync mode can only be set after a tool is chosen.
+    fn sync_needs_tool(self) -> Bool { self.sync == None || self.chosen }
+
+    // A tool switch blocks Apply until its switch time passes.
+    fn switch_blocks_apply(self, next: State) -> Bool {
+        next.applies > self.applies ==> self.until <= self.time
+    }
+
+    // A Mirror cannot apply while a previous Apply is landing.
+    fn no_apply_while_landing(self, next: State) -> Bool {
+        next.applies > self.applies ==> self.mirror != Applying
+    }
+
+    // A tool pick waits while a Mirror is landing an Apply.
+    fn pick_waits_for_landing(self, next: State) -> Bool {
+        next.picks > self.picks ==> self.mirror != Applying
+    }
+}
+
+model code {
+    const SWITCH_GUARD = true;
+    const PICK_GUARD = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::sync_needs_tool];
+    step_properties = [
+        State::switch_blocks_apply,
+        State::no_apply_while_landing,
+        State::pick_waits_for_landing,
+    ];
+    constraints = [State::bounded];
+    deadlock = false;
+}
+
+// An Apply starts while a tool switch is still in flight.
+model no_switch_wait {
+    ..code;
+    const SWITCH_GUARD = false;
+    expect = step_property(State::switch_blocks_apply);
+}
+
+// A pick lands while a Mirror is applying, resets it to InSync and loses the Apply.
+model no_pick_wait {
+    ..code;
+    const PICK_GUARD = false;
+    expect = step_property(State::pick_waits_for_landing);
+}

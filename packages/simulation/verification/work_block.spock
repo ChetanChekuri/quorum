@@ -1,0 +1,160 @@
+// One work item's `block` (packages/simulation/src/work-item-machine.ts: Free | Blocked |
+// Approved | Held) and what the team does with it (packages/simulation/src/work.ts):
+// `advanceTeam` takes an item only when it is `takeable` (not Held, not Blocked), blocks a Free
+// item that needs the player's answer, pays work into the item it holds, and then completes every
+// Free or Approved item whose `spent` reached `cost`. actions.ts `cancelItem` sends Held,
+// `resumeItem` sends Resumed, `approveBlock` sends Approved, and `rushItem` pays Dev Hours in.
+// `Unblocked` is declared but nothing sends it, and Later only moves `remindAt`. `cost` is COST
+// units of work (1 in the finite models, unbound in the proof), a team pays one a turn, the
+// item is assumed to be worked by a team whenever it is takeable, and an unassigned cancel, which
+// deletes the item, is outside this model.
+
+// true is the code: `rushItem` refuses a Blocked or Held item. false drops the refusal.
+const RUSH_GUARD: Bool;
+
+const COST: Int;
+
+type Block = | Free | Blocked | Approved | Held
+
+struct State {
+    block: Block,
+    spent: 0..=COST,
+    rushed: 0..=1,
+    done: 0..=1,
+    assigned: Bool,
+}
+
+fn takeable(b: Block) -> Bool { b == Free || b == Approved }
+
+impl State {
+    action init() -> State {
+        State { block: Free, spent: 0, rushed: 0, done: 0, assigned: false }
+    }
+
+    // work.ts `advanceTeam`: a team takes a takeable item.
+    action assign(self) -> State {
+        require !self.assigned && takeable(self.block);
+        Self { ..self, assigned: true }
+    }
+
+    // work.ts `advanceTeam`: a Free item that needs an answer becomes Blocked before any work.
+    action block(self) -> State {
+        require self.block == Free && self.spent == 0;
+        Self { ..self, block: Blocked }
+    }
+
+    // actions.ts `approveBlock`.
+    action approve(self) -> State {
+        require self.block == Blocked;
+        Self { ..self, block: Approved }
+    }
+
+    // actions.ts `cancelItem`: it holds an item a team has, and the team lets go of it.
+    action hold(self) -> State {
+        require self.assigned && self.block != Held;
+        Self { ..self, block: Held, assigned: false }
+    }
+
+    // actions.ts `resumeItem`.
+    action resume(self) -> State {
+        require self.block == Held;
+        Self { ..self, block: Free }
+    }
+
+    // work.ts `advanceTeam`: the team pays work into the item it holds.
+    action work(self) -> State {
+        require self.assigned && takeable(self.block) && self.spent < COST;
+        Self { ..self, spent: self.spent + 1 }
+    }
+
+    // actions.ts `rushItem`: Dev Hours pay the item.
+    action rush(self) -> State {
+        require !RUSH_GUARD || takeable(self.block);
+        require self.spent < COST;
+        Self { ..self, spent: COST, rushed: 1 }
+    }
+
+    // work.ts `advanceTeam`: every Free or Approved item at `spent = cost` is completed.
+    action finish(self) -> State {
+        require self.spent == COST && self.done == 0 && takeable(self.block);
+        Self { ..self, done: 1 }
+    }
+
+    action next(self) -> State {
+        any {
+            self.assign(), self.block(), self.approve(), self.hold(),
+            self.resume(), self.work(), self.rush(), self.finish()
+        }
+    }
+
+    // A Held item is never rushed or worked.
+    fn held_never_worked(self, next: State) -> Bool {
+        self.block == Held ==> (next.spent == self.spent && next.rushed == self.rushed)
+    }
+
+    // A Blocked item never finishes.
+    fn blocked_never_finishes(self, next: State) -> Bool {
+        self.block == Blocked ==> next.done == self.done
+    }
+
+    // Only an Approved or Free item can finish.
+    fn only_approved_or_free_finishes(self, next: State) -> Bool {
+        next.done > self.done ==> takeable(self.block)
+    }
+}
+
+model code {
+    const COST = 1;
+    const RUSH_GUARD = true;
+    init = State::init;
+    next = State::next;
+    step_properties = [
+        State::held_never_worked,
+        State::blocked_never_finishes,
+        State::only_approved_or_free_finishes,
+    ];
+    deadlock = false;
+}
+
+// The old code refused only a Spike, so a Held item could be paid and then finished.
+model old_rush_guard {
+    ..code;
+    const RUSH_GUARD = false;
+    expect = step_property(State::held_never_worked);
+}
+
+
+// An item costs at least one unit of work.
+fn cost_positive() -> Bool { COST >= 1 }
+
+impl State {
+    // Strengthens the proof: work stays within the cost, and only a paid item is done.
+    fn paid_before_done(self) -> Bool {
+        self.spent >= 0 && self.spent <= COST && (self.done == 1 ==> self.spent == COST)
+    }
+}
+
+// The rules for every cost and every length of run.
+model proof {
+    const RUSH_GUARD = true;
+    init = State::init;
+    next = State::next;
+    step_properties = [
+        State::held_never_worked,
+        State::blocked_never_finishes,
+        State::only_approved_or_free_finishes,
+    ];
+    assumptions = [cost_positive];
+    inductive = [State::paid_before_done];
+    deadlock = false;
+}
+
+// What test/work-block-model.test.ts plays on the real code: the player's `rush`, `hold`
+// (cancelItem on an item a team has), `resume` and `approve` are logged, and each `step` of the
+// game is a line without an action. The team's moves inside `step` are not logged. `spent` is
+// observed as 1 once the item is paid in full, `done` once it left the backlog; `rushed` and
+// `assigned` are not observed (`assignments()` is computed on each read, not kept).
+model played {
+    ..code;
+    hidden = [State::assign, State::block, State::work, State::finish];
+}

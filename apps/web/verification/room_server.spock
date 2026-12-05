@@ -1,0 +1,717 @@
+// The backend Room as a whole: the lifecycle (room-lifecycle-machine.ts), the vote
+// (packages/simulation/src/vote-machine.ts), the seats and the sockets, and the Durable Object
+// that schedules the alarm (apps/backend/src/platform/room-object.ts), in one model.
+// RoomLifecycle and RoomVote check each part alone; this one checks them moving together.
+//
+// Variables. `exists` is `this.state !== null`. `phase` and `since` are `state.lifecycle`. `seats`
+// are `state.seats`, `owner` is `state.ownerSeat` (None is the empty string `openRoom` starts
+// with). `vote`, `kind` and `yes` are `state.vote` (Idle or Open) with the open vote's kind and its
+// yes ballots; the noes and the Game are outside the model (a no ballot only removes a yes).
+// `sock[k]` is socket k of `ctx.getWebSockets()`: Off (not attached), Accepted (attachment seat
+// ''), or Seated with the seat id in its attachment. `closing` holds sockets the server has
+// asked to close (`end`, `close(4000)`, `rest`) whose `webSocketClose` has not run yet: they still
+// count in `getWebSockets()` and hold their attachment unless `hello` reset it
+// (`MOVE_CLEARS_SEAT`). A closing socket sends nothing, except a Ballot already in flight (see
+// `ballot`); `kick`'s `end` keeps the kicked socket's attachment, so that Ballot carries the
+// removed seat. `alarm` is the storage alarm: Unset, Ticking
+// (`now + ALARM_MS`) or IdleAlarm (`since + ROOM_IDLE_MS + 1s`, due at `due`). `now` is the wall clock,
+// one tick; `expired` stands for `now - since > ROOM_IDLE_MS`. `wakes` is the Durable Object
+// restarts, one. `last` is a ghost that records what the last step did, so the rules can say "an
+// intent landed in a Room that was not Live". Every handler is one step: Durable Object input
+// gates hold other events back while it awaits storage. `save` always runs, so the model's state
+// is the stored state.
+//
+// Actions and the code each stands for. `tick`: wall time. `wake`: the object restarts; the
+// constructor restores the Room (`storedRoom`, `restoreRoom`), no socket is attached, the alarm
+// stays set. `connect`: `fetch` accepts a socket unless the Room is gone or Ended. `hello`:
+// `webSocketMessage` Hello -> `hello` -> `enter`/`join`/`watching` (Ended -> 'closed', expired ->
+// 'stale', gone -> 'removed'; each ends the socket), the other sockets of that seat close with
+// 4000, then `schedule`. `part`: `webSocketClose`/`webSocketError` -> `part`: `leave` for the
+// socket's seat (a socket with no seat only calls `rest`), then `rest` + `stop` when no seat is
+// left, else `schedule`. `alarm`: `alarm`: clear an expired Room nobody holds; `stop` for a Room
+// that is not Live or has no socket; else `advanceNow` (which may close the vote at its deadline)
+// and `setAlarm` ALARM_MS. `info`: `info` clears an expired Room. `intents`: `intents` ->
+// `advanceNow`, `apply` (refuses unless Live), `schedule`. `start_vote`: `startVote` (Live, no
+// vote open, the seat is held). `ballot`: `ballot` -> `advanceNow`, `ballot` (the seat must hold a
+// seat; `votePasses`; an exit sends Ended, then `deleteAlarm`). `hand_over`: `handOver`: every
+// socket but the owner's closes, then `clear`. `kick`: `kick` (owner seat only, then `leave`; no
+// `schedule`, no `stop`). `take_offline`: `takeOffline`: `Final`, every socket closes, `clear`.
+// `stop`, `schedule`, `resting` and `leave` are the helpers below, line by line.
+// MAX_CATCH_UP_STEPS, `owe` and the Game's own steps (`advance`'s loop), seat limits ('full'), the
+// vote's id gate and `Speed` are outside the model, and a seat id is the one a socket sends, so
+// there are no hash clashes. A `wake` here drops sockets; the real runtime may keep hibernated
+// sockets, which is a subset. `publish` after a clear is outside the model.
+//
+// Constants remove one guard each. `REFUSE_ENDED` = true is `join`'s `closed` refusal; false lets
+// a Join land in an Ended Room. `APPLY_NEEDS_LIVE` = true is `apply`'s `lifecycle._tag !== 'Live'`
+// refusal (and `intents`' Ended check); false lets an intent land in any Room.
+// `BALLOT_CHECKS_SEAT` = true is `ballot`'s `state.seats.some(...)`; false counts a ballot from a
+// socket whose seat was removed. `CLOSE_VOTE_ON_EMPTY` = true is `leave` setting the vote to Idle
+// when the last seat goes. `REARM` = true is `schedule` and `alarm` calling `setAlarm`; false
+// forgets to. `OWNER_GATE_STRICT` = true is `isOwner`: the owner is set and equals the socket's
+// seat; false is the old test `seatOf(ws) !== ownerSeat`, which a socket with no seat passes
+// before the owner has joined (both are ''). `MOVE_CLEARS_SEAT` = true is `hello` resetting the
+// attachment of the sockets it closes with 4000, so their `part` leaves no seat; false lets that
+// `part` remove the seat the new socket holds.
+
+type Seat;
+type Sock;
+
+const OWNER: Seat;
+
+const REFUSE_ENDED: Bool;
+const APPLY_NEEDS_LIVE: Bool;
+const BALLOT_CHECKS_SEAT: Bool;
+const CLOSE_VOTE_ON_EMPTY: Bool;
+const REARM: Bool;
+const OWNER_GATE_STRICT: Bool;
+const MOVE_CLEARS_SEAT: Bool;
+
+type Phase = | Live | Abandoned | Idle | Ended
+type Kind = | Fund | Exit
+// The vote machine's Idle, named Closed so it does not clash with the Phase.
+type Vote = | Closed | Open
+type Attachment = | Off | Accepted | Seated(Seat)
+type Alarm = | Unset | Ticking | IdleAlarm
+type What = | NoStep | Join | Intent | Ballot | Kick | TakeOffline
+
+struct Last {
+    what: What,
+    seated: Bool,
+    phase: Phase,
+    expired: Bool,
+    by_owner: Bool,
+}
+
+// The part of the state that the Room handlers read and write: `Cur` and `Assign` in the TLA+.
+struct Room {
+    exists: Bool,
+    phase: Phase,
+    since: Int,
+    seats: Set<Seat>,
+    owner: Option<Seat>,
+    vote: Vote,
+    kind: Option<Kind>,
+    yes: Set<Seat>,
+    alarm: Alarm,
+    due: Int,
+}
+
+// The field types are TypeOK.
+struct State {
+    exists: Bool,
+    phase: Phase,
+    since: 0..=1,
+    now: 0..=1,
+    seats: Set<Seat>,
+    owner: Option<Seat>,
+    sock: Map<Sock, Attachment>,
+    closing: Set<Sock>,
+    alarm: Alarm,
+    due: 0..=2,
+    vote: Vote,
+    kind: Option<Kind>,
+    yes: Set<Seat>,
+    wakes: 0..=1,
+    last: Last,
+}
+
+fn no_last() -> Last {
+    Last { what: NoStep, seated: true, phase: Idle, expired: false, by_owner: true }
+}
+
+// room-object.ts `nobody`.
+fn nobody(sk: Map<Sock, Attachment>) -> Bool {
+    all k in sk.keys() { sk[k] == Off }
+}
+
+fn not_off(sk: Map<Sock, Attachment>) -> Set<Sock> {
+    { k for k in sk.keys() if sk[k] != Off }
+}
+
+// room-object.ts `clear`: deleteAlarm, deleteAll, state = null.
+fn cleared() -> Room {
+    Room {
+        exists: false,
+        phase: Idle,
+        since: 0,
+        seats: {},
+        owner: None,
+        vote: Closed,
+        kind: None,
+        yes: {},
+        alarm: Unset,
+        due: 0,
+    }
+}
+
+fn close_vote(r: Room) -> Room {
+    Room { ..r, vote: Closed, kind: None, yes: {} }
+}
+
+// room-lifecycle-machine.ts: the events and the states that handle them.
+fn joined(r: Room) -> Room {
+    if r.phase == Idle || r.phase == Abandoned { Room { ..r, phase: Live } } else { r }
+}
+
+fn ended_event(r: Room) -> Room {
+    if r.phase == Live || r.phase == Abandoned { Room { ..r, phase: Ended } } else { r }
+}
+
+impl State {
+    fn cur(self) -> Room {
+        Room {
+            exists: self.exists,
+            phase: self.phase,
+            since: self.since,
+            seats: self.seats,
+            owner: self.owner,
+            vote: self.vote,
+            kind: self.kind,
+            yes: self.yes,
+            alarm: self.alarm,
+            due: self.due,
+        }
+    }
+
+    fn assign(self, r: Room) -> State {
+        Self {
+            ..self,
+            exists: r.exists,
+            phase: r.phase,
+            since: r.since,
+            seats: r.seats,
+            owner: r.owner,
+            vote: r.vote,
+            kind: r.kind,
+            yes: r.yes,
+            alarm: r.alarm,
+            due: r.due,
+        }
+    }
+
+    // room.ts `expired`.
+    fn expired(self, r: Room) -> Bool {
+        (r.phase == Idle || r.phase == Abandoned) && self.now > r.since
+    }
+
+    // room-lifecycle-machine.ts Emptied.
+    fn emptied(self, r: Room) -> Room {
+        if r.phase == Live || r.phase == Abandoned {
+            Room { ..r, phase: Idle, since: self.now }
+        } else {
+            r
+        }
+    }
+
+    // room.ts `leave`: drops the seat and its ballot, closes the vote with the last seat, and
+    // sends Emptied or Joined. A seat that is not held changes nothing.
+    fn leave_seat(self, r: Room, s: Seat) -> Room {
+        if !(s in r.seats) {
+            r
+        } else {
+            let sn = r.seats - {s};
+            let r1 = if sn.len() == 0 && CLOSE_VOTE_ON_EMPTY {
+                close_vote(Room { ..r, seats: sn })
+            } else {
+                Room { ..r, seats: sn, yes: r.yes - {s} }
+            };
+            if sn.len() == 0 { self.emptied(r1) } else { joined(r1) }
+        }
+    }
+
+    // room-object.ts `stop`: an Ended Room with no socket is cleared; otherwise `resting` (Live ->
+    // Idle with no seat, Abandoned with seats; Abandoned with no seat -> Idle) and the idle alarm.
+    fn stop(self, r: Room, sk: Map<Sock, Attachment>) -> Room {
+        if r.phase == Ended {
+            if nobody(sk) { cleared() } else { r }
+        } else {
+            let n = r.seats.len();
+            let p = if r.phase == Live {
+                if n == 0 { Idle } else { Abandoned }
+            } else if r.phase == Abandoned && n == 0 {
+                Idle
+            } else {
+                r.phase
+            };
+            let s2 = if p != r.phase { self.now } else { r.since };
+            Room { ..r, phase: p, since: s2, alarm: IdleAlarm, due: s2 + 1 }
+        }
+    }
+
+    // room-object.ts `schedule`.
+    fn schedule(self, r: Room, sk: Map<Sock, Attachment>) -> Room {
+        if r.phase == Live && !nobody(sk) {
+            if REARM { Room { ..r, alarm: Ticking } } else { r }
+        } else if nobody(sk) {
+            self.stop(r, sk)
+        } else {
+            Room { ..r, alarm: Unset }
+        }
+    }
+
+    // room.ts `advance` inside `advanceNow`: a Live Room may reach an open vote's deadline.
+    fn advanced(self, r: Room) -> Set<Room> {
+        if r.phase == Live && r.vote == Open { {r, close_vote(r)} } else { {r} }
+    }
+
+    // `seatOf(ws) !== ownerSeat` in `kick`, `takeOffline` and `speed`, passed.
+    fn auth(self, k: Sock) -> Bool {
+        (self.sock[k] == Accepted && self.owner == None && !OWNER_GATE_STRICT)
+            || match self.sock[k] {
+                Seated(s) => self.owner == Some(s),
+                _ => false,
+            }
+    }
+
+    action init() -> State {
+        // publish: openRoom, Idle, empty, no owner yet.
+        State {
+            exists: true,
+            phase: Idle,
+            since: 0,
+            now: 0,
+            seats: {},
+            owner: None,
+            sock: { k -> Off for k: Sock },
+            closing: {},
+            alarm: IdleAlarm,
+            due: 1,
+            vote: Closed,
+            kind: None,
+            yes: {},
+            wakes: 0,
+            last: no_last(),
+        }
+    }
+
+    // room-object.ts `publish` as the code has it: it saves the Room and sets no alarm, so a Room
+    // nobody joins has none until a socket leaves (the directory's `info` clears it once expired).
+    // The `played` model starts here; `init` arms the idle alarm.
+    action published() -> State {
+        State {
+            exists: true,
+            phase: Idle,
+            since: 0,
+            now: 0,
+            seats: {},
+            owner: None,
+            sock: { k -> Off for k: Sock },
+            closing: {},
+            alarm: Unset,
+            due: 0,
+            vote: Closed,
+            kind: None,
+            yes: {},
+            wakes: 0,
+            last: no_last(),
+        }
+    }
+
+    // Wall time passes.
+    action tick(self) -> State {
+        require self.now < 1;
+        Self { ..self, now: self.now + 1 }
+    }
+
+    // room-object.ts constructor: the object restarts; the Room is restored, no socket is attached.
+    action wake(self) -> State {
+        require self.wakes < 1 && !(self.exists && self.phase == Ended);
+        require not_off(self.sock).len() > 0;
+        Self {
+            ..self,
+            sock: { k -> Off for k: Sock },
+            closing: {},
+            wakes: self.wakes + 1,
+            last: no_last(),
+        }
+    }
+
+    // room-object.ts `fetch`.
+    action connect(self, k: Sock) -> State {
+        require self.exists && self.phase != Ended && self.sock[k] == Off;
+        Self { ..self, sock: self.sock.update(k, Accepted), last: no_last() }
+    }
+
+    // room-object.ts `hello`, `enter`, `join`, `watching`, then `schedule`.
+    action hello(self, k: Sock, s: Seat) -> State {
+        require self.sock[k] == Accepted && !(k in self.closing);
+        if !self.exists || (REFUSE_ENDED && self.phase == Ended) || self.expired(self.cur()) {
+            // `end(ws, ...)`
+            Self { ..self, closing: self.closing | {k}, last: no_last() }
+        } else {
+            let sk = self.sock.update(k, Seated(s));
+            let j = joined(Room {
+                ..self.cur(),
+                seats: self.seats | {s},
+                owner: if s == OWNER { Some(OWNER) } else { self.owner },
+            });
+            let moved = self.assign(self.schedule(j, sk));
+            Self {
+                ..moved,
+                sock: if MOVE_CLEARS_SEAT {
+                    { i -> (if i != k && self.sock[i] == Seated(s) { Accepted } else { sk[i] }) for i: Sock }
+                } else {
+                    sk
+                },
+                // close(4000)
+                closing: self.closing | { i for i: Sock if i != k && self.sock[i] == Seated(s) },
+                last: Last {
+                    what: Join,
+                    seated: true,
+                    phase: self.phase,
+                    expired: false,
+                    by_owner: true,
+                },
+            }
+        }
+    }
+
+    // room-object.ts `part`: a socket closes (a client leaves, drops, or the server's close
+    // completes).
+    action part(self, k: Sock) -> State {
+        require self.sock[k] != Off;
+        let att = self.sock[k];
+        let sk = self.sock.update(k, Off);
+        let cl0 = self.closing - {k};
+        let base = Self { ..self, sock: sk, last: no_last() };
+        if !self.exists {
+            Self { ..base, closing: cl0 }
+        } else {
+            match att {
+                Off => base,
+                // `rest`
+                Accepted => Self {
+                    ..base,
+                    closing: if self.seats.len() == 0 { cl0 | not_off(sk) } else { cl0 },
+                },
+                Seated(s) => {
+                    let lv = self.leave_seat(self.cur(), s);
+                    if lv.seats.len() == 0 {
+                        // `rest`
+                        Self { ..base.assign(self.stop(lv, sk)), closing: cl0 | not_off(sk) }
+                    } else {
+                        Self { ..base.assign(self.schedule(lv, sk)), closing: cl0 }
+                    }
+                },
+            }
+        }
+    }
+
+    // room-object.ts `alarm`.
+    action alarm(self) -> State {
+        require self.alarm != Unset && (self.alarm == Ticking || self.now >= self.due);
+        let r0 = Room { ..self.cur(), alarm: Unset };
+        let swept = self.exists && nobody(self.sock) && self.expired(self.cur());
+        let base = Self { ..self, last: no_last() };
+        if !self.exists {
+            base.assign(r0)
+        } else if swept {
+            base.assign(cleared())
+        } else if self.phase != Live || nobody(self.sock) {
+            base.assign(self.stop(r0, self.sock))
+        } else {
+            let r = one_of(self.advanced(r0));
+            base.assign(Room { ..r, alarm: if REARM { Ticking } else { Unset }, due: 0 })
+        }
+    }
+
+    // room-object.ts `info`: an expired Room is cleared.
+    action info(self) -> State {
+        require self.exists && self.expired(self.cur());
+        Self { ..self.assign(cleared()), last: no_last() }
+    }
+
+    // room-object.ts `intents`, room.ts `apply`.
+    action intents(self, k: Sock) -> State {
+        require self.exists && !(k in self.closing);
+        require let Seated(s) = self.sock[k];
+        require self.phase == Live || !APPLY_NEEDS_LIVE;
+        let r = one_of(self.advanced(self.cur()));
+        Self {
+            ..self.assign(self.schedule(r, self.sock)),
+            last: Last {
+                what: Intent,
+                seated: s in self.seats,
+                phase: self.phase,
+                expired: false,
+                by_owner: true,
+            },
+        }
+    }
+
+    // room-object.ts `startVote`, room.ts `startVote`.
+    action start_vote(self, k: Sock) -> State {
+        require self.exists && !(k in self.closing);
+        require let Seated(s) = self.sock[k];
+        require self.phase == Live && self.vote == Closed && s in self.seats;
+        let kd = one_of({Fund, Exit});
+        Self { ..self, vote: Open, kind: Some(kd), yes: {s}, last: no_last() }
+    }
+
+    // room-object.ts `ballot`, room.ts `ballot` and `votePasses`.
+    // A socket in `closing` may still deliver a Ballot: the client sent it before the server's
+    // close frame reached it (a kicked player who clicked yes as the kick landed). Cloudflare keeps
+    // a server-closed socket CLOSING, and `webSocketMessage` runs for the frames it still reads.
+    action ballot(self, k: Sock, y: Bool) -> State {
+        require self.exists && self.vote == Open;
+        require let Seated(s) = self.sock[k];
+        let r = one_of(self.advanced(self.cur()));
+        if r.vote == Closed {
+            Self { ..self.assign(r), last: no_last() }
+        } else {
+            require s in self.seats || !BALLOT_CHECKS_SEAT;
+            let ny = if y { r.yes | {s} } else { r.yes - {s} };
+            let passes = self.seats.len() > 0
+                && 2 * (ny & self.seats).len() > self.seats.len();
+            let after = if !passes {
+                Room { ..r, yes: ny }
+            } else if r.kind == Some(Exit) {
+                Room { ..ended_event(close_vote(r)), alarm: Unset, due: 0 }
+            } else {
+                close_vote(r)
+            };
+            Self {
+                ..self.assign(after),
+                last: Last {
+                    what: Ballot,
+                    seated: s in self.seats,
+                    phase: self.phase,
+                    expired: false,
+                    by_owner: true,
+                },
+            }
+        }
+    }
+
+    // room-object.ts `handOver`: everyone but the owner's sockets closes, then `clear`.
+    action hand_over(self) -> State {
+        require self.exists && self.phase == Ended;
+        Self {
+            ..self.assign(cleared()),
+            closing: self.closing
+                | { j for j in not_off(self.sock) if self.sock[j] != Seated(OWNER) },
+            last: no_last(),
+        }
+    }
+
+    // room-object.ts `kick`, room.ts `kick`: the owner removes a seat that is not the owner's.
+    action kick(self, k: Sock, s: Seat) -> State {
+        require self.exists && !(k in self.closing) && self.auth(k);
+        require s in self.seats && s != OWNER;
+        Self {
+            ..self.assign(self.leave_seat(self.cur(), s)),
+            closing: self.closing | { j for j: Sock if self.sock[j] == Seated(s) },
+            last: Last {
+                what: Kick,
+                seated: true,
+                phase: self.phase,
+                expired: false,
+                by_owner: self.sock[k] == Seated(OWNER),
+            },
+        }
+    }
+
+    // room-object.ts `takeOffline`: `Final`, every socket closes, `clear`.
+    action take_offline(self, k: Sock) -> State {
+        require self.exists && !(k in self.closing) && self.auth(k);
+        Self {
+            ..self.assign(cleared()),
+            closing: self.closing | not_off(self.sock),
+            last: Last {
+                what: TakeOffline,
+                seated: true,
+                phase: self.phase,
+                expired: false,
+                by_owner: self.sock[k] == Seated(OWNER),
+            },
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            self.tick(), self.wake(), self.alarm(), self.info(), self.hand_over(),
+            any k: Sock {
+                any {
+                    self.connect(k), self.part(k), self.intents(k), self.start_vote(k),
+                    self.take_offline(k)
+                }
+            },
+            any k: Sock, s: Seat { any { self.hello(k, s), self.kick(k, s) } },
+            any k: Sock, y: Bool { self.ballot(k, y) },
+        }
+    }
+
+    fn bounded(self) -> Bool {
+        self.now <= 1 && self.wakes <= 1
+    }
+
+    // An Idle Room holds no seat; an Abandoned Room holds some.
+    fn idle_is_empty(self) -> Bool {
+        (self.exists && self.phase == Idle) ==> self.seats.len() == 0
+    }
+
+    fn abandoned_is_seated(self) -> Bool {
+        (self.exists && self.phase == Abandoned) ==> self.seats.len() > 0
+    }
+
+    // A vote never stays Open with no seat, and an Open vote carries its kind.
+    fn no_open_vote_without_seats(self) -> Bool {
+        self.vote == Open ==> self.seats.len() > 0
+    }
+
+    fn open_has_kind(self) -> Bool {
+        (self.vote == Open) == (self.kind != None)
+    }
+
+    // Every yes ballot belongs to a seat the Room holds.
+    fn yes_are_seated(self) -> Bool {
+        self.yes <= self.seats
+    }
+
+    // A gone Room carries nothing.
+    fn gone_is_empty(self) -> Bool {
+        !self.exists ==> (self.seats.len() == 0 && self.vote == Closed && self.alarm == Unset)
+    }
+
+    // The alarm is always set while the Room is Live (so an unattended Live Room is swept), and
+    // ticking while it has a socket.
+    fn live_is_armed(self) -> Bool {
+        (self.exists && self.phase == Live) ==> self.alarm == Ticking
+    }
+
+    // An Ended Room accepts no join and no intent; an intent lands only in a Live Room.
+    fn ended_accepts_no_join(self) -> Bool {
+        self.last.what == Join ==> self.last.phase != Ended
+    }
+
+    fn intents_only_when_live(self) -> Bool {
+        self.last.what == Intent ==> self.last.phase == Live
+    }
+
+    // A ballot lands only from a seat the Room holds; a removed seat cannot ballot.
+    fn kicked_cannot_ballot(self) -> Bool {
+        self.last.what == Ballot ==> self.last.seated
+    }
+
+    // Only the owner kicks a seat or takes the Room offline.
+    fn only_owner_acts(self) -> Bool {
+        (self.last.what == Kick || self.last.what == TakeOffline) ==> self.last.by_owner
+    }
+
+    // A socket that is not closing and holds a seat id is that seat of the Room (no stale `part`).
+    fn socket_seat_is_held(self) -> Bool {
+        (self.exists && self.phase != Ended)
+            ==> all k: Sock {
+                !(k in self.closing)
+                    ==> match self.sock[k] {
+                        Seated(s) => s in self.seats,
+                        _ => true,
+                    }
+            }
+    }
+
+    // A vote that dies with the Room's end: an Ended Room carries no Open vote.
+    fn ended_has_no_vote(self) -> Bool {
+        self.phase == Ended ==> self.vote == Closed
+    }
+
+    // An Ended Room never goes back to a lived phase, and only loses seats.
+    fn ended_stays(self, next: State) -> Bool {
+        self.phase == Ended
+            ==> ((next.phase == Ended || next.phase == Idle) && next.seats <= self.seats)
+    }
+}
+
+model code {
+    type Seat = {s1, s2};
+    type Sock = {k1, k2, k3};
+    const OWNER = s1;
+    const REFUSE_ENDED = true;
+    const APPLY_NEEDS_LIVE = true;
+    const BALLOT_CHECKS_SEAT = true;
+    const CLOSE_VOTE_ON_EMPTY = true;
+    const REARM = true;
+    const OWNER_GATE_STRICT = true;
+    const MOVE_CLEARS_SEAT = true;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::idle_is_empty,
+        State::abandoned_is_seated,
+        State::no_open_vote_without_seats,
+        State::open_has_kind,
+        State::yes_are_seated,
+        State::gone_is_empty,
+        State::live_is_armed,
+        State::ended_accepts_no_join,
+        State::intents_only_when_live,
+        State::kicked_cannot_ballot,
+        State::ended_has_no_vote,
+        State::socket_seat_is_held,
+        State::only_owner_acts,
+    ];
+    step_properties = [State::ended_stays];
+    constraints = [State::bounded];
+    deadlock = false;
+}
+
+// The model that room-server.test.ts checks recorded runs against: `code` from `publish` as the
+// code has it, with no alarm.
+model played {
+    ..code;
+    init = State::published;
+}
+
+// `join` without its `closed` refusal lets a Join land in an Ended Room.
+model no_ended_refusal {
+    ..code;
+    const REFUSE_ENDED = false;
+    expect = invariant(State::ended_accepts_no_join);
+}
+
+// `apply` without its Live check lets an intent land in any Room.
+model no_live_check_on_apply {
+    ..code;
+    const APPLY_NEEDS_LIVE = false;
+    expect = invariant(State::intents_only_when_live);
+}
+
+// `ballot` without its seat check. The owner kicks s2 while s2's yes is in flight; `kick` drops
+// s2's seat and its yes and closes the socket, but the socket keeps its attachment, so the late
+// Ballot lands as s2's.
+model no_ballot_seat_check {
+    ..code;
+    const BALLOT_CHECKS_SEAT = false;
+    expect = invariant(State::kicked_cannot_ballot);
+}
+
+// `leave` that keeps the vote Open when the last seat goes.
+model no_vote_close_on_empty {
+    ..code;
+    const CLOSE_VOTE_ON_EMPTY = false;
+    expect = invariant(State::no_open_vote_without_seats);
+}
+
+// `schedule` and `alarm` that forget to call `setAlarm`.
+model no_rearm {
+    ..code;
+    const REARM = false;
+    expect = invariant(State::live_is_armed);
+}
+
+// The old owner test `seatOf(ws) !== ownerSeat`, which a socket with no seat passes before the
+// owner has joined.
+model old_owner_gate {
+    ..code;
+    const OWNER_GATE_STRICT = false;
+    expect = invariant(State::only_owner_acts);
+}
+
+// `hello` that does not reset the attachment of the sockets it closes, so their `part` removes
+// the seat the new socket holds.
+model no_seat_clear_on_move {
+    ..code;
+    const MOVE_CLEARS_SEAT = false;
+    expect = invariant(State::socket_seat_is_held);
+}

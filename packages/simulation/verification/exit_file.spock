@@ -1,0 +1,174 @@
+// The Exit, from the menu to the deleted Company, and the screen it leaves behind.
+// Each step is one indivisible step of the real code:
+//
+//   open_exit    menuPanel's "Exit company" (panels.ts) writes panel = "exit".
+//   ask          Message.ExitAsked (message/exit.ts) holds the offer the player picked.
+//   cancel       Message.ExitCancelled clears it.
+//   take         Message.ExitTaken (update/exit.ts) runs takeExit (exit.ts), records the row and the
+//                Legacy (founder.ts recordExit), dispatches DeleteCompany (commands.ts) and writes
+//                panel = "exited".
+//   save_starts  a WriteCompany dispatched by the clock's autosave (update/shared.ts saveCommands).
+//   save_lands   writeCompany (company-files.ts): it captures the delete generation before the
+//                database write and refuses, removing the copy, when a delete happened since.
+//   Render       view.ts: an Exited Company renders exitScreen (components/lab/legacy.ts), every
+//                other Company renders the board.
+//   dismiss      Escape or PanelClosed (update/panels.ts) leaves the Exit screen for the menu.
+//
+// Stage 3 is Series A, the first Era with an Exit (catalog/legacy.ts EXITS). GUARD = true is the
+// code: a save that lands after the delete does not bring the Company back. SCREEN = true is the
+// code: an Exited Company shows its Exit screen. Each false removes one guard. `asked` is None
+// when no offer is held, and `panel` is NoPanel once the Exited Company is closed.
+
+// true is the code: a save that lands after the delete keeps the Company deleted.
+const GUARD: Bool;
+// true is the code: an Exited Company shows its Exit screen.
+const SCREEN: Bool;
+
+type Exit = | AcquiHire | Acquisition
+type Panel = | Board | ExitMenu | Confirm | Exited | NoPanel
+type Phase = | Open | Gone | Closed
+type Screen = | ShowsBoard | ShowsExit
+
+struct State {
+    stage: 0..=4,
+    panel: Panel,
+    asked: Option<Exit>,
+    phase: Phase,
+    screen: Screen,
+    file: Bool,
+    listed: Bool,
+    saving: Bool,
+    history: Int,
+}
+
+fn playing(p: Panel) -> Bool { p == Board || p == ExitMenu || p == Confirm }
+
+impl State {
+    action init() -> State {
+        State {
+            stage: 0,
+            panel: Board,
+            asked: None,
+            phase: Open,
+            screen: ShowsBoard,
+            file: true,
+            listed: true,
+            saving: false,
+            history: 0,
+        }
+    }
+
+    // catalog/legacy.ts EXITS: acqui-hire from stage 3, acquisition from stage 4.
+    fn eligible(self) -> Set<Exit> {
+        if self.stage >= 4 { {AcquiHire, Acquisition} }
+        else if self.stage == 3 { {AcquiHire} }
+        else { {} }
+    }
+
+    // A milestone, then the next Era. The round and its card are checked in era_card.spock.
+    action advance(self) -> State {
+        require self.stage < 4;
+        Self { ..self, stage: self.stage + 1 }
+    }
+
+    // The menu item (panels.ts): an Era with an Exit lists it.
+    action open_exit(self) -> State {
+        require self.stage >= 3;
+        require self.panel == Board;
+        Self { ..self, panel: ExitMenu }
+    }
+
+    action ask(self, e: Exit) -> State {
+        require e in self.eligible();
+        require self.panel == ExitMenu;
+        Self { ..self, panel: Confirm, asked: Some(e) }
+    }
+
+    action cancel(self) -> State {
+        require self.panel == Confirm;
+        Self { ..self, panel: ExitMenu, asked: None }
+    }
+
+    // takeExit only returns an offer that exitOffers lists, so a confirmed Exit is always eligible.
+    action take(self) -> State {
+        require self.panel == Confirm;
+        require self.asked != None;
+        Self {
+            ..self,
+            panel: Exited,
+            phase: Gone,
+            screen: if SCREEN { ShowsExit } else { ShowsBoard },
+            file: false,
+            listed: false,
+            history: self.history + 1,
+        }
+    }
+
+    action save_starts(self) -> State {
+        require self.phase == Open;
+        require playing(self.panel);
+        require self.file;
+        require !self.saving;
+        Self { ..self, saving: true }
+    }
+
+    // writeCompany: a write that lands after the delete keeps the Company deleted. The index is only
+    // written when the write reports that it landed, so it moves with the stored copy.
+    action save_lands(self) -> State {
+        require self.saving;
+        let file = self.file || !GUARD;
+        Self { ..self, saving: false, file, listed: file }
+    }
+
+    // leaveExited (update/companies.ts): Next company closes the Exited Company and opens the menu.
+    action dismiss(self) -> State {
+        require self.phase == Gone;
+        require self.panel == Exited;
+        Self { ..self, phase: Closed, panel: NoPanel }
+    }
+
+    action next(self) -> State {
+        any {
+            self.advance(), self.open_exit(), any e: Exit { self.ask(e) }, self.cancel(),
+            self.take(), self.save_starts(), self.save_lands(), self.dismiss()
+        }
+    }
+
+    // An Exited Company shows its Exit screen, never an empty board.
+    fn exit_screen_shows(self) -> Bool {
+        self.phase == Gone ==> self.screen == ShowsExit
+    }
+
+    // Once the Company is deleted, no save that lands later brings it back (the save index included).
+    fn exited_file_gone(self) -> Bool {
+        (self.phase == Gone || self.phase == Closed) ==> (!self.file && !self.listed)
+    }
+
+    // One Company records one Exit, and only after the player confirms an offer.
+    fn exit_needs_confirm(self) -> Bool {
+        self.history == 1 ==> self.asked != None
+    }
+}
+
+model code {
+    const GUARD = true;
+    const SCREEN = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::exit_screen_shows, State::exited_file_gone, State::exit_needs_confirm];
+    deadlock = false;
+}
+
+// A save that lands after the delete writes the Company back.
+model no_delete_guard {
+    ..code;
+    const GUARD = false;
+    expect = invariant(State::exited_file_gone);
+}
+
+// An Exited Company renders the board instead of its Exit screen.
+model no_exit_screen {
+    ..code;
+    const SCREEN = false;
+    expect = invariant(State::exit_screen_shows);
+}

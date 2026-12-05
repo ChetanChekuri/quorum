@@ -1,240 +1,83 @@
 ---
 name: formal-verification
-description: 'Model-check a design with TLA+ and everystate (no Java needed): write a small model of the code, check every reachable state, and report any counterexample in the code''s own words. Use for races, retries, timeouts, locks, leases, queues, state machines, distributed protocols, or when asked to "model-check this", "prove this invariant", or "can these steps happen in a bad order?".'
+description: 'Model-check or prove a design with spock (one native binary, no Java): write a small model of the code, check every reachable state, prove invariants for every size, check recorded runs of the real code against the model, and report any counterexample in the code''s own words. Use for races, retries, timeouts, locks, leases, queues, state machines, graph rules such as which Nodes may link, distributed protocols, or when asked to "model-check this", "prove this invariant", or "can these steps happen in a bad order?".'
 ---
 
-# Formal verification with everystate
+# Formal verification with spock
 
-A test checks the cases someone thought to write. A model checker checks every order of steps in a
-small model of the design. Use it when the question is "can these events happen in an order that
-breaks a promise?" and the answer depends on interleavings that tests rarely reach.
+A test checks the cases someone thought to write. A model checker checks every order of steps in a small model of the design. Use it when the question is "can these events happen in an order that breaks a promise?" and the answer depends on interleavings or combinations that tests rarely reach.
 
-It verifies the model, not the code. It does not answer "is this function correct for every input";
-use property-based tests or a verifier that runs on the code for that. To check that the running
-code behaves like the model, record a run and use `everystate conform` (see "Check the real code
-against the model" below).
+A model is a hand copy of the code, so a pass covers the model. Two things narrow that gap: a proof (`spock prove`) covers every size, not only the bounds you checked, and a trace check (`spock trace`) confirms a recorded run of the real code is a behavior the model allows.
 
 ## The tool
 
-`everystate` is a TLA+ model checker with TLC's command line, output and exit codes, as one binary.
+`spock` is a pinned devDependency (`pnpm exec spock`). Run `pnpm exec spock skill` once per task and read it: it is the reference for the language, the model settings, the trace format and the exit codes. `spock prove`, and `spock test` on a model with unbound types or constants, need `z3` on PATH.
 
 ```sh
-npx everystate Spec.tla                       # reads Spec.cfg next to it
-npx everystate -config Other.cfg Spec.tla     # another configuration of the same spec
-npx everystate -json Spec.tla                 # one JSON object on the last line of stdout
+pnpm exec spock test DIR_OR_FILE                       # every model against its `expect`
+pnpm exec spock check FILE --model NAME --no-cache     # one model, with timing
+pnpm exec spock prove FILE --model NAME                # induction proof for every size
+pnpm exec spock trace FILE run.jsonl --model NAME      # a recorded run against the model
 ```
-
-| Exit      | Meaning                                      |
-| --------- | -------------------------------------------- |
-| 0         | every reachable state checked, nothing found |
-| 10        | an `ASSUME` is false                         |
-| 11        | deadlock: a state with no next step          |
-| 12        | an invariant is violated                     |
-| 13        | a liveness property is violated              |
-| 150 / 151 | the spec / the `.cfg` does not parse         |
-
-The JSON object has `status` (`ok`, `invariant`, `liveness`, `deadlock`, ...), the state counts, and
-on a failure `name` and `trace`: the shortest list of `{action, state}` steps that reaches it.
-
-Also available: `everystate pcal Spec.tla` translates a PlusCal algorithm in the module (same output
-as the Java translator), and `everystate -simulate num=10000 Spec.tla` checks random behaviours
-when a model is too large to enumerate (a pass then covers only the behaviours generated).
-
-Add `-workers auto` to search on every core (same results). Not supported: TLAPS proofs. Exhaustive checking needs a model that is finite and
-small enough to enumerate; a few million states is fine.
 
 ## How to do it
 
-1. **Pick the promise.** One sentence the code is supposed to keep, where a break harms users: "a
-   card is charged at most once", "two workers never hold the same lease". Read the code first and
-   take the promise from it; ask the user only what you cannot see.
-2. **Model the steps, not the code.** One variable per piece of state that matters, one action per
-   step that can interleave with others. What the model treats as one step must be one indivisible
-   step in the code: a read followed by a write is two actions unless a lock or transaction makes
-   it one. Include the failures: lost messages, timeouts, crashes, retries. Use the code's names,
-   and put a comment on each action saying which function it stands for.
-3. **Bound it.** Constants in the `.cfg` keep the model finite (2 or 3 workers, 3 retries). Most
-   design bugs show up at these sizes.
-4. **State the properties.** A type invariant first, since it catches modelling mistakes. Then the
-   promise as an `INVARIANT` ("never bad") or a `PROPERTY` ("eventually good", which needs fairness
-   in `Spec`).
-5. **Run it and read the result.** On a violation, retell the trace as a short story in the code's
-   words. Then decide: is this a real bug, or did the model allow a step the code cannot take?
-   Check against the code before changing either.
-6. **See it fail.** A check that has never failed proves nothing. Break the model the way the code
-   could be broken (remove the guard, reorder two steps) and confirm the checker reports it. Keep
-   that as a second `.cfg` or note the mutation you tried.
-7. **Report honestly.** Say what was checked, at which bounds, under which assumptions, and what
-   the model leaves out. A pass covers the model at those bounds, not the whole system.
+1. **Pick the promise.** One sentence the code is supposed to keep, where a break harms users: "a card is charged at most once", "a call graph has no loop". Read the code first and take the promise from it; ask the user only what you cannot see.
+2. **Model the steps, not the code.** One field per piece of state that matters, one action per step that can interleave with others. What the model treats as one step must be one indivisible step in the code: a read followed by a write is two actions unless a lock or transaction makes it one. Include the failures: lost messages, timeouts, crashes, retries. Use the code's names, and put a comment on each action naming the function it stands for.
+3. **Bound it.** Constants and atom sets in the `code` model keep it finite (2 or 3 workers, 3 retries). Most design bugs show up at these sizes.
+4. **State the properties.** Range types on the fields catch modelling mistakes. Then the promise as an invariant ("never bad"), a step property ("every step keeps this"), or a temporal property ("eventually good", which needs fairness).
+5. **Run it and read the result.** On a violation, retell the shortest behavior as a short story in the code's words. Then decide: is this a real bug, or did the model allow a step the code cannot take? Replay it against the real code before changing either.
+6. **See it fail.** A check that has never failed proves nothing. Give each guard a constant, and commit a bug model that flips it and `expect`s the rule it protects, so `spock test` fails if the rule stops catching the break.
+7. **Prove it when the bound matters.** Add a model with the bounds removed and `inductive = [...]` invariants that make the rules inductive. A failed obligation prints a counterexample to induction and says whether its pre-state is reachable: reachable is a bug, unreachable means the inductive invariant needs strengthening.
+8. **Tie it to the code.** Record runs of the real code, ideally from a test that drives it through many random moves, and check them with `spock trace`. Steps the code takes but does not log go in the model's `hidden`.
+9. **Report honestly.** Say what was checked or proved, at which bounds, under which assumptions, and what the model leaves out.
 
-Do not weaken a property or the model to get a pass, and do not change product code unless asked:
-a counterexample on the current code is a finding to report.
+Do not weaken a property or the model to get a pass, and do not change product code unless asked: a counterexample on the current code is a finding to report. Until the code is fixed, keep the finding as a model named after it that `expect`s the violation.
 
 ## Worked example
 
-[`example/Charge.tla`](example/Charge.tla) models a client that retries a card charge when the
-reply is lost. The promise is `ChargedAtMostOnce`. The constant `Idempotent` says whether the
-server remembers the request key.
+[`example/charge.spock`](example/charge.spock) models a client that retries a card charge when the reply is lost. The promise is `charged_at_most_once`, and `eventually_confirmed` is a liveness property under weak fairness on sending, handling and receiving. The constant `IDEMPOTENT` says whether the server remembers the request key.
 
 ```sh
-cd example
-npx everystate Charge.tla                           # Idempotent = TRUE: exit 0, 29 distinct states
-npx everystate -config ChargeBroken.cfg Charge.tla  # Idempotent = FALSE: exit 12
+cd .agents/skills/formal-verification/example
+pnpm exec spock test charge.spock      # code: ok, 29 states; not_idempotent: fails as expected
 ```
 
-The broken configuration fails with this trace, which reads: the client sends, times out and sends
-again; the server handles both requests and charges twice.
+`not_idempotent` fails with this behavior, which reads: the client sends, times out and sends again; the server handles both requests and charges twice.
 
 ```
-Error: Invariant ChargedAtMostOnce is violated.
-State 1: <Initial predicate>   charges = 0, sent = 0
-State 2: <Send ...>            sent = 1, inFlight = 1
-State 3: <Send ...>            sent = 2, inFlight = 2
-State 4: <Handle ...>          charges = 1
-State 5: <Handle ...>          charges = 2
+1  State::init     sent = 0, in_flight = 0, charges = 0, ...
+2  State::send     sent = 1, in_flight = 1
+3  State::send     sent = 2, in_flight = 2
+4  State::handle   charges = 1
+5  State::handle   charges = 2
 ```
-
-(Shortened: the real output prints every variable in every state.)
-
-The same spec checks `EventuallyConfirmed`, a liveness property: under weak fairness on sending,
-handling and receiving, the client always learns the charge went through.
 
 ## Check the real code against the model
 
-A pass says the model keeps the promise. It does not say the code behaves like the model. Trace
-conformance closes part of that gap: record what the running code did, then check that the
-recording is a behaviour the spec allows. If it is not, the code took a step the model forbids:
-a bug in the code, or a model that does not describe it.
+Log one JSON line per step of the model, where the step takes effect in the code, with the model's action name, its arguments, and the fields the code can see after the step. [`example/observe.ts`](example/observe.ts) is all it takes. `charge-ok.jsonl` is a run with one retry; `charge-double.jsonl` is a run where the server charged again on the retry.
 
 ```sh
-npx everystate conform -trace run.jsonl Spec.tla    # reads Spec.cfg, as for model checking
-```
-
-**Record.** Log one JSON line per step of the model, at the place in the code where the step takes
-effect, using the model's action and variable names. [`example/observe.ts`](example/observe.ts) is
-all it takes:
-
-```ts
-export function observe(action: string | null, state: Record<string, unknown>) {
-  if (TRACE) appendFileSync(TRACE, JSON.stringify({ ts: Date.now(), action, state }) + '\n')
-}
-// In the server:  observe('Handle', { charges: await countCharges(key) });
-```
-
-**The trace** is JSON Lines (or one JSON array of the same objects). Each observation may have:
-
-| Key      | Meaning                                                                                                                |
-| -------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `action` | name of the spec action that happened. Left out: any action.                                                           |
-| `params` | the action's arguments, `["w1"]` in order or `{"w": "w1"}` by name, for an action `Lease(w)` under `\E w \in Workers`. |
-| `state`  | values of some or all variables _after_ the step. Variables left out are unconstrained: log what the code knows.       |
-
-Other keys (`ts`, `msg`) are ignored, and so are entries with neither `action` nor `state`, so
-observations can sit in an ordinary structured log. The first observation is the initial state; if
-it names an action, the initial state is taken as unlogged.
-
-**Values** are read according to the type the spec's value has, not guessed from the JSON:
-
-| JSON                 | matches the TLA+ value                                                             |
-| -------------------- | ---------------------------------------------------------------------------------- |
-| `true`, `3`, `"abc"` | the boolean, the integer, the string                                               |
-| `"w1"`               | also the model value `w1`                                                          |
-| `[1, 2]`             | the sequence `<<1, 2>>` (in order), or the set `{1, 2}` (any order, no duplicates) |
-| `{"a": 1}`           | the record `[a                                                                     | -> 1]`, or a function such as `[w \in Workers | -> ...]` with string, model-value or integer keys (`{"1": "x"}`; a sequence is such a function) |
-| `{"a": 1, "...": 0}` | a record or function with at least `a                                              | -> 1`: one process logging its own entry      |
-| `null`, `1.5`        | nothing                                                                            |
-
-Ambiguous on purpose: `[]` matches `<<>>` and `{}`; `{}` matches the empty function, which is
-`<<>>`; a string matches a string and a model value of the same name.
-
-| Option                       |                                                                                                                                                                                                          |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-hidden N`                  | up to N steps the log does not show may happen before each observation (default 0: every step is logged)                                                                                                 |
-| `-stutter`                   | an observation without `action` may be a snapshot of an unchanged state. Off by default: every line is a step, so a duplicated event is reported instead of absorbed. Use it for logs that sample state. |
-| `-behavior`                  | also print one full behaviour of the spec that matches, with the unlogged variables filled in                                                                                                            |
-| `-json`                      | the result as one JSON object: `status`, `failed`, `lastMatched`, `nearest`, `enabled`, `hints`                                                                                                          |
-| `-limit N`, `-noconstraints` | cap on the spec states tracked at once (default 100000); ignore `CONSTRAINT` bounds                                                                                                                      |
-
-| Exit      | Meaning                                                                                        |
-| --------- | ---------------------------------------------------------------------------------------------- |
-| 0         | the trace is a behaviour of the spec                                                           |
-| 20        | it is not: the report names the first line that cannot be matched                              |
-| 12        | the spec allows the run, but the run violates an `INVARIANT` of the `.cfg`: the model is wrong |
-| 21 / 22   | the trace is malformed / too many candidate states, no verdict                                 |
-| 150 / 151 | the spec / the `.cfg` does not parse                                                           |
-
-**Worked example.** `example/charge-ok.jsonl` is a run of the charge client and server with one
-retry; `example/charge-double.jsonl` is a run where the server charged again on the retry.
-
-```sh
-cd example
-npx everystate conform -trace charge-ok.jsonl Charge.tla       # exit 0
-npx everystate conform -trace charge-double.jsonl Charge.tla   # exit 20
+pnpm exec spock trace charge.spock charge-ok.jsonl --model code       # exit 0
+pnpm exec spock trace charge.spock charge-double.jsonl --model code   # exit 14
 ```
 
 ```
-Trace conforms: 6 observations matched; the recorded run is a behaviour of Charge.
+error: no behavior of code matches line 5 of charge-double.jsonl
+5 | {"action":"handle","state":{"charges":2}}
+the spec's State::handle gives charges = 1, and the line says charges = 2
 ```
 
-```
-Error: Trace does not conform to Charge: line 5 (observation 5 of 6) cannot be matched.
+Read it as: the model says the second `handle` leaves `charges` at 1, the code made it 2. Here the code is wrong. Against `not_idempotent` the same run is allowed and breaks the promise instead (exit 12).
 
-  line 5: {"action":"Handle","state":{"charges":2}}
-  last matched: line 4 (1 spec state consistent with the trace up to there)
-  before this step: charges = 1
+- On a mismatch, decide against the code which side is wrong, as with a counterexample. Prefer fixing the logging to loosening the check.
+- Log steps in the order they happened. Log a step while the code still holds what makes it atomic.
+- A move the code refused is not a step, and neither is an accepted move that changed nothing the trace observes.
+- Log the fields the promise is about. A field the code computes on each read, rather than stores, is usually not state.
+- A pass covers the runs recorded, on the fields logged. It is a test, not a proof: keep it in CI next to the model check.
 
-Handle can happen here, but it does not produce the observed values.
-Closest step the spec allows:
-  Handle: charges is 1 in the spec, 2 in the trace
-Steps the spec allows here, and the observed variables after each:
-  Send       charges = 1
-  Handle     charges = 1
-  LoseReply  charges = 1
-  Receive    charges = 1
-```
-
-Read it as: the model says the second `Handle` leaves `charges` at 1 (the server has seen the key),
-the code made it 2. Here the code is wrong. Against the model of a server that forgets the key, the
-same run is allowed and breaks the promise instead:
-
-```sh
-npx everystate conform -trace charge-double.jsonl -config ChargeBroken.cfg Charge.tla   # exit 12
-```
-
-```
-Error: Invariant ChargedAtMostOnce is violated by the recorded behaviour at line 5.
-```
-
-(Shortened: the full output prints the behaviour up to that line.)
-
-**Using it well.**
-
-- On a mismatch, decide against the code which side is wrong, as with a counterexample. If the
-  report hints that `-hidden` or `-stutter` would match, the log is missing steps or repeats them:
-  fix the logging in preference to loosening the check.
-- Observations must be in the order the steps happened. With several processes, write through one
-  ordered log, or log per process and check each process's actions separately with `-hidden`.
-- The fewer variables logged, the more runs conform. Log the variables the promise is about, and
-  name the action.
-- A pass covers the runs recorded, on the variables logged. It is a test, not a proof: keep it in
-  CI next to the model check, fed by an integration test that exercises retries and failures.
-
-## A `.cfg` in brief
-
-```
-SPECIFICATION Spec            \* or INIT Init and NEXT Next
-CONSTANTS
-  MaxSends = 3
-  Workers = {w1, w2}          \* model values
-INVARIANTS TypeOK ChargedAtMostOnce
-PROPERTY EventuallyConfirmed
-CHECK_DEADLOCK FALSE          \* when stopping is a legitimate end
-SYMMETRY Perms                \* Perms == Permutations(Workers); safety only
-```
+In this repo, `packages/simulation/test/spock.ts` exports `traceRefusal(file, model, lines)` for Vitest tests.
 
 ## Leaving it for the next change
 
-If the check should outlive this task, commit the spec and `.cfg` next to the code and record with
-them: the one command that runs it, which files and functions each action stands for, the bounds,
-and the commit at which the model was last confirmed against the code. Whoever changes that code
-next can then rerun the check, and can see when the model needs another look.
+If the check should outlive this task, commit the `.spock` file next to the code it describes and record in its header: which files and functions each action stands for, the bounds, and what the model leaves out. Name the commit at which the model was last confirmed against the code where the repo keeps that (for the Simulation, the `verify-simulation` skill).

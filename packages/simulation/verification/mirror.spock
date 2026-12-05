@@ -1,0 +1,433 @@
+// One Mirror (packages/simulation/src/mirror.ts) and its `sync` machine
+// (packages/simulation/src/mirror-machine.ts: `Applying { readyAt } | InSync | Drifted { since }`)
+// with one Node it manages, on Terraform (`refreshOnPlan`, so every Apply is `Applying` for
+// `REFRESH_TIME_MINUTES` and no change is hidden from a plan). The tool and the switch rules are
+// in iac.spock. Drift is not a stored fact: `driftOf` recomputes it from the Nodes, and `sync` is
+// only the clock `advanceMirrors` keeps for it.
+//
+// `hand_edit` is the player changing a Mirror's Node (a managed field), `design_edit` the source
+// region's design moving on (`drift.behind`), `sell` is `actions.ts sell` on the Mirror's Node,
+// `set_mode` is `setSyncMode`. `tick` is one step of the clock followed by `advanceMirrors`: an
+// Applying Mirror lands once `time >= readyAt` and goes no further (`continue`); a Mirror with a
+// sync mode and drift becomes `Drifted { since }` (kept while drift lasts), loses `Drifted` when
+// drift is gone, and starts an Apply once `time >= since + syncDelay(mode)`. `apply` is
+// `applyMirror` (`applyRefusal` refuses an Applying Mirror), both it and `tick` ending in
+// `write`: the plan is read now, the create is billed now (`applyCost`), the design change is
+// in the plan (`behind` clears) and the Mirror becomes Applying. `land` is `land`: it writes the
+// plan over the live Node, so a hand edit is overwritten, a Node that is gone is created again,
+// and it sets InSync. A design change after `write` is not in the plan and stays `behind`.
+//
+// `sell` refuses a Node while its Mirror applies (`SELL_REFUSED` = true); otherwise
+// `land_is_billed` fails: a Node sold while its Mirror applies comes back unbilled when the Apply
+// lands.
+//
+// Delays: SYNC_POLL = 1, STAGE_WAIT = 2, refresh = 2 (the code's values are larger). The clock
+// stops at MAX_TIME, and the player sells and Applies at most MAX_RUNS times each: 5 and 2 in
+// the finite models, unbound in the proof.
+
+// Constants, each a guard of the code when it is true:
+// true is the code: `sell` refuses a Node its Mirror is applying ("An Apply is landing.").
+// false lets the sell through.
+const SELL_REFUSED: Bool;
+// true is the code: `advanceMirrors` ends an Applying Mirror's turn. false lets the drift scan
+// run on it.
+const SKIP_APPLYING: Bool;
+// true is the code: land when `time >= readyAt`. false lands at once.
+const LAND_WAIT: Bool;
+// true is the code: `since` stays while Drifted. false restarts it each tick.
+const KEEP_SINCE: Bool;
+// true is the code: an automatic Apply waits `syncDelay` from `since`. false drops the wait.
+const AUTO_WAIT: Bool;
+
+// `syncDelay` for All and for Staged, the refresh every Apply waits, and the extra wait of an
+// Apply that creates the Node (`MIRROR_TIME_MINUTES`): 1, 2, 2 and 0 in the finite models and the
+// proof, the code's ratios in `played`.
+const POLL_DELAY: Int;
+const STAGE_DELAY: Int;
+const REFRESH_WAIT: Int;
+const CREATE_WAIT: Int;
+const MAX_TIME: Int;
+const MAX_RUNS: Int;
+
+type Sync = | InSync | Drifted | Applying
+
+type Mode = | NoSync | All | Staged
+
+struct State {
+    sync: Sync,
+    since: Int,
+    ready_at: Int,
+    time: 0..=MAX_TIME,
+    mode: Mode,
+    node_live: Bool,
+    hand: Bool,
+    behind: Bool,
+    paid: Int,
+    created: Int,
+    sold: Int,
+    applies: Int,
+}
+
+// mirror.ts `syncDelay`.
+fn delay(m: Mode) -> Int {
+    if m == Staged { STAGE_DELAY } else { POLL_DELAY }
+}
+
+impl State {
+    action init() -> State {
+        State {
+            sync: InSync,
+            since: 0,
+            ready_at: 0,
+            time: 0,
+            mode: NoSync,
+            node_live: true,
+            hand: false,
+            behind: false,
+            paid: 0,
+            created: 0,
+            sold: 0,
+            applies: 0,
+        }
+    }
+
+    // mirror.ts `driftOf`: a hand edit, a design change, or a Node that is gone.
+    fn drift(self) -> Bool {
+        self.hand || self.behind || !self.node_live
+    }
+
+    // The player edits a managed field on the Mirror's Node.
+    action hand_edit(self) -> State {
+        require self.node_live && !self.hand;
+        Self { ..self, hand: true }
+    }
+
+    // The source region's design changes.
+    action design_edit(self) -> State {
+        require !self.behind;
+        Self { ..self, behind: true }
+    }
+
+    // actions.ts `sell` on the Mirror's Node.
+    action sell(self) -> State {
+        require self.node_live;
+        require !SELL_REFUSED || self.sync != Applying;
+        require self.sold < MAX_RUNS;
+        Self { ..self, node_live: false, hand: false, sold: self.sold + 1 }
+    }
+
+    // mirror.ts `setSyncMode`: changes `iac.sync` only, in any Mirror state.
+    action set_mode(self, m: Mode) -> State {
+        Self { ..self, mode: m }
+    }
+
+    // mirror.ts `write`: the create is billed now, the design change is in the plan.
+    fn write(self, t: Int) -> State {
+        Self {
+            ..self,
+            sync: Applying,
+            ready_at: t + REFRESH_WAIT + (if self.node_live { 0 } else { CREATE_WAIT }),
+            paid: self.paid + (if self.node_live { 0 } else { 1 }),
+            behind: false,
+            applies: self.applies + 1,
+        }
+    }
+
+    // mirror.ts `applyMirror` (via `applyRefusal`).
+    action apply(self) -> State {
+        require self.sync != Applying;
+        require self.applies < MAX_RUNS;
+        self.write(self.time)
+    }
+
+    // mirror.ts `land`: the plan overwrites the Node, or creates it when it is gone.
+    action land(self, t: Int) -> State {
+        Self {
+            ..self,
+            sync: InSync,
+            node_live: true,
+            hand: false,
+            created: self.created + (if self.node_live { 0 } else { 1 }),
+            time: t,
+        }
+    }
+
+    // `advanceMirrors` on an Applying Mirror that is not ready: the clock moves, nothing else.
+    action wait_applying(self, t: Int) -> State {
+        Self { ..self, time: t }
+    }
+
+    // `advanceMirrors` drift scan, after the clock moved to `t`.
+    action scan(self, t: Int) -> State {
+        let first = if self.sync == Drifted && KEEP_SINCE { self.since } else { t };
+        any {
+            // no sync mode: nothing to do
+            self.scan_off(t),
+            // drift is gone: Drifted goes back to InSync
+            self.scan_clean(t),
+            // drift, not yet time: Drifted since the first tick that saw it
+            self.scan_drifted(t, first),
+            // drift, time is up: write
+            self.scan_write(t, first)
+        }
+    }
+
+    action scan_off(self, t: Int) -> State {
+        require self.mode == NoSync;
+        Self { ..self, time: t }
+    }
+
+    action scan_clean(self, t: Int) -> State {
+        require self.mode != NoSync && !self.drift();
+        Self { ..self, time: t, sync: if self.sync == Drifted { InSync } else { self.sync } }
+    }
+
+    action scan_drifted(self, t: Int, first: Int) -> State {
+        require self.mode != NoSync && self.drift();
+        require AUTO_WAIT ==> t < first + delay(self.mode);
+        Self { ..self, time: t, sync: Drifted, since: first }
+    }
+
+    action scan_write(self, t: Int, first: Int) -> State {
+        require self.mode != NoSync && self.drift();
+        require self.applies < MAX_RUNS;
+        require !AUTO_WAIT || t >= first + delay(self.mode);
+        Self { ..self.write(t), time: t }
+    }
+
+    // The clock moves, then mirror.ts `advanceMirrors` runs for the Mirror.
+    action tick(self) -> State {
+        require self.time < MAX_TIME;
+        let t = self.time + 1;
+        let ready = t >= self.ready_at || !LAND_WAIT;
+        if self.sync == Applying && ready {
+            self.land(t)
+        } else {
+            any {
+                self.tick_applying(t, ready),
+                self.tick_scan(t, ready)
+            }
+        }
+    }
+
+    action tick_applying(self, t: Int, ready: Bool) -> State {
+        require self.sync == Applying && !ready && SKIP_APPLYING;
+        self.wait_applying(t)
+    }
+
+    action tick_scan(self, t: Int, ready: Bool) -> State {
+        require self.sync != Applying || (!SKIP_APPLYING && !ready);
+        self.scan(t)
+    }
+
+    action next(self) -> State {
+        any {
+            self.hand_edit(), self.design_edit(), self.sell(),
+            any m: Mode { self.set_mode(m) },
+            self.apply(), self.tick()
+        }
+    }
+
+    fn bounded(self) -> Bool {
+        self.sold <= MAX_RUNS && self.applies <= MAX_RUNS
+    }
+
+    // Landing never creates a Node no Apply billed: every create `land` makes was paid for in
+    // `write`.
+    fn land_is_billed(self) -> Bool {
+        self.created <= self.paid
+    }
+
+    // An Applying Mirror leaves Applying only by landing, and only once `readyAt` has passed,
+    // whatever the sync mode and whatever drifted meanwhile.
+    fn applying_only_lands(self, next: State) -> Bool {
+        (self.sync == Applying && next.sync != Applying)
+            ==> (next.sync == InSync && next.time >= self.ready_at)
+    }
+
+    // ... and it lands on the first tick that reaches `readyAt`.
+    fn applying_lands_when_ready(self, next: State) -> Bool {
+        (self.sync == Applying && next.time >= self.ready_at && next.time > self.time)
+            ==> next.sync != Applying
+    }
+
+    // After a tick with a sync mode, drift never sits unnoticed in InSync.
+    fn tick_notices_drift(self, next: State) -> Bool {
+        (next.time > self.time && self.sync != Applying && self.mode != NoSync && next.drift())
+            ==> (next.sync == Drifted || next.sync == Applying)
+    }
+
+    // `since` stays put while the Mirror stays Drifted.
+    fn since_kept(self, next: State) -> Bool {
+        (self.sync == Drifted && next.sync == Drifted) ==> next.since == self.since
+    }
+
+    // An automatic Apply waits `syncDelay(mode)` from the first tick that saw the drift.
+    fn auto_apply_waits(self, next: State) -> Bool {
+        (next.time > self.time && self.sync != Applying && next.sync == Applying)
+            ==> (self.sync == Drifted && next.time >= self.since + delay(self.mode))
+    }
+}
+
+model code {
+    const MAX_TIME = 5;
+    const MAX_RUNS = 2;
+    const POLL_DELAY = 1;
+    const STAGE_DELAY = 2;
+    const REFRESH_WAIT = 2;
+    const CREATE_WAIT = 0;
+    const SELL_REFUSED = true;
+    const SKIP_APPLYING = true;
+    const LAND_WAIT = true;
+    const KEEP_SINCE = true;
+    const AUTO_WAIT = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::land_is_billed];
+    step_properties = [
+        State::applying_only_lands,
+        State::applying_lands_when_ready,
+        State::tick_notices_drift,
+        State::since_kept,
+        State::auto_apply_waits,
+    ];
+    constraints = [State::bounded];
+    deadlock = false;
+}
+
+// A Node sold while its Mirror applies comes back unbilled when the Apply lands.
+model sell_while_applying {
+    ..code;
+    const SELL_REFUSED = false;
+    expect = invariant(State::land_is_billed);
+}
+
+// The drift scan runs on an Applying Mirror and moves it out of Applying before it lands.
+model no_skip_applying {
+    ..code;
+    const SKIP_APPLYING = false;
+    expect = step_property(State::applying_only_lands);
+}
+
+// An Apply lands before `readyAt`.
+model no_land_wait {
+    ..code;
+    const LAND_WAIT = false;
+    expect = step_property(State::applying_only_lands);
+}
+
+// `since` restarts on every tick while Drifted.
+model no_keep_since {
+    ..code;
+    const KEEP_SINCE = false;
+    expect = step_property(State::since_kept);
+}
+
+// An automatic Apply starts without waiting `syncDelay`.
+model no_auto_wait {
+    ..code;
+    const AUTO_WAIT = false;
+    expect = step_property(State::auto_apply_waits);
+}
+
+// The clock and the runs are not negative.
+fn sizes_sane() -> Bool { MAX_TIME >= 0 && MAX_RUNS >= 0 }
+
+impl State {
+    // Strengthens the proof: every create needed a sell, the creates billed are the creates made
+    // plus one for a gone Node whose Mirror applies, an Apply is ready one refresh after it was
+    // written, `since` is a tick that has passed (before the Apply, while one runs), and only an
+    // Apply clears drift, so before the first one a Drifted Mirror still drifts and only Drifted
+    // has a `since`.
+    fn applying_is_billed(self) -> Bool {
+        self.time >= 0 && self.time <= MAX_TIME
+            && self.sold >= 0 && self.sold <= MAX_RUNS
+            && self.applies >= 0 && self.applies <= MAX_RUNS
+            && self.created >= 0 && self.paid <= self.applies
+            && self.created + (if self.node_live { 0 } else { 1 }) <= self.sold
+            && self.paid == self.created
+                + (if self.sync == Applying && !self.node_live { 1 } else { 0 })
+            && (self.sync == Applying ==> (
+                self.applies >= 1 && self.time < self.ready_at
+                    && self.ready_at >= REFRESH_WAIT && self.ready_at <= self.time + REFRESH_WAIT
+                    && self.since <= self.ready_at - REFRESH_WAIT
+            ))
+            && (if self.applies == 0 { self.ready_at == 0 } else { self.ready_at >= REFRESH_WAIT })
+            && self.ready_at <= self.time + REFRESH_WAIT
+            && self.since >= 0 && self.since <= self.time
+            && (self.sync == Drifted ==> self.since >= 1)
+            && ((self.since > 0 && self.sync != Drifted) ==> self.applies >= 1)
+            && ((self.applies == 0 && self.sync == Drifted) ==> self.drift())
+    }
+
+    // An Apply that can land before the clock stops does land.
+    fn apply_lands() -> Temporal {
+        leads_to(
+            |s: State| s.sync == Applying && s.ready_at <= MAX_TIME,
+            |s: State| s.sync != Applying,
+        )
+    }
+}
+
+// The rules for every clock length, any number of sells and Applies, and every length of run.
+model proof {
+    const POLL_DELAY = 1;
+    const STAGE_DELAY = 2;
+    const REFRESH_WAIT = 2;
+    const CREATE_WAIT = 0;
+    const SELL_REFUSED = true;
+    const SKIP_APPLYING = true;
+    const LAND_WAIT = true;
+    const KEEP_SINCE = true;
+    const AUTO_WAIT = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::land_is_billed];
+    step_properties = [
+        State::applying_only_lands,
+        State::applying_lands_when_ready,
+        State::tick_notices_drift,
+        State::since_kept,
+        State::auto_apply_waits,
+    ];
+    assumptions = [sizes_sane];
+    inductive = [State::applying_is_billed];
+    deadlock = false;
+}
+
+// The game clock keeps ticking (`advanceMirrors` runs every Step), so an Apply lands.
+model lands {
+    ..code;
+    properties = [State::apply_lands];
+    fairness = [weakly_fair(|s: State| s.tick())];
+}
+
+// Without the clock, an Apply may stay Applying forever.
+model lands_without_clock {
+    ..lands;
+    fairness = [];
+    expect = property(State::apply_lands);
+}
+
+impl State {
+    // `played` explores only the first minutes; `spock trace` follows a run past them.
+    fn early(self) -> Bool {
+        self.bounded() && self.time <= 24
+    }
+}
+
+// The code's own delays, in half-minutes, for packages/simulation/test/mirror-model.test.ts: one
+// tick is `REFRESH_TIME_MINUTES` (an Apply of one Node on Terraform), `SYNC_POLL_MINUTES` = 6,
+// `STAGE_WAIT_MINUTES` = 120 and `MIRROR_TIME_MINUTES` = 60 ticks. The clock is long enough for a
+// Staged Apply to start and land. The full model has millions of states, so `spock test` checks
+// it only up to `early`; a trace is checked against every step of it.
+model played {
+    ..code;
+    const MAX_TIME = 160;
+    const MAX_RUNS = 3;
+    const POLL_DELAY = 6;
+    const STAGE_DELAY = 120;
+    const REFRESH_WAIT = 1;
+    const CREATE_WAIT = 60;
+    constraints = [State::early];
+}

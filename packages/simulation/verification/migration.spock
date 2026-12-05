@@ -1,0 +1,448 @@
+// A Stack migration of a Service (packages/simulation/src/migration.ts: `Service.migration` is
+// `Idle | Building | Ready | Finishing`), moved by work.ts (`completed`, `autopilot`) and the
+// player's `cancelMigration`. Two Services, the primary one (`serviceOf`) and another, can each
+// migrate, so the model has one migration per Service. Design scope only; a Worker migration
+// never reaches `Finishing` and refuses to start while any Service migrates.
+//
+// `start` = `startMigration` (queues the `step-1` migration item). `built` = `completed` on a
+// `migration` item, which calls `trancheBuilt` (Building to Ready only). `shift` =
+// `shiftMigration`, called by `autopilot` every tick and by the player: it needs Ready, converts
+// App Servers up to `nodesAt`, queues one `fix-bugs` task when something moved, queues the next
+// step, and on the last step sets `Service.stack` and goes to Idle or `Finishing` (`shifted`).
+// `fix_done` = `completed` on a `fix-bugs` item, which calls `bugsFixed` (`fixed`: Finishing to
+// Idle, otherwise clears `bugs`). `cancel` = `cancelMigration`: refused when Idle or
+// Finishing, otherwise drops the Service's migration and fix-bugs items and converts the App
+// Servers back. `late_built` is a tranche completion that arrives again after the item is gone
+// (`trancheBuilt` ignores it unless Building); a second `shift` is `shift` finding the state no
+// longer Ready.
+//
+// Resharding (`queueReshard`) and an engine change (`queueEngineChange`) only touch a Database
+// and the `reshard` / `engineChange` game fields; neither reads or writes `Service.migration`
+// or a server's Stack, so the model has no action for them (the promise that they interfere is
+// not in the code).
+//
+// Servers per Service N = 2 and K = 3 steps (the code has four): step 1 moves no App Server, so
+// a step that moves nothing is covered; the rest are the same. The finite models start at most
+// MAX_STARTS = 3 migrations; the proof leaves it and the Services unbound. It keeps N and K:
+// `nodesAt` divides by K, and the solver cannot settle that division for unbound N and K. The
+// `played` model has the code's four steps and one App Server, where the code's step shares
+// (5%, 25%, 50%, 100%) and `nodes_at` move it at the same step, the last.
+//
+// `FIX_DEDUPE_BY_SERVICE` = false fails `finishing_has_fix` (a Service stuck in Finishing,
+// because another Service's `fix-bugs` item hid its own); the design document says a Service runs
+// one migration at a time, so Services migrate side by side and the dedupe looks at the Service's
+// own item.
+
+type Service;
+
+// The primary Service (`serviceOf`).
+const PRIMARY: Service;
+
+// Constants, each a guard of the code when it is true.
+// true is the code: a non-primary Service refuses to start while the primary one migrates, but
+// the primary one starts while another Service migrates. false refuses while any Service
+// migrates (not the design).
+const PRIMARY_START: Bool;
+// true is the code: `shiftMigration` queues `fix-bugs` only when this Service has no `fix-bugs`
+// item. false looks at the whole backlog.
+const FIX_DEDUPE_BY_SERVICE: Bool;
+// true is the code. false lets a Shift run on Building.
+const SHIFT_GUARD: Bool;
+// true is the code. false lets a late tranche mark any live migration Ready.
+const TRANCHE_GUARD: Bool;
+// true is the code: cancel refuses Finishing. false cancels it.
+const CANCEL_GUARD: Bool;
+
+const N: Int;
+const K: Int;
+const MAX_STARTS: Int;
+
+type Mig = | Idle | Building | Ready | Finishing
+type Stack = | A | B
+
+struct State {
+    mig: Map<Service, Mig>,
+    step: Map<Service, 0..=K>,
+    bugs: Map<Service, Bool>,
+    stack: Map<Service, Stack>,
+    nodes_b: Map<Service, 0..=N>,
+    step_item: Map<Service, Bool>,
+    fix_item: Map<Service, Bool>,
+    starts: 0..=MAX_STARTS,
+}
+
+fn other(k: Stack) -> Stack {
+    if k == A { B } else { A }
+}
+
+// migration.ts `nodesAt`: servers that should be on the target after `s` steps.
+fn nodes_at(s: Int) -> Int {
+    if s >= K { N } else { (s * N) / K }
+}
+
+impl State {
+    action init() -> State {
+        State {
+            mig: { sv -> Idle for sv: Service },
+            step: { sv -> 0 for sv: Service },
+            bugs: { sv -> false for sv: Service },
+            stack: { sv -> A for sv: Service },
+            nodes_b: { sv -> 0 for sv: Service },
+            step_item: { sv -> false for sv: Service },
+            fix_item: { sv -> false for sv: Service },
+            starts: 0,
+        }
+    }
+
+    fn busy(self, sv: Service) -> Bool { self.mig[sv] != Idle }
+
+    // How many of the Service's servers run on stack `k`.
+    fn on(self, sv: Service, k: Stack) -> Int {
+        if k == B { self.nodes_b[sv] } else { N - self.nodes_b[sv] }
+    }
+
+    // migration.ts `convert`: servers move until `count` run on the target.
+    fn converted(self, sv: Service, target: Stack, count: Int) -> Int {
+        if self.on(sv, target) >= count {
+            self.nodes_b[sv]
+        } else if target == B {
+            count
+        } else {
+            N - count
+        }
+    }
+
+    // migration.ts `startMigration`: `refusalFor` this Service, and for the primary Service when
+    // this one is not it.
+    action start(self, sv: Service) -> State {
+        require !self.busy(sv);
+        require if PRIMARY_START {
+            sv == PRIMARY || !self.busy(PRIMARY)
+        } else {
+            all t: Service { !self.busy(t) }
+        };
+        require self.starts < MAX_STARTS;
+        Self {
+            ..self,
+            mig: self.mig.update(sv, Building),
+            step: self.step.update(sv, 0),
+            bugs: self.bugs.update(sv, false),
+            step_item: self.step_item.update(sv, true),
+            starts: self.starts + 1,
+        }
+    }
+
+    // work.ts `completed` on a `migration` item, then migration.ts `trancheBuilt`.
+    action built(self, sv: Service) -> State {
+        require self.step_item[sv];
+        Self {
+            ..self,
+            step_item: self.step_item.update(sv, false),
+            mig: self.mig.update(sv, if self.mig[sv] == Building { Ready } else { self.mig[sv] }),
+        }
+    }
+
+    // The same completion delivered again with no item left.
+    action late_built(self, sv: Service) -> State {
+        require !self.step_item[sv];
+        require self.busy(sv);
+        let m = if TRANCHE_GUARD {
+            if self.mig[sv] == Building { Ready } else { self.mig[sv] }
+        } else {
+            Ready
+        };
+        Self { ..self, mig: self.mig.update(sv, m) }
+    }
+
+    // migration.ts `shiftMigration` and `shifted`.
+    action shift(self, sv: Service) -> State {
+        require if SHIFT_GUARD {
+            self.mig[sv] == Ready
+        } else {
+            self.mig[sv] == Building || self.mig[sv] == Ready
+        };
+        require self.step[sv] < K;
+        let s = self.step[sv] + 1;
+        let target = other(self.stack[sv]);
+        let after = self.converted(sv, target, nodes_at(s));
+        let moved = after != self.nodes_b[sv];
+        let seen = if FIX_DEDUPE_BY_SERVICE {
+            self.fix_item[sv]
+        } else {
+            any t: Service { self.fix_item[t] }
+        };
+        let done = s >= K;
+        let bugs_now = self.bugs[sv] || moved;
+        let m = if !done { Building } else if bugs_now { Finishing } else { Idle };
+        Self {
+            ..self,
+            nodes_b: self.nodes_b.update(sv, after),
+            fix_item: self.fix_item.update(sv, self.fix_item[sv] || (moved && !seen)),
+            step_item: self.step_item.update(sv, !done),
+            step: self.step.update(sv, s),
+            bugs: self.bugs.update(sv, bugs_now),
+            mig: self.mig.update(sv, m),
+            stack: self.stack.update(sv, if done { target } else { self.stack[sv] }),
+        }
+    }
+
+    // work.ts `completed` on a `fix-bugs` item, then migration.ts `bugsFixed` and `fixed`.
+    action fix_done(self, sv: Service) -> State {
+        require self.fix_item[sv];
+        Self {
+            ..self,
+            fix_item: self.fix_item.update(sv, false),
+            mig: self.mig.update(sv, if self.mig[sv] == Finishing { Idle } else { self.mig[sv] }),
+            bugs: self.bugs.update(sv, false),
+        }
+    }
+
+    // migration.ts `cancelMigration`.
+    action cancel(self, sv: Service) -> State {
+        // `fromRuntime` and `fromFramework`: the Stack the migration left, which is no longer
+        // `Service.stack` once the last step has landed.
+        let from = if self.mig[sv] == Finishing { other(self.stack[sv]) } else { self.stack[sv] };
+        require self.busy(sv);
+        require !CANCEL_GUARD || self.mig[sv] != Finishing;
+        Self {
+            ..self,
+            mig: self.mig.update(sv, Idle),
+            step: self.step.update(sv, 0),
+            bugs: self.bugs.update(sv, false),
+            step_item: self.step_item.update(sv, false),
+            fix_item: self.fix_item.update(sv, false),
+            nodes_b: self.nodes_b.update(sv, if from == A { 0 } else { N }),
+        }
+    }
+
+    action next(self) -> State {
+        any sv: Service {
+            any {
+                self.start(sv), self.built(sv), self.late_built(sv),
+                self.shift(sv), self.fix_done(sv), self.cancel(sv)
+            }
+        }
+    }
+
+    // Building and Ready stand before the last step.
+    fn steps_in_range(self) -> Bool {
+        all sv: Service {
+            (self.mig[sv] == Building || self.mig[sv] == Ready) ==> self.step[sv] < K
+        }
+    }
+
+    // A step item is queued exactly while its tranche is being built.
+    fn item_matches_state(self) -> Bool {
+        all sv: Service {
+            (self.step_item[sv] ==> self.mig[sv] == Building)
+                && (self.mig[sv] == Building ==> self.step_item[sv])
+        }
+    }
+
+    // Finishing can always be left: its Service has a fix-bugs item queued.
+    fn finishing_has_fix(self) -> Bool {
+        all sv: Service { self.mig[sv] == Finishing ==> self.fix_item[sv] }
+    }
+
+    // An Idle Service has all its App Servers on its Stack, and no items.
+    fn idle_is_whole(self) -> Bool {
+        all sv: Service {
+            self.mig[sv] == Idle ==> (
+                self.nodes_b[sv] == (if self.stack[sv] == A { 0 } else { N })
+                    && !self.step_item[sv]
+            )
+        }
+    }
+
+    // The step counter only goes up by one, from Ready.
+    fn shift_needs_ready(self, next: State) -> Bool {
+        all sv: Service {
+            next.step[sv] > self.step[sv]
+                ==> (self.mig[sv] == Ready && next.step[sv] == self.step[sv] + 1)
+        }
+    }
+
+    // The Service's Stack changes once, as the last step lands, never while Finishing.
+    fn stack_set_once(self, next: State) -> Bool {
+        all sv: Service {
+            next.stack[sv] != self.stack[sv]
+                ==> (self.mig[sv] == Ready && self.step[sv] + 1 == K)
+        }
+    }
+
+    // Finishing is applied once: leaving it changes no server and no Stack.
+    fn finishing_applied_once(self, next: State) -> Bool {
+        all sv: Service {
+            self.mig[sv] == Finishing
+                ==> (next.stack[sv] == self.stack[sv] && next.nodes_b[sv] == self.nodes_b[sv])
+        }
+    }
+}
+
+model code {
+    type Service = {p, s};
+    const N = 2;
+    const K = 3;
+    const MAX_STARTS = 3;
+    const PRIMARY = p;
+    const PRIMARY_START = true;
+    const FIX_DEDUPE_BY_SERVICE = true;
+    const SHIFT_GUARD = true;
+    const TRANCHE_GUARD = true;
+    const CANCEL_GUARD = true;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::steps_in_range,
+        State::item_matches_state,
+        State::finishing_has_fix,
+        State::idle_is_whole,
+    ];
+    step_properties = [
+        State::shift_needs_ready,
+        State::stack_set_once,
+        State::finishing_applied_once,
+    ];
+    deadlock = false;
+}
+
+// Refusing a start while any Service migrates is stricter than the design, and breaks no rule.
+model start_any {
+    ..code;
+    const PRIMARY_START = false;
+}
+
+// The `fix-bugs` dedupe looks at the whole backlog, so another Service's item hides this one's.
+model global_fix_dedupe {
+    ..code;
+    const FIX_DEDUPE_BY_SERVICE = false;
+    expect = invariant(State::finishing_has_fix);
+}
+
+// A Shift runs on Building.
+model no_shift_guard {
+    ..code;
+    const SHIFT_GUARD = false;
+    expect = step_property(State::shift_needs_ready);
+}
+
+// A late tranche marks any live migration Ready.
+model no_tranche_guard {
+    ..code;
+    const TRANCHE_GUARD = false;
+    expect = invariant(State::steps_in_range);
+}
+
+// Cancel accepts Finishing.
+model no_cancel_guard {
+    ..code;
+    const CANCEL_GUARD = false;
+    expect = invariant(State::idle_is_whole);
+}
+
+// Starts are counted from zero.
+fn sizes_sane() -> Bool { MAX_STARTS >= 0 }
+
+impl State {
+    // Strengthens the proof: counters stay in range, bugs and their fix-bugs item come and go
+    // together, an Idle Service has neither, a migration was started, a migration under
+    // way has moved the servers its steps call for, and a Finishing Service sits on its new Stack.
+    fn consistent(self) -> Bool {
+        self.starts >= 0 && self.starts <= MAX_STARTS
+            && all sv: Service {
+                self.step[sv] >= 0 && self.step[sv] <= K
+                    && self.nodes_b[sv] >= 0 && self.nodes_b[sv] <= N
+                    && (self.bugs[sv] == self.fix_item[sv])
+                    && (self.mig[sv] == Idle ==> !self.fix_item[sv])
+                    && (self.mig[sv] != Idle ==> self.starts >= 1)
+                    && ((self.mig[sv] == Building || self.mig[sv] == Ready)
+                        ==> self.on(sv, other(self.stack[sv])) == nodes_at(self.step[sv]))
+                    && (self.mig[sv] == Finishing ==> (
+                        self.step[sv] == K
+                            && self.nodes_b[sv] == (if self.stack[sv] == A { 0 } else { N })
+                    ))
+            }
+    }
+}
+
+impl State {
+    // A Finishing migration finishes: its fix-bugs item lands and the Service goes Idle.
+    fn finishing_ends() -> Temporal {
+        all sv: Service {
+            leads_to(|s: State| s.mig[sv] == Finishing, |s: State| s.mig[sv] == Idle)
+        }
+    }
+}
+
+// The rules for any number of Services and starts, and every length of run.
+model proof {
+    const N = 2;
+    const K = 3;
+    const PRIMARY_START = true;
+    const FIX_DEDUPE_BY_SERVICE = true;
+    const SHIFT_GUARD = true;
+    const TRANCHE_GUARD = true;
+    const CANCEL_GUARD = true;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::steps_in_range,
+        State::item_matches_state,
+        State::finishing_has_fix,
+        State::idle_is_whole,
+    ];
+    step_properties = [
+        State::shift_needs_ready,
+        State::stack_set_once,
+        State::finishing_applied_once,
+    ];
+    assumptions = [sizes_sane];
+    inductive = [
+        State::steps_in_range,
+        State::item_matches_state,
+        State::finishing_has_fix,
+        State::idle_is_whole,
+        State::consistent,
+    ];
+    deadlock = false;
+}
+
+// The team keeps working the backlog (work.ts `advanceTeam` every Step), so the fix-bugs item
+// completes.
+model finishing_ends {
+    ..code;
+    properties = [State::finishing_ends];
+    fairness = [all sv: Service { weakly_fair(|s: State| s.fix_done(sv)) }];
+}
+
+// Without the team at work, a Service may stay Finishing forever.
+model finishing_ends_without_team {
+    ..finishing_ends;
+    fairness = [];
+    expect = property(State::finishing_ends);
+}
+
+// With the dedupe across the backlog, a Service reaches Finishing with no fix-bugs item of its
+// own, and stays Finishing even though the team works every item.
+model finishing_ends_global_dedupe {
+    ..finishing_ends;
+    const FIX_DEDUPE_BY_SERVICE = false;
+    invariants = [State::steps_in_range, State::item_matches_state, State::idle_is_whole];
+    expect = property(State::finishing_ends);
+}
+
+// What test/migration-model.test.ts plays on the one Service of a new Company: the player's
+// `start` (startMigration to the other Stack), `shift` (shiftMigration) and `cancel`
+// (cancelMigration) are logged, and each Step of the game is a line without an action. The team
+// completes the step and fix-bugs items inside a Step, both at once at times, so `built` and
+// `fix_done` are not logged. Observed: `mig`, `stack`, `nodes_b`, `step_item`, `fix_item`, and
+// `step` except when Idle (the code keeps no step then).
+model played {
+    ..code;
+    type Service = {p};
+    const PRIMARY = p;
+    const N = 1;
+    const K = 4;
+    const MAX_STARTS = 1000;
+    hidden = [State::built, State::fix_done];
+}

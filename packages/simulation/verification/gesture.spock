@@ -1,0 +1,212 @@
+// The board's gesture (packages/ui/src/board/gesture-machine.ts) and the events pointer.ts and
+// controller.ts route into it. pointerdown sends EmptyPressed (Panning, or Boxing with Shift),
+// NodePressed (Dragging), FooterPressed (PressPending, with `since` set only when `holds` is
+// true) and PortPressed (Linking). A non-primary second touch calls controller.ts `beginPinch`,
+// which sends SecondTouch, when `pointerOf` finds the gesture's pointer (any gesture but Idle, so
+// not after a hold completes under a finger), and while Pinching when one touch is left. pointermove sends PointerMoved. pointerup and pointercancel call
+// `finish`: while Pinching it sends TouchEnded, otherwise PointerReleased or PointerCancelled,
+// and then it reads the gesture it started with to fire onLink (only Linking, and only over
+// another Node: otherwise the wire springs back), onBox (only
+// Boxing) or onNodeMove (only a moved Dragging). `advanceHold` ticks PressPending and Holding and
+// fires onFooter when a hold completes.
+// `card` is the dragged card's view: held on pointerdown, lifted once a drag moves, none
+// otherwise.
+// Zooming, the world position, and the tap and footer answers that do not move the gesture are
+// outside this model, and `links`, `boxes` and `footers` stop at one: the model checks each first
+// release, not a second one.
+
+// true is the code: `beginPinch` calls `letGo` and `syncCards` after SecondTouch, so a drag card
+// is not left held. false drops that step.
+const LET_GO: Bool;
+// true is the code: HoldTicked needs a recorded press time. false drops that guard.
+const HOLD_GUARD: Bool;
+
+type Gesture = | Idle | Panning | Boxing | Dragging | PressPending | Holding | Linking | Pinching
+
+// Whether the footer press recorded a press time.
+type Since = | Unset | Set
+
+type Card = | NoCard | Held | Lifted
+
+struct State {
+    gesture: Gesture,
+    since: Since,
+    touches: 0..=2,
+    card: Card,
+    links: 0..=1,
+    boxes: 0..=1,
+    footers: 0..=1,
+    moved: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            gesture: Idle,
+            since: Unset,
+            touches: 0,
+            card: NoCard,
+            links: 0,
+            boxes: 0,
+            footers: 0,
+            moved: false,
+        }
+    }
+
+    // pointer.ts pointerdown on empty canvas: Panning, or Boxing while Shift is held.
+    action press(self, box: Bool) -> State {
+        require self.gesture == Idle && self.touches == 0;
+        Self { ..self, gesture: if box { Boxing } else { Panning }, touches: 1 }
+    }
+
+    // pointer.ts pointerdown on a node, or on the selection frame.
+    action press_node(self) -> State {
+        require self.gesture == Idle && self.touches == 0;
+        Self { ..self, gesture: Dragging, touches: 1, card: Held, moved: false }
+    }
+
+    // pointer.ts pointerdown on a footer: `since` is set only when the footer holds. The footer
+    // draws a pressed ring, not a held card, so `card` stays as it was.
+    action press_footer(self, s: Since) -> State {
+        require self.gesture == Idle && self.touches == 0;
+        Self { ..self, gesture: PressPending, touches: 1, since: s }
+    }
+
+    // pointer.ts pointerdown on an out port.
+    action press_port(self) -> State {
+        require self.gesture == Idle && self.touches == 0;
+        Self { ..self, gesture: Linking, touches: 1 }
+    }
+
+    // pointer.ts pointermove past the drag threshold: PressPending, Holding and Dragging become a
+    // moved drag and lift the dragged card (`view.lifted = true`), a footer's card too. A pan that
+    // moves stays Panning, which this model does not see.
+    action move_far(self) -> State {
+        require self.gesture == PressPending || self.gesture == Holding
+            || self.gesture == Dragging;
+        Self { ..self, gesture: Dragging, moved: true, card: Lifted }
+    }
+
+    // controller.ts `advanceHold`: a PressPending with a press time becomes Holding, and a Holding
+    // whose progress reaches 1 completes into Idle and fires the footer answer.
+    action tick_start(self) -> State {
+        require self.gesture == PressPending;
+        require !HOLD_GUARD || self.since == Set;
+        Self { ..self, gesture: Holding }
+    }
+
+    action tick_done(self) -> State {
+        require self.gesture == Holding;
+        Self { ..self, gesture: Idle, footers: 1, card: NoCard }
+    }
+
+    // controller.ts `beginPinch` from a non-primary pointerdown: SecondTouch, then `letGo`. Idle
+    // has no pointer to pinch with, and Pinching takes a touch while it has one left.
+    action second(self) -> State {
+        require self.gesture != Idle && self.touches == 1;
+        Self {
+            ..self,
+            gesture: Pinching,
+            touches: 2,
+            card: if LET_GO { NoCard } else { self.card },
+        }
+    }
+
+    // pointer.ts `finish` on pointerup: TouchEnded while Pinching, else PointerReleased, and the
+    // release answer that belongs to the gesture it started with. `over` is whether the pointer
+    // is over another Node: a link released elsewhere springs back without onLink.
+    action up(self, over: Bool) -> State {
+        require self.touches > 0;
+        let t = if self.gesture == Pinching { self.touches - 1 } else { 0 };
+        Self {
+            ..self,
+            touches: t,
+            gesture: if self.gesture == Pinching && t > 0 { Pinching } else { Idle },
+            card: NoCard,
+            links: if self.gesture == Linking && over { 1 } else { self.links },
+            boxes: if self.gesture == Boxing { 1 } else { self.boxes },
+        }
+    }
+
+    // pointer.ts `finish` on pointercancel: the same event, and the cancelled answer fires
+    // nothing.
+    action cancel(self) -> State {
+        require self.touches > 0;
+        let t = if self.gesture == Pinching { self.touches - 1 } else { 0 };
+        Self {
+            ..self,
+            touches: t,
+            gesture: if self.gesture == Pinching && t > 0 { Pinching } else { Idle },
+            card: NoCard,
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            self.press(false), self.press(true), self.press_node(), self.press_port(),
+            self.press_footer(Unset), self.press_footer(Set),
+            self.move_far(), self.tick_start(), self.tick_done(), self.second(),
+            self.up(false), self.up(true), self.cancel()
+        }
+    }
+
+    // A pointer up or cancel always returns to Idle once no pointer is left.
+    fn up_returns_idle(self, next: State) -> Bool {
+        (self.touches > 0 && next.touches == 0) ==> next.gesture == Idle
+    }
+
+    // A second touch never leaves a drag card selected.
+    fn pinch_drops_the_card(self) -> Bool {
+        self.gesture == Pinching ==> self.card == NoCard
+    }
+
+    // A hold cannot begin without a recorded press time.
+    fn hold_needs_press(self, next: State) -> Bool {
+        (self.gesture == PressPending && next.gesture == Holding) ==> self.since == Set
+    }
+
+    // A link release fires only from Linking, and a box release only from Boxing.
+    fn link_from_linking(self, next: State) -> Bool {
+        next.links > self.links ==> self.gesture == Linking
+    }
+
+    fn box_from_boxing(self, next: State) -> Bool {
+        next.boxes > self.boxes ==> self.gesture == Boxing
+    }
+
+    // The footer answer fires only when a hold completes.
+    fn footer_from_holding(self, next: State) -> Bool {
+        next.footers > self.footers ==> self.gesture == Holding
+    }
+}
+
+model code {
+    const LET_GO = true;
+    const HOLD_GUARD = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::pinch_drops_the_card];
+    step_properties = [
+        State::up_returns_idle,
+        State::hold_needs_press,
+        State::link_from_linking,
+        State::box_from_boxing,
+        State::footer_from_holding,
+    ];
+    deadlock = false;
+}
+
+// Without `letGo` in `beginPinch`, a drag card stays held under a pinch.
+model no_let_go {
+    ..code;
+    const LET_GO = false;
+    expect = invariant(State::pinch_drops_the_card);
+}
+
+// Without the press-time guard, a footer that does not hold still starts a hold.
+model no_hold_guard {
+    ..code;
+    const HOLD_GUARD = false;
+    expect = step_property(State::hold_needs_press);
+}
+

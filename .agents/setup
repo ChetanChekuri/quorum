@@ -38,6 +38,12 @@ if ! grep -Fq '.cargo/env' "$HOME/.bashrc" 2>/dev/null; then
 fi
 rustc --version
 
+step 'Install z3 for the spock proofs in pnpm verify'
+if ! command -v z3 >/dev/null && sudo -n true 2>/dev/null; then
+  sudo -n apt-get install -y z3 || (sudo -n apt-get update && sudo -n apt-get install -y z3)
+fi
+z3 --version || echo 'z3 is missing: pnpm verify cannot run the proofs.'
+
 step 'Install Playwright browsers for pnpm test:engines'
 (cd packages/simulation && pnpm exec playwright install chromium firefox webkit)
 if sudo -n true 2>/dev/null; then

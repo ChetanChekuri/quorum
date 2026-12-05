@@ -1,0 +1,211 @@
+// One Node's `life` (life.ts) and `service` (node-service-machine.ts), moved by the writers
+// in actions.ts, director.ts, runway.ts, lookups.ts `restarted` and step.ts `advanceNode`.
+// `left` is the seconds a Restarting Node still has to wait; WAIT is the longest, 2 in the finite
+// models and unbound in the proof.
+
+type Guard = | Down | NotStopped | NoGuard
+
+// Down is the code (isDown); NotStopped and NoGuard remove the guard.
+const RESIZE_GUARD: Guard;
+
+const WAIT: Int;
+
+type Life = | Running | Restarting | Warming | Stopped
+
+type Service = | InService | Draining | Shut
+
+type Last =
+    | Start
+    | DirectorFails
+    | YouRestart
+    | TimePasses
+    | RestartEnds
+    | WarmUpEnds
+    | CashRunsOut
+    | YouDrain
+    | DrainEnds
+    | YouResize
+
+struct State {
+    life: Life,
+    left: 0..=WAIT,
+    service: Service,
+    last: Last,
+}
+
+impl State {
+    action init() -> State {
+        State { life: Running, left: 0, service: InService, last: Start }
+    }
+
+    // lookups.ts `restarted`: the Node restarts, and a Shut Node comes back in service.
+    fn restarted(self, why: Last) -> State {
+        Self {
+            ..self,
+            life: Restarting,
+            left: WAIT,
+            service: if self.service == Shut { InService } else { self.service },
+            last: why,
+        }
+    }
+
+    // director.ts 1123-1136, step.ts 590.
+    action fail(self) -> State {
+        self.restarted(DirectorFails)
+    }
+
+    // actions.ts 1207.
+    action player_restart(self) -> State {
+        require self.life != Restarting && self.life != Stopped;
+        self.restarted(YouRestart)
+    }
+
+    // step.ts `advanceNode`: the wait counts down, then the Node warms up and runs.
+    action wait(self) -> State {
+        require self.life == Restarting && self.left > 0;
+        Self { ..self, left: self.left - 1, last: TimePasses }
+    }
+
+    action recover(self) -> State {
+        require self.life == Restarting && self.left == 0;
+        Self { ..self, life: Warming, last: RestartEnds }
+    }
+
+    action warm_up(self) -> State {
+        require self.life == Warming;
+        Self { ..self, life: Running, last: WarmUpEnds }
+    }
+
+    // runway.ts `shutdownNode`.
+    action runway_shut(self) -> State {
+        require self.service != Shut;
+        Self { ..self, service: Shut, life: Stopped, left: 0, last: CashRunsOut }
+    }
+
+    // actions.ts `drain` and step.ts `DrainFinished`.
+    action drain(self) -> State {
+        require self.service == InService && self.life != Restarting && self.life != Stopped;
+        Self { ..self, service: Draining, last: YouDrain }
+    }
+
+    action drain_done(self) -> State {
+        require self.service == Draining;
+        Self { ..self, service: InService, last: DrainEnds }
+    }
+
+    // actions.ts `resize` on a Doc, Wide-column or Log Node, and setQuorum, setLogReplicas:
+    // `life: warming(0)` when the Node is not Stopped.
+    action resize(self) -> State {
+        require match RESIZE_GUARD {
+            NotStopped => self.life != Stopped,
+            Down => self.life != Stopped && self.life != Restarting,
+            NoGuard => true,
+        };
+        Self { ..self, life: Warming, left: 0, last: YouResize }
+    }
+
+    action next(self) -> State {
+        any {
+            self.fail(), self.player_restart(), self.wait(), self.recover(), self.warm_up(),
+            self.runway_shut(), self.drain(), self.drain_done(), self.resize()
+        }
+    }
+
+    // A Shut Node is Stopped: it serves nothing and bills nothing.
+    fn shut_is_stopped(self) -> Bool {
+        self.service == Shut ==> self.life == Stopped
+    }
+
+    // A Node that is down comes back only when its wait is over.
+    fn no_early_recovery(self, next: State) -> Bool {
+        (self.life == Restarting && self.left > 0)
+            ==> (next.life == Restarting || next.service == Shut)
+    }
+}
+
+model code {
+    const WAIT = 2;
+    const RESIZE_GUARD = Down;
+    init = State::init;
+    next = State::next;
+    invariants = [State::shut_is_stopped];
+    step_properties = [State::no_early_recovery];
+    deadlock = false;
+}
+
+// Resize checks only Stopped, so it warms a Restarting Node before its wait is over.
+model no_restarting_resize_guard {
+    ..code;
+    const RESIZE_GUARD = NotStopped;
+    expect = step_property(State::no_early_recovery);
+}
+
+// Resize checks nothing.
+model no_resize_guard {
+    ..code;
+    const RESIZE_GUARD = NoGuard;
+    expect = step_property(State::no_early_recovery);
+}
+
+// A restart waits a whole number of seconds.
+fn wait_not_negative() -> Bool { WAIT >= 0 }
+
+impl State {
+    // Strengthens the proof: the wait is within WAIT and only a Restarting Node has one, the
+    // start is the first state only, and Stopped is Shut.
+    fn consistent(self) -> Bool {
+        self.left >= 0 && self.left <= WAIT
+            && (self.life != Restarting ==> self.left == 0)
+            && (self.last == Start ==> (self.life == Running && self.service == InService))
+            && ((self.life == Stopped) == (self.service == Shut))
+    }
+
+    // A step that fails the Node again, rather than repeating the failure it is already in.
+    fn fails_again(self, next: State) -> Bool {
+        next.last == DirectorFails && next != self
+    }
+
+    // A restart ends, unless the Node keeps failing.
+    fn restart_ends() -> Temporal {
+        eventually(always(|s: State, n: State| !s.fails_again(n)))
+            ==> leads_to(|s: State| s.life == Restarting, |s: State| s.life != Restarting)
+    }
+}
+
+// The rules for every restart wait and every length of run.
+model proof {
+    const RESIZE_GUARD = Down;
+    init = State::init;
+    next = State::next;
+    invariants = [State::shut_is_stopped];
+    step_properties = [State::no_early_recovery];
+    assumptions = [wait_not_negative];
+    inductive = [State::shut_is_stopped, State::consistent];
+    deadlock = false;
+}
+
+// step.ts `advanceNode` runs every Step, so the wait counts down and the Node recovers.
+model restart_ends {
+    ..code;
+    properties = [State::restart_ends];
+    fairness = [weakly_fair(|s: State| s.wait()), weakly_fair(|s: State| s.recover())];
+}
+
+// Without the Step clock, a Restarting Node may wait forever.
+model restart_ends_without_clock {
+    ..restart_ends;
+    fairness = [];
+    expect = property(State::restart_ends);
+}
+
+// What test/node-life-model.test.ts plays on a Document Store (a Node that rebalances): the
+// player's `restart` (player_restart), `drain` and `resize` are logged, and each one-second
+// `step` is a line without an action. `life`, `service` and `left` (the whole seconds a
+// Restarting Node still waits; the code's restart wait is 2 seconds) are observed. Inside a
+// `step`, the wait counts down and may end in the same Step, so `wait` is not logged, nor are a
+// failure, a runway shutdown and the end of a drain. Recovering and warming up are the step of a
+// line, so they never come between the player's moves.
+model played {
+    ..code;
+    hidden = [State::fail, State::wait, State::runway_shut, State::drain_done];
+}

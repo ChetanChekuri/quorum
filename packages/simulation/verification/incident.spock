@@ -1,0 +1,79 @@
+// The running Incident's phase (incident-machine.ts), moved by director.ts `markSignal` and
+// `advanceIncident` (Signalled, and Acked by on-call) and actions.ts `acknowledge` (Acked by any
+// player action). `resolved` is director.ts `resolve`. None stands for no time recorded.
+
+type Phase = | Quiet | Announced | Responded | Acknowledged
+
+struct State {
+    phase: Phase,
+    signal_at: Option<0..=3>,
+    ack_at: Option<0..=3>,
+    now: 0..=3,
+}
+
+impl State {
+    action init() -> State {
+        State { phase: Quiet, signal_at: None, ack_at: None, now: 0 }
+    }
+
+    action time(self) -> State {
+        require self.now < 3;
+        Self { ..self, now: self.now + 1 }
+    }
+
+    // markSignal runs only while no signal is recorded.
+    action signalled(self) -> State {
+        require self.signal_at == None;
+        require self.phase == Quiet || self.phase == Responded;
+        Self {
+            ..self,
+            signal_at: Some(self.now),
+            phase: if self.phase == Quiet { Announced } else { Acknowledged },
+        }
+    }
+
+    // `acknowledge` and the on-call rotation can send Acked at any time; the machine ignores it
+    // once an ack is recorded.
+    action acked(self) -> State {
+        require self.ack_at == None;
+        require self.phase == Quiet || self.phase == Announced;
+        Self {
+            ..self,
+            ack_at: Some(self.now),
+            phase: if self.phase == Quiet { Responded } else { Acknowledged },
+        }
+    }
+
+    action resolved(self) -> State {
+        Self { ..self, phase: Quiet, signal_at: None, ack_at: None }
+    }
+
+    action next(self) -> State {
+        any { self.time(), self.signalled(), self.acked(), self.resolved() }
+    }
+
+    fn phase_matches_times(self) -> Bool {
+        match self.phase {
+            Quiet => self.signal_at == None && self.ack_at == None,
+            Announced => self.signal_at != None && self.ack_at == None,
+            Responded => self.signal_at == None && self.ack_at != None,
+            Acknowledged => self.signal_at != None && self.ack_at != None,
+        }
+    }
+
+    // The first signal and the first ack stay until the Incident ends.
+    fn first_wins(self, next: State) -> Bool {
+        next.phase != Quiet ==> (
+            (self.signal_at != None ==> next.signal_at == self.signal_at)
+                && (self.ack_at != None ==> next.ack_at == self.ack_at)
+        )
+    }
+}
+
+model code {
+    init = State::init;
+    next = State::next;
+    invariants = [State::phase_matches_times];
+    step_properties = [State::first_wins];
+    deadlock = false;
+}

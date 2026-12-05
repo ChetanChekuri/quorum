@@ -1,0 +1,294 @@
+// A Room's lifecycle (apps/backend/src/contexts/room/room-lifecycle-machine.ts: Live,
+// Abandoned, Idle, Ended) as its callers write it. room.ts `openRoom` opens it Idle at the wall
+// clock; `join` and `watching` send Joined, so a rejoin from Abandoned or Idle makes it Live;
+// `leave` sends Emptied when the last seat goes and Joined otherwise; `resting` sends Emptied for
+// a Room with no seat and Abandoned for a Live Room that still holds seats and has no socket
+// (room-object.ts `stop`); `expired` treats Idle and Abandoned alike; `ballot` sends Ended when
+// an exit vote passes. room-object.ts `fetch` opens a socket, `hello` joins or rejoins a seat,
+// `part` leaves (and `rest` closes every socket), `alarm` clears an expired Room, steps a Live
+// Room with a socket or calls `stop`, and `handOver` and `takeOffline` clear the Room.
+// `seats` counts seats and `sockets` the sockets the object has attached. `wake` is a Durable
+// Object restart: `storedRoom` brings the saved Room and its seats back, and `getWebSockets()` is
+// empty until the clients reconnect. `expired` stands for `now - since > ROOM_IDLE_MS`, one tick.
+// `SEAT_GUARD` selects `resting`: SendAbandoned sends Abandoned for a Live Room that still holds
+// seats and has no socket, SendEmptied sends Emptied, and SendNothing leaves the lifecycle
+// unchanged. `CLEANUP_ON_STOP` = true clears an Ended Room with no socket; false leaves it to the
+// alarm. The vote's ballots and the game itself are outside this model, and `steps`, `vote`,
+// `revivals` and `rests` stop at one: the model checks the first Step, the first vote, the first
+// revival and the first `stop` of each behaviour.
+
+// SendAbandoned is the code; SendEmptied and SendNothing remove one branch.
+const SEAT_GUARD: SeatGuard;
+// true is the code (`stop` clears an Ended Room); false leaves cleanup to the alarm.
+const CLEANUP_ON_STOP: Bool;
+
+type SeatGuard = | SendAbandoned | SendEmptied | SendNothing
+
+type Phase = | Live | Abandoned | Idle | Ended
+
+struct State {
+    phase: Phase,
+    seats: 0..=1,
+    sockets: 0..=1,
+    since: 0..=1,
+    now: 0..=1,
+    exists: Bool,
+    steps: 0..=1,
+    vote: Bool,
+    revivals: 0..=2,
+    rests: 0..=1,
+}
+
+impl State {
+    fn expired(self) -> Bool {
+        (self.phase == Idle || self.phase == Abandoned) && self.now > self.since
+    }
+
+    action init() -> State {
+        // openRoom: a published Room is Idle, empty, with no socket.
+        State {
+            phase: Idle,
+            seats: 0,
+            sockets: 0,
+            since: 0,
+            now: 0,
+            exists: true,
+            steps: 0,
+            vote: false,
+            revivals: 0,
+            rests: 0,
+        }
+    }
+
+    // Wall time passes, so `since` can be told apart from the moment a Room was rested.
+    action tick(self) -> State {
+        require self.now < 1;
+        Self { ..self, now: self.now + 1 }
+    }
+
+    // room-object.ts constructor: the object restarts and restores the saved Room. No socket is
+    // attached until the clients say Hello again, and the alarm clears an Ended Room.
+    action wake(self) -> State {
+        require self.exists && self.sockets > 0;
+        Self {
+            ..self,
+            sockets: 0,
+            exists: if self.phase == Ended { !CLEANUP_ON_STOP } else { true },
+        }
+    }
+
+    // room-object.ts `fetch`: a socket opens, unless the Room has ended.
+    action connect(self) -> State {
+        require self.exists && self.phase != Ended && self.sockets < 1;
+        Self { ..self, sockets: self.sockets + 1 }
+    }
+
+    // room.ts `join` and `watching`: a player takes a seat in an empty Room and Joined makes it
+    // Live. An expired Room refuses the join ('stale').
+    action join(self) -> State {
+        require self.exists && self.phase != Ended && self.sockets > 0 && self.seats == 0;
+        require !self.expired();
+        Self { ..self, seats: 1, phase: Live }
+    }
+
+    // room.ts `join` and `watching`: a seated player comes back, and Joined from Abandoned makes
+    // the Room Live again.
+    action rejoin(self) -> State {
+        require self.exists && (self.phase == Idle || self.phase == Abandoned);
+        require self.sockets > 0 && self.seats == 1 && !self.expired();
+        Self { ..self, phase: Live }
+    }
+
+    // room.ts `leave` (from `part`, `kick` and `enter`) plus room-object.ts `rest`: the last seat
+    // out closes every socket, sends Emptied at the wall clock, and `part` calls `stop` in the
+    // same handler.
+    action leave(self) -> State {
+        require self.exists && self.seats == 1;
+        let phase = if self.phase == Ended { Ended } else { Idle };
+        Self {
+            ..self,
+            seats: 0,
+            phase,
+            since: if phase == Idle { self.now } else { self.since },
+            sockets: 0,
+            exists: if phase == Ended { !CLEANUP_ON_STOP } else { true },
+        }
+    }
+
+    // room-object.ts `alarm` and `info`: an Idle or Abandoned Room past its date is cleared,
+    // which frees its slot.
+    action expire(self) -> State {
+        require self.exists && self.expired();
+        Self { ..self, exists: false }
+    }
+
+    // room-object.ts `alarm`: a Live Room with a socket advances the Game by one Step.
+    action step(self) -> State {
+        require self.exists && self.phase == Live && self.sockets > 0 && self.steps < 1;
+        Self { ..self, steps: self.steps + 1 }
+    }
+
+    // room-object.ts `stop`, the non-Ended part, reached from `alarm` (no socket, or not Live)
+    // and from `part` after the last seat leaves. room.ts `resting` sends Emptied for a Room with
+    // no seat and Abandoned for a Live Room that still holds one; resting an Idle or Abandoned
+    // Room changes nothing.
+    action rest(self) -> State {
+        require self.exists && self.phase != Ended;
+        require self.phase != Live || self.sockets == 0;
+        require self.rests < 1;
+        let rested = Self { ..self, rests: self.rests + 1 };
+        if self.phase == Live && self.seats == 0 {
+            Self { ..rested, phase: Idle, since: self.now }
+        } else if self.phase == Live && self.seats > 0 {
+            match SEAT_GUARD {
+                SendAbandoned => Self { ..rested, phase: Abandoned, since: self.now },
+                SendEmptied => Self { ..rested, phase: Idle, since: self.now },
+                SendNothing => rested,
+            }
+        } else {
+            rested
+        }
+    }
+
+    // room-object.ts `stop`, the whole of it: an Ended Room with no socket is cleared, and the
+    // rest of `stop` goes through `rest`.
+    action stop(self) -> State {
+        require self.exists;
+        require self.phase != Live || self.sockets == 0;
+        if self.phase == Ended {
+            if self.sockets == 0 && CLEANUP_ON_STOP {
+                Self { ..self, exists: false }
+            } else {
+                self
+            }
+        } else {
+            self.rest()
+        }
+    }
+
+    // room-object.ts `startVote`: a vote opens only in a Live Room that holds a seat.
+    action start_vote(self) -> State {
+        require self.exists && self.phase == Live && self.seats > 0 && !self.vote;
+        Self { ..self, vote: true }
+    }
+
+    // room-object.ts `ballot`: a passing exit vote sends Ended.
+    action exit_passes(self) -> State {
+        require self.exists && self.phase == Live && self.vote && self.seats > 0;
+        Self { ..self, phase: Ended, vote: false }
+    }
+
+    // room-object.ts `handOver` and `takeOffline`: the object clears its state. The owner's
+    // socket stays open, so clearing does not wait for it.
+    action clear(self) -> State {
+        require self.exists;
+        Self { ..self, exists: false }
+    }
+
+    // The machine's declared revival (nothing in the code sends Revived).
+    action revive(self) -> State {
+        require self.exists && self.phase != Live;
+        Self { ..self, phase: Live, revivals: self.revivals + 1 }
+    }
+
+    action next(self) -> State {
+        any {
+            self.tick(), self.wake(), self.connect(), self.join(), self.rejoin(), self.leave(),
+            self.expire(), self.step(), self.stop(), self.start_vote(), self.exit_passes(),
+            self.clear(), self.revive()
+        }
+    }
+
+    fn bounded(self) -> Bool {
+        self.now <= 1 && self.revivals <= 1 && self.rests <= 1
+    }
+
+    // An Idle Room has nobody in it.
+    fn idle_is_empty(self) -> Bool {
+        self.phase == Idle ==> self.seats == 0
+    }
+
+    // An Abandoned Room still holds the seats it was abandoned with.
+    fn abandoned_is_seated(self) -> Bool {
+        self.phase == Abandoned ==> self.seats > 0
+    }
+
+    // A Room becomes Idle at the time its last seat leaves.
+    fn empty_becomes_idle(self, next: State) -> Bool {
+        ((self.phase == Live || self.phase == Abandoned) && self.seats > 0 && next.seats == 0)
+            ==> (next.phase == Idle && next.since == self.now)
+    }
+
+    // An Idle Room never steps the Game and never opens a vote.
+    fn idle_never_acts(self, next: State) -> Bool {
+        self.phase == Idle
+            ==> (next.steps == self.steps && next.vote == self.vote
+                && (next.phase == Idle || next.phase == Live))
+    }
+
+    // An Abandoned Room never steps the Game and never opens a vote.
+    fn abandoned_never_acts(self, next: State) -> Bool {
+        self.phase == Abandoned
+            ==> (next.steps == self.steps && next.vote == self.vote && next.phase != Ended)
+    }
+
+    // Resting a Live Room never leaves it Live: a Room with seats and no socket moves to
+    // Abandoned or Idle, so its expiry can free the slot.
+    fn rest_leaves_live(self, next: State) -> Bool {
+        (next.rests > self.rests && self.phase == Live) ==> next.phase != Live
+    }
+
+    // An Ended Room never moves, except through the declared revival.
+    fn ended_stays(self, next: State) -> Bool {
+        self.phase == Ended
+            ==> ((next.phase == Ended || next.phase == Live)
+                && (next.phase == Live ==> next.revivals > self.revivals)
+                && next.steps == self.steps
+                && next.vote == self.vote
+                && next.seats <= self.seats)
+    }
+
+    // An Ended Room is cleaned up when no socket remains.
+    fn ended_cleans_up(self, next: State) -> Bool {
+        (self.phase == Ended && self.sockets > 0 && next.sockets == 0) ==> !next.exists
+    }
+}
+
+model code {
+    const SEAT_GUARD = SendAbandoned;
+    const CLEANUP_ON_STOP = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::idle_is_empty, State::abandoned_is_seated];
+    step_properties = [
+        State::empty_becomes_idle,
+        State::idle_never_acts,
+        State::abandoned_never_acts,
+        State::rest_leaves_live,
+        State::ended_stays,
+        State::ended_cleans_up,
+    ];
+    constraints = [State::bounded];
+    deadlock = false;
+}
+
+// `resting` sends Emptied for a Live Room that still holds seats, so an Idle Room has a seat.
+model rest_sends_emptied {
+    ..code;
+    const SEAT_GUARD = SendEmptied;
+    expect = invariant(State::idle_is_empty);
+}
+
+// `resting` leaves a Live Room with seats and no socket Live, so its expiry never frees the slot.
+model rest_keeps_live {
+    ..code;
+    const SEAT_GUARD = SendNothing;
+    expect = step_property(State::rest_leaves_live);
+}
+
+// `stop` does not clear an Ended Room, so it outlives its last socket.
+model no_stop_cleanup {
+    ..code;
+    const CLEANUP_ON_STOP = false;
+    expect = step_property(State::ended_cleans_up);
+}

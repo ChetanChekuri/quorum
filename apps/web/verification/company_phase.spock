@@ -1,0 +1,269 @@
+// The Company phase (company-machine.ts) with the saves list and the load results around it.
+// Each step is one indivisible Message of the real code:
+//
+//   boot      Message.SavesLoaded (update/companies.ts loadedSaves): step SavesLoaded with the
+//             last played id, then LoadCompany. A boot that already has a list is CompanyPage.ts
+//             init, which writes phase Opening for the last played id and dispatches LoadCompany.
+//   open      Message.CompanyOpened (companies.ts): refuses an id not in the list; the Open
+//             Company itself only continues; anything else steps Open and dispatches LoadCompany.
+//   found     found / startCompany (companies.ts): the new id comes from newSaveId, which only
+//             reads the list, so a deleted id can come back. It runs opened = Open then Loaded.
+//   loaded    Message.CompanyLoaded with a readable file: applyCompany steps Loaded and applies
+//             the save when the result is Open on that id.
+//   unread    Message.CompanyUnread: steps Failed, leaves the list alone.
+//   dropped   Message.CompanyLoaded with no file or a broken file: dropped() removes the id from
+//             the list, dispatches DeleteCompany, steps Failed.
+//   delete    Message.CompanyDeleteConfirmed: removes the id from the list (withoutFile also
+//             clears lastPlayed), and when it is the current Company steps Deleted.
+//   exit      Message.ExitTaken (update/exit.ts): removes the last played file, steps ExitTaken
+//             with the phase's own id. exit_file.spock checks the save that lands after this.
+//   close     leaveExited (companies.ts), called by MenuChosen, PanelClosed and Escape only when
+//             the phase is Exited. The machine ignores Closed while Opening; nothing sends it.
+//
+// A Load is a LoadCompany command in flight. Each one ends in loaded, unread or dropped, in any
+// order, so a result can arrive after the Company was replaced or deleted. Two Loads of one id
+// can be in flight (two clicks on Open). The disk copy is the file the Load reads; delete, exit
+// and dropped remove it at once here (the late write is exit_file.spock's).
+//
+// The phase None is `NoCompany` here, and a missing id (`pid`, `last`) is `None`.
+
+type Id;
+
+// true is the code: Loaded, Failed and Deleted only move an Opening or Open phase of their own
+// id. false removes that guard, so a stale Loaded replaces the id.
+const GUARD_ID: Bool;
+
+type Phase = | NoCompany | Opening | Open | Exited
+
+struct State {
+    phase: Phase,
+    pid: Option<Id>,
+    saves: Set<Id>,
+    last: Option<Id>,
+    disk: Set<Id>,
+    loads: Map<Id, 0..=2>,
+    booted: Bool,
+}
+
+impl State {
+    action init() -> State {
+        let s = one_of({ i for i: Id }.subsets());
+        let none: Set<Option<Id>> = {None};
+        let last = one_of({ Some(i) for i in s } | none);
+        State {
+            phase: NoCompany,
+            pid: None,
+            saves: s,
+            last,
+            disk: s,
+            loads: { i -> 0 for i: Id },
+            booted: false,
+        }
+    }
+
+    fn bump(self, i: Id) -> Map<Id, 0..=2> { self.loads.update(i, self.loads[i] + 1) }
+    fn drop(self, i: Id) -> Map<Id, 0..=2> { self.loads.update(i, self.loads[i] - 1) }
+
+    // CompanyPage.ts init: a saved list with a last played id boots to Opening on it, then loads.
+    action boot_open(self) -> State {
+        require !self.booted;
+        require let Some(l) = self.last;
+        Self { ..self, phase: Opening, pid: Some(l), loads: self.bump(l), booted: true }
+    }
+
+    // loadedSaves: SavesLoaded opens the last played Company, or stays None without one.
+    action boot_saves(self) -> State {
+        require !self.booted;
+        match self.last {
+            None => Self { ..self, booted: true },
+            Some(l) => Self { ..self, booted: true, phase: Opening, pid: Some(l), loads: self.bump(l) },
+        }
+    }
+
+    action open_company(self, i: Id) -> State {
+        require self.booted;
+        require i in self.saves;
+        require self.phase != Exited;
+        require !(self.phase == Open && self.pid == Some(i));
+        require self.loads[i] < 2;
+        Self { ..self, phase: Opening, pid: Some(i), loads: self.bump(i) }
+    }
+
+    // opened = Open then Loaded: always ends Open on the new id.
+    action found(self, i: Id) -> State {
+        require self.booted;
+        require !(i in self.saves);
+        require self.phase != Exited;
+        Self {
+            ..self,
+            phase: Open,
+            pid: Some(i),
+            saves: self.saves | {i},
+            last: Some(i),
+            disk: self.disk | {i},
+        }
+    }
+
+    // applyCompany: step Loaded, and apply only while the phase is Opening on that id. A second
+    // Loaded for the Open id leaves the live board alone.
+    action loaded(self, i: Id) -> State {
+        require self.loads[i] > 0;
+        require i in self.disk;
+        let s = Self { ..self, loads: self.drop(i) };
+        if self.phase == Opening && (self.pid == Some(i) || !GUARD_ID) {
+            Self { ..s, phase: Open, pid: Some(i), last: Some(i) }
+        } else {
+            s
+        }
+    }
+
+    // Leaves the phase on None when it is Opening or Open on `i`.
+    fn failed(self, i: Id) -> State {
+        if (self.phase == Opening || self.phase == Open) && self.pid == Some(i) {
+            Self { ..self, phase: NoCompany, pid: None }
+        } else {
+            self
+        }
+    }
+
+    action unread(self, i: Id) -> State {
+        require self.loads[i] > 0;
+        Self { ..self.failed(i), loads: self.drop(i) }
+    }
+
+    fn forget(self, i: Id) -> Option<Id> {
+        if self.last == Some(i) { None } else { self.last }
+    }
+
+    action dropped(self, i: Id) -> State {
+        require self.loads[i] > 0;
+        Self {
+            ..self.failed(i),
+            loads: self.drop(i),
+            saves: self.saves - {i},
+            disk: self.disk - {i},
+            last: self.forget(i),
+        }
+    }
+
+    // The Deleted step: Opening and Open need the same id; Exited takes any id.
+    action delete(self, i: Id) -> State {
+        require self.booted;
+        require i in self.saves;
+        let s = Self { ..self, saves: self.saves - {i}, disk: self.disk - {i}, last: self.forget(i) };
+        if (self.last == Some(i) || self.pid == Some(i))
+            && (self.phase == Exited
+                || ((self.phase == Opening || self.phase == Open) && self.pid == Some(i))) {
+            Self { ..s, phase: NoCompany, pid: None }
+        } else {
+            s
+        }
+    }
+
+    action exit(self) -> State {
+        require self.phase == Open;
+        let gone: Set<Id> = match self.last { None => ({}), Some(l) => ({l}) };
+        Self {
+            ..self,
+            phase: Exited,
+            saves: self.saves - gone,
+            disk: self.disk - gone,
+            last: None,
+        }
+    }
+
+    action close(self) -> State {
+        require self.phase == Exited;
+        Self { ..self, phase: NoCompany, pid: None, last: None }
+    }
+
+    action next(self) -> State {
+        any {
+            self.boot_open(), self.boot_saves(), self.exit(), self.close(),
+            any i: Id {
+                any {
+                    self.open_company(i), self.found(i), self.loaded(i),
+                    self.unread(i), self.dropped(i), self.delete(i)
+                }
+            }
+        }
+    }
+
+    // The Open phase has a Failed step for its own id, and the boot starts in Opening, so a Load
+    // that fails (the boot Load, or the second of two clicks on Open) leaves the phase on None.
+    // What the field types do not say of TypeOK: the phase is None exactly when it has no id.
+    fn type_ok(self) -> Bool {
+        (self.phase == NoCompany) == (self.pid == None)
+    }
+
+    // The saves list only holds a lastPlayed that it lists.
+    fn last_listed(self) -> Bool {
+        match self.last { None => true, Some(l) => l in self.saves }
+    }
+
+    // Open holds an id that is in the saves list.
+    fn open_listed(self) -> Bool {
+        self.phase == Open ==> self.pid_in(self.saves)
+    }
+
+    // An Exited Company is gone from the list and from disk, so it cannot be opened again.
+    fn exited_gone(self) -> Bool {
+        self.phase == Exited ==> (!self.pid_in(self.saves) && !self.pid_in(self.disk))
+    }
+
+    // A Company that is Open or Opening is the one the list names, or one still loading.
+    fn open_is_last_played(self) -> Bool {
+        self.phase == Open ==> self.last == self.pid
+    }
+
+    // Only a Load that is in flight turns Opening into Open, so Opening always has one.
+    fn opening_has_load(self) -> Bool {
+        self.phase == Opening ==> match self.pid { None => false, Some(p) => self.loads[p] > 0 }
+    }
+
+    // A deleted Company never becomes Open: its id is in the list or the phase is not on it.
+    fn no_deleted_open(self) -> Bool {
+        (self.phase == Opening || self.phase == Open) ==> self.pid_in(self.saves)
+    }
+
+    fn pid_in(self, s: Set<Id>) -> Bool {
+        match self.pid { None => false, Some(p) => p in s }
+    }
+
+    // A load result for an id that is not the Opening one never changes the phase, except that a
+    // failed Load for the Open id moves it to None.
+    fn stale_loaded_keeps(self, next: State) -> Bool {
+        all i: Id {
+            (self.loads[i] > 0
+                && next.loads == self.drop(i)
+                && !(self.phase == Opening && self.pid == Some(i)))
+            ==> ((next.phase == self.phase && next.pid == self.pid)
+                || (self.phase == Open && self.pid == Some(i) && next.phase == NoCompany))
+        }
+    }
+}
+
+model code {
+    type Id = {c1, c2};
+    const GUARD_ID = true;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::type_ok,
+        State::last_listed,
+        State::open_listed,
+        State::exited_gone,
+        State::open_is_last_played,
+        State::opening_has_load,
+        State::no_deleted_open,
+    ];
+    step_properties = [State::stale_loaded_keeps];
+    deadlock = false;
+}
+
+// Drops the id guard, so a stale Loaded replaces the Opening id.
+model no_guard_id {
+    ..code;
+    const GUARD_ID = false;
+    expect = step_property(State::stale_loaded_keeps);
+}

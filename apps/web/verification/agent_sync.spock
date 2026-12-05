@@ -1,0 +1,515 @@
+// The agent sync flow: the AgentSync machine (apps/web/src/game/agent-sync-machine.ts)
+// driven by apps/web/src/game/agent-room.ts. Phases are Off, Waiting, Creating, Ready,
+// Uploading and Failed. A machine event that the current phase does not handle leaves
+// the phase alone, as `planState` does; each action below spells that out.
+//
+// Modelling choices:
+// - A Room's record is `rooms[c]`, a number. It stands for the write key, `roomId` and
+//   `epoch` together, so `epoch` equals the Room number and is not a separate variable.
+// - `prev` is the Ready/Uploading `rev`. The server's rev for a Room is `srev[r]`; 0 means
+//   the Room holds no data.
+// - `ensureRoom` over an existing record resolves in a microtask, so no event can land
+//   inside it. Over a missing record it awaits `roomIdOf`, so `send` waits in Ensuring.
+// - `thens` counts pending callbacks per Company, capped at 2.
+// - Every `fetch` is a gap: the PUT is Inflight, then Landed on the server, and its
+//   reply is read in Parsing. A DELETE from `clearAll` is in flight in `dels`.
+// - `syncAgent` runs on every Model update (CompanyPage.ts), in any order with the settings
+//   Command (`apply_access`), which calls `setAgentAccess`. Only `setAgentAccess` turns the
+//   machine on or off; `syncAgent` leaves an Off machine alone, so the order does not matter.
+// - `send` re-checks the phase after `ensureRoom`, and after the PUT it deletes the Room when
+//   access is off or the Company's record is gone, whatever the PUT's outcome.
+// - `pruneAgentRooms` sends a DELETE for each record it drops.
+// - Ready and Uploading may still name a Company that is no longer playing (`ready_names_playing`
+//   is not checked): `send` skips such a Company, and the next `syncAgent` moves the machine.
+
+type Company;
+
+// Bounds PUTs.
+const MAX_UPLOADS: Int;
+// Bounds user steps (toggle, play, delete).
+const MAX_ENV: Int;
+// Bounds Room records.
+const MAX_ROOM: Int;
+// true makes `sync_call` wait for `apply_access`; the code holds for false too.
+const APPLY_FIRST: Bool;
+// true means a PUT that reached the server always gets its reply to `send`; the code holds for
+// false too.
+const RELIABLE_REPLIES: Bool;
+// true drops the DELETE that `send` makes when access is off, a negative control for
+// `no_data_left_after_off`.
+const SKIP_OFF_DELETE: Bool;
+// true drops the DELETE of `pruneAgentRooms`, a negative control for `no_data_in_dropped_rooms`.
+const SKIP_PRUNE_DELETE: Bool;
+// true drops the `phase.companyId === companyId` check in the `ensureRoom().then` of
+// `syncAgent`, a negative control for `no_stale_room_created`.
+const NO_COMPANY_GUARD: Bool;
+
+type Room = 1..=MAX_ROOM;
+
+type Phase = | Off | Waiting | Creating | Ready | Uploading | Failed
+type Pc = | Idle | Ensuring | Inflight | Landed | Parsing | Deleting
+
+struct State {
+    // The machine: _tag, companyId, roomId, rev.
+    phase: Phase,
+    pco: Option<Company>,
+    proom: 0..=MAX_ROOM,
+    prev: 0..=MAX_UPLOADS,
+    // model.prefs.agentAccess, the settings Command, setInterval.
+    pref: Bool,
+    apply_pending: Bool,
+    timer: Bool,
+    // playingId(model), the Companies on disk, `latest !== null`.
+    playing: Option<Company>,
+    alive: Set<Company>,
+    latest: Bool,
+    // readRooms(), the next Room number, ensureRoom().then callbacks.
+    rooms: Map<Company, 0..=MAX_ROOM>,
+    next_room: 1..=MAX_ROOM + 1,
+    thens: Map<Company, 0..=2>,
+    // Where `send` is, and the companyId / roomId it read.
+    send_pc: Pc,
+    send_co: Option<Company>,
+    send_rid: 0..=MAX_ROOM,
+    // The Room the PUT went to, the rev the server acked.
+    put_room: 0..=MAX_ROOM,
+    ack: 0..=MAX_UPLOADS,
+    // The server's Rooms, DELETEs in flight.
+    srev: Map<Room, 0..=MAX_UPLOADS>,
+    dels: Set<Room>,
+    // Counters, and history for `no_put_after_off`.
+    ups: 0..=MAX_UPLOADS,
+    env: 0..=MAX_ENV,
+    put_after_off: Bool,
+}
+
+fn bump(n: Int) -> Int {
+    if n < 2 { n + 1 } else { n }
+}
+
+impl State {
+    action init() -> State {
+        State {
+            phase: Off,
+            pco: None,
+            proom: 0,
+            prev: 0,
+            pref: false,
+            apply_pending: false,
+            timer: false,
+            playing: None,
+            alive: { c for c: Company },
+            latest: false,
+            rooms: { c -> 0 for c: Company },
+            next_room: 1,
+            thens: { c -> 0 for c: Company },
+            send_pc: Idle,
+            send_co: None,
+            send_rid: 0,
+            put_room: 0,
+            ack: 0,
+            srev: { r -> 0 for r: Room },
+            dels: {},
+            ups: 0,
+            env: 0,
+            put_after_off: false,
+        }
+    }
+
+    // The machine moves to `ph` with companyId `co`, roomId `rid` and rev `rv`.
+    fn with_phase(self, ph: Phase, co: Option<Company>, rid: Int, rv: Int) -> State {
+        Self { ..self, phase: ph, pco: co, proom: rid, prev: rv }
+    }
+
+    fn enabled_phase(self) -> Bool { self.phase != Off }
+
+    // The record of the Company `send` read, 0 when there is none.
+    fn room_of(self, co: Option<Company>) -> Int {
+        match co {
+            Some(c) => self.rooms[c],
+            None => 0,
+        }
+    }
+
+    // syncAgent(model) with the model's playing Company `pl`: it only moves an enabled machine.
+    // Sets the machine and `thens`.
+    fn sync_agent_op(self, pl: Option<Company>) -> State {
+        let same = pl == None
+            || (self.phase == Creating && self.pco == pl)
+            || ((self.phase == Ready || self.phase == Uploading) && self.pco == pl);
+        // `Watching` is handled in Waiting, Creating, Ready and Failed, not in Uploading.
+        let watch = self.phase == Waiting || self.phase == Creating
+            || self.phase == Ready || self.phase == Failed;
+        match pl {
+            None => self,
+            Some(c) => {
+                if self.phase == Off || same {
+                    self
+                } else {
+                    let s = if watch { self.with_phase(Creating, pl, 0, 0) } else { self };
+                    Self { ..s, thens: s.thens.update(c, bump(s.thens[c])) }
+                }
+            }
+        }
+    }
+
+    // A user step that changes the Model. syncAgent(model) is a separate step (`sync_call`), so
+    // it can run before or after the settings Command (`apply_access`).
+
+    // The Agent access toggle (prefs.agentAccess).
+    action toggle(self) -> State {
+        require self.env < MAX_ENV;
+        Self {
+            ..self,
+            pref: !self.pref,
+            apply_pending: true,
+            latest: true,
+            env: self.env + 1,
+        }
+    }
+
+    // playingId(model) changes to Company c.
+    action play(self, c: Company) -> State {
+        require self.env < MAX_ENV && c in self.alive && self.playing != Some(c);
+        Self { ..self, playing: Some(c), latest: true, env: self.env + 1 }
+    }
+
+    // syncAgent(latest) runs on a Model update.
+    action sync_call(self) -> State {
+        require self.latest && !(APPLY_FIRST && self.apply_pending);
+        self.sync_agent_op(self.playing)
+    }
+
+    // A Company is deleted; pruneAgentRooms drops its record.
+    action delete(self, c: Company) -> State {
+        require self.env < MAX_ENV && c in self.alive;
+        let r = self.rooms[c];
+        Self {
+            ..self,
+            alive: self.alive - {c},
+            rooms: self.rooms.update(c, 0),
+            dels: if r != 0 && !SKIP_PRUNE_DELETE { self.dels | {r} } else { self.dels },
+            playing: if self.playing == Some(c) { None } else { self.playing },
+            env: self.env + 1,
+        }
+    }
+
+    // setAgentAccess(pref), run by the settings Command after the Model update. It returns
+    // early when the machine already agrees (on === agentSyncEnabled(phase)).
+    action apply_access(self) -> State {
+        require self.apply_pending;
+        let s = if self.pref == self.enabled_phase() {
+            self
+        } else if self.pref {
+            // Enabled, then syncAgent(latest) when a Model has been seen.
+            let t = if self.latest && self.playing != None {
+                self.with_phase(Creating, self.playing, 0, 0)
+            } else {
+                self.with_phase(Waiting, None, 0, 0)
+            };
+            Self { ..t, timer: true }
+        } else {
+            // Disabled, clearInterval, then clearAll() DELETEs every record's Room.
+            let t = self.with_phase(Off, None, 0, 0);
+            Self {
+                ..t,
+                timer: false,
+                dels: self.dels | { self.rooms[c] for c: Company if self.rooms[c] != 0 },
+            }
+        };
+        let thens = match self.playing {
+            Some(p) => {
+                if self.pref && !self.enabled_phase() && self.latest {
+                    self.thens.update(p, bump(self.thens[p]))
+                } else {
+                    self.thens
+                }
+            }
+            None => self.thens,
+        };
+        Self { ..s, apply_pending: false, thens }
+    }
+
+    // ensureRoom(companyId).then(...) in syncAgent. The record is created if missing, then
+    // RoomCreated applies only when the machine is Creating for that Company.
+    action then_run(self, c: Company) -> State {
+        require self.thens[c] > 0 && (self.rooms[c] != 0 || self.next_room <= MAX_ROOM);
+        let made = self.rooms[c] == 0;
+        let room = if made { self.next_room } else { self.rooms[c] };
+        let s = Self {
+            ..self,
+            thens: self.thens.update(c, self.thens[c] - 1),
+            rooms: self.rooms.update(c, room),
+            next_room: if made { self.next_room + 1 } else { self.next_room },
+        };
+        if self.phase == Creating && (NO_COMPANY_GUARD || self.pco == Some(c)) {
+            s.with_phase(Ready, Some(c), room, 0)
+        } else {
+            s
+        }
+    }
+
+    // What `send` does once `await ensureRoom(companyId)` returns `room`, with the
+    // companyId and roomId it read before the await. It first checks that the machine is still
+    // Ready for that Company and Room. It reads the machine, `ups` and `put_after_off` of `self`.
+    action resume(self, co: Option<Company>, rid: Int, room: Int) -> State {
+        if !(self.phase == Ready && self.pco == co && self.proom == rid) {
+            // The phase moved on during the await: nothing to do.
+            Self { ..self, send_pc: Idle }
+        } else if room != rid {
+            // room.roomId !== roomId: RoomCreated, handled in Ready.
+            let s = self.with_phase(Ready, co, room, 0);
+            Self { ..s, send_pc: Idle }
+        } else if self.ups < MAX_UPLOADS {
+            any {
+                // uploadOf(...) is null: nothing to send.
+                Self { ..self, send_pc: Idle },
+                // The Uploading event, then the PUT.
+                Self {
+                    ..self,
+                    phase: Uploading,
+                    put_room: room,
+                    send_pc: Inflight,
+                    ups: self.ups + 1,
+                    put_after_off: self.put_after_off || self.phase == Off,
+                },
+            }
+        } else {
+            // uploadOf(...) is null: nothing to send.
+            Self { ..self, send_pc: Idle }
+        }
+    }
+
+    // send(): the timer tick or the first call.
+    action send_start(self) -> State {
+        require self.timer && self.send_pc == Idle && self.phase == Ready && self.latest;
+        require let Some(c) = self.pco;
+        let base = Self { ..self, send_co: self.pco, send_rid: self.proom };
+        if self.rooms[c] != 0 {
+            let s = base.resume(self.pco, self.proom, self.rooms[c]);
+            Self { ..s }
+        } else {
+            Self { ..base, send_pc: Ensuring }
+        }
+    }
+
+    // ensureRoom(companyId) finishes creating the record.
+    action ensure_done(self) -> State {
+        require self.send_pc == Ensuring;
+        require let Some(c) = self.send_co;
+        require self.rooms[c] != 0 || self.next_room <= MAX_ROOM;
+        let made = self.rooms[c] == 0;
+        let room = if made { self.next_room } else { self.rooms[c] };
+        let base = Self {
+            ..self,
+            rooms: self.rooms.update(c, room),
+            next_room: if made { self.next_room + 1 } else { self.next_room },
+        };
+        let s = base.resume(self.send_co, self.send_rid, room);
+        Self { ..s }
+    }
+
+    // The server writes the upload and acks its rev.
+    action put_land(self) -> State {
+        require self.send_pc == Inflight;
+        let n = self.srev[self.put_room] + 1;
+        Self { ..self, srev: self.srev.update(self.put_room, n), ack: n, send_pc: Landed }
+    }
+
+    // The `Failed` event is handled in Creating and Uploading only.
+    fn fail_step(self) -> State {
+        if self.phase == Creating || self.phase == Uploading {
+            self.with_phase(Failed, None, 0, 0)
+        } else {
+            self
+        }
+    }
+
+    // After the PUT, whatever its outcome: delete the Room when access is off or its record is
+    // gone.
+    fn finished(self) -> Pc {
+        if (self.phase == Off && !SKIP_OFF_DELETE) || self.room_of(self.send_co) != self.put_room {
+            Deleting
+        } else {
+            Idle
+        }
+    }
+
+    // !response.ok: 'upload refused', nothing was written.
+    action put_refused(self) -> State {
+        require self.send_pc == Inflight;
+        let s = self.fail_step();
+        Self { ..s, send_pc: self.finished() }
+    }
+
+    // fetch or response.json() throws: 'network'.
+    action put_network_error(self) -> State {
+        require self.send_pc == Inflight
+            || (!RELIABLE_REPLIES && (self.send_pc == Landed || self.send_pc == Parsing));
+        let s = self.fail_step();
+        Self { ..s, send_pc: self.finished() }
+    }
+
+    // response.ok, then `await response.json()`.
+    action put_ok(self) -> State {
+        require self.send_pc == Landed;
+        Self { ..self, send_pc: Parsing }
+    }
+
+    // The Uploaded event, then the delete check.
+    action parsed(self) -> State {
+        require self.send_pc == Parsing;
+        let s = if self.phase == Uploading {
+            self.with_phase(Ready, self.pco, self.proom, self.ack)
+        } else {
+            self
+        };
+        Self { ..s, send_pc: self.finished() }
+    }
+
+    // The DELETE from send().
+    action off_deleted(self) -> State {
+        require self.send_pc == Deleting;
+        Self { ..self, srev: self.srev.update(self.put_room, 0), send_pc: Idle }
+    }
+
+    // A DELETE from clearAll reaches the server.
+    action delete_land(self, r: Room) -> State {
+        require r in self.dels;
+        Self { ..self, dels: self.dels - {r}, srev: self.srev.update(r, 0) }
+    }
+
+    action next(self) -> State {
+        any {
+            self.toggle(),
+            self.sync_call(),
+            self.apply_access(),
+            any c: Company { any { self.play(c), self.delete(c), self.then_run(c) } },
+            self.send_start(),
+            self.ensure_done(),
+            self.put_land(),
+            self.put_refused(),
+            self.put_network_error(),
+            self.put_ok(),
+            self.parsed(),
+            self.off_deleted(),
+            any r: Room { self.delete_land(r) },
+        }
+    }
+
+    // Promise: once access is off and nothing is in flight, no Room that still has a record
+    // holds data on the server. (The code deletes the Room instead of keeping the write key
+    // idle.) Rooms with no record are `no_data_in_dropped_rooms`'s.
+    fn no_data_left_after_off(self) -> Bool {
+        (self.phase == Off && !self.pref && !self.apply_pending && self.send_pc == Idle
+            && self.dels.len() == 0)
+            ==> all c: Company { self.rooms[c] != 0 ==> self.srev[self.rooms[c]] == 0 }
+    }
+
+    // Promise: once nothing is in flight, a Room that no record names holds no data. (A
+    // Company's record is dropped by `pruneAgentRooms`, which deletes the Room, and `send`
+    // deletes a Room whose record is gone when its PUT ends.)
+    fn no_data_in_dropped_rooms(self) -> Bool {
+        (self.send_pc == Idle && self.dels.len() == 0)
+            ==> all r: Room { (all c: Company { self.rooms[c] != r }) ==> self.srev[r] == 0 }
+    }
+
+    // Promise: a PUT is never issued while the machine is Off.
+    fn no_put_after_off(self) -> Bool { !self.put_after_off }
+
+    // Promise: Ready and Uploading name a Company and a Room.
+    fn ready_names_company(self) -> Bool {
+        (self.phase == Ready || self.phase == Uploading) ==> (self.pco != None && self.proom != 0)
+    }
+
+    // Promise: Ready and Uploading name the playing Company. (Not checked; see the header.)
+    fn ready_names_playing(self) -> Bool {
+        (self.phase == Ready || self.phase == Uploading) ==> self.pco == self.playing
+    }
+
+    // Promise: rev never goes backwards while the machine stays on the same Room.
+    fn rev_monotonic(self, next: State) -> Bool {
+        ((self.phase == Ready || self.phase == Uploading)
+            && (next.phase == Ready || next.phase == Uploading)
+            && next.proom == self.proom)
+            ==> next.prev >= self.prev
+    }
+
+    // Promise: the RoomCreated from `syncAgent`'s ensureRoom().then never replaces a Creating
+    // for another Company. (It is the step that changes `thens`.)
+    fn no_stale_room_created(self, next: State) -> Bool {
+        (self.phase == Creating && next.phase == Ready && next.thens != self.thens)
+            ==> next.pco == self.pco
+    }
+
+    // The same promise for the RoomCreated that `send` applies when the Room record changed
+    // under it. `send` applies it only when the phase is still Ready for its Company and Room.
+    fn no_stale_room_created_by_send(self, next: State) -> Bool {
+        (self.phase == Creating && next.phase == Ready && next.thens == self.thens)
+            ==> next.pco == self.pco
+    }
+
+    fn bounded(self) -> Bool {
+        self.env <= MAX_ENV && self.ups <= MAX_UPLOADS
+    }
+}
+
+model code {
+    type Company = {c1, c2};
+    const MAX_UPLOADS = 2;
+    const MAX_ENV = 5;
+    const MAX_ROOM = 3;
+    const APPLY_FIRST = false;
+    const RELIABLE_REPLIES = false;
+    const SKIP_OFF_DELETE = false;
+    const SKIP_PRUNE_DELETE = false;
+    const NO_COMPANY_GUARD = false;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::no_put_after_off,
+        State::ready_names_company,
+        State::no_data_left_after_off,
+        State::no_data_in_dropped_rooms,
+    ];
+    step_properties = [
+        State::rev_monotonic,
+        State::no_stale_room_created,
+        State::no_stale_room_created_by_send,
+    ];
+    constraints = [State::bounded];
+    deadlock = false;
+}
+
+// `sync_call` waits for `apply_access`; the code holds either way.
+model apply_first {
+    ..code;
+    const APPLY_FIRST = true;
+}
+
+// A PUT that reached the server always gets its reply; the code holds either way.
+model reliable_replies {
+    ..code;
+    const RELIABLE_REPLIES = true;
+}
+
+// `send` makes no DELETE when access is off.
+model no_off_delete {
+    ..code;
+    const SKIP_OFF_DELETE = true;
+    expect = invariant(State::no_data_left_after_off);
+}
+
+// `pruneAgentRooms` makes no DELETE.
+model no_prune_delete {
+    ..code;
+    const SKIP_PRUNE_DELETE = true;
+    expect = invariant(State::no_data_in_dropped_rooms);
+}
+
+// The `ensureRoom().then` of `syncAgent` does not check `phase.companyId === companyId`.
+model no_company_guard {
+    ..code;
+    const NO_COMPANY_GUARD = true;
+    expect = step_property(State::no_stale_room_created);
+}

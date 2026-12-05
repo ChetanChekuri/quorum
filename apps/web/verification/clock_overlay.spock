@@ -1,0 +1,148 @@
+// The clock and its overlays (clock-machine.ts, model.ts `halted`).
+
+// false models the clock with PausedByOverlay. true drops that state, so the tick can run behind
+// an overlay; tick_only_running and no_hidden_overlay fail for true.
+const IGNORE_OVERLAY: Bool;
+
+type Cause = | Palette | Menu | Boot
+type Clock = | Running | Player | Blur | Incident | Overlay
+// What the clock was before the overlay (clock-machine.ts PauseCause).
+type Before = | Running | Player | Blur | Incident
+
+struct State {
+    clock: Clock,
+    overlays: Set<Cause>,
+    before: Before,
+    ticks: Int,
+    tick_ok: Bool,
+}
+
+fn before_of(c: Clock) -> Before {
+    match c {
+        Clock::Player => Before::Player,
+        Clock::Blur => Before::Blur,
+        Clock::Incident => Before::Incident,
+        _ => Before::Running,
+    }
+}
+
+fn release(b: Before) -> Clock {
+    match b {
+        Before::Player => Clock::Player,
+        Before::Blur => Clock::Blur,
+        Before::Incident => Clock::Incident,
+        Before::Running => Clock::Running,
+    }
+}
+
+impl State {
+    action init() -> State {
+        State { clock: Clock::Running, overlays: {}, before: Before::Running, ticks: 0, tick_ok: false }
+    }
+
+    action open_new(self, c: Cause) -> State {
+        require !IGNORE_OVERLAY;
+        require self.clock != Clock::Overlay;
+        Self {
+            ..self,
+            clock: Clock::Overlay,
+            before: before_of(self.clock),
+            overlays: self.overlays | {c},
+            tick_ok: false,
+        }
+    }
+
+    action open_bypass(self, c: Cause) -> State {
+        require IGNORE_OVERLAY;
+        Self { ..self, overlays: self.overlays | {c}, tick_ok: false }
+    }
+
+    action close_new(self, c: Cause) -> State {
+        require !IGNORE_OVERLAY;
+        require self.clock == Clock::Overlay;
+        require c in self.overlays;
+        let overlays = self.overlays - {c};
+        let clock = if overlays.len() == 0 { release(self.before) } else { Clock::Overlay };
+        Self { ..self, overlays, clock, tick_ok: false }
+    }
+
+    action close_bypass(self, c: Cause) -> State {
+        require IGNORE_OVERLAY;
+        require c in self.overlays;
+        Self { ..self, overlays: self.overlays - {c}, tick_ok: false }
+    }
+
+    action pause(self) -> State {
+        require self.clock == Clock::Running || self.clock == Clock::Player;
+        let clock = if self.clock == Clock::Running { Clock::Player } else { Clock::Running };
+        Self { ..self, clock, tick_ok: false }
+    }
+
+    action blur(self) -> State {
+        require self.clock == Clock::Running;
+        Self { ..self, clock: Clock::Blur, tick_ok: false }
+    }
+
+    action focus(self) -> State {
+        require self.clock == Clock::Blur;
+        Self { ..self, clock: Clock::Running, tick_ok: false }
+    }
+
+    action severe(self) -> State {
+        require self.clock == Clock::Running;
+        Self { ..self, clock: Clock::Incident, tick_ok: false }
+    }
+
+    action tick(self) -> State {
+        require self.clock == Clock::Running;
+        require IGNORE_OVERLAY || self.overlays.len() == 0;
+        Self { ..self, ticks: self.ticks + 1, tick_ok: true }
+    }
+
+    action quiet(self) -> State {
+        require self.tick_ok;
+        Self { ..self, tick_ok: false }
+    }
+
+    action next(self) -> State {
+        any {
+            any c: Cause {
+                any { self.open_new(c), self.open_bypass(c), self.close_new(c), self.close_bypass(c) }
+            },
+            self.pause(), self.blur(), self.focus(), self.severe(), self.tick(), self.quiet()
+        }
+    }
+
+    fn bounded(self) -> Bool { self.ticks <= 4 }
+
+    // A tick only happens while the clock is Running and no overlay is open.
+    fn tick_only_running(self) -> Bool {
+        self.tick_ok ==> (self.clock == Clock::Running && self.overlays.len() == 0)
+    }
+
+    // A non-empty overlay set is never hidden behind a Running clock.
+    fn no_hidden_overlay(self) -> Bool {
+        self.overlays.len() == 0 || self.clock == Clock::Overlay
+    }
+
+    // An overlay is always visible as the clock's own state.
+    fn overlay_pauses(self) -> Bool {
+        self.overlays.len() != 0 ==> self.clock == Clock::Overlay
+    }
+}
+
+model code {
+    const IGNORE_OVERLAY = false;
+    init = State::init;
+    next = State::next;
+    invariants = [State::tick_only_running, State::no_hidden_overlay, State::overlay_pauses];
+    constraints = [State::bounded];
+    deadlock = false;
+}
+
+// Drops PausedByOverlay: an overlay opens without pausing the clock.
+model ignore_overlay {
+    ..code;
+    const IGNORE_OVERLAY = true;
+    expect = invariant(State::no_hidden_overlay);
+}

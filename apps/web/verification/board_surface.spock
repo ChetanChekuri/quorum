@@ -1,0 +1,97 @@
+// The board mount (apps/web/src/game/board-surface-machine.ts) and the tick subscription
+// (subscriptions.ts).
+
+// false is the code. true drops the Unavailable state, a negative control for tick_safe.
+const IGNORE_SURFACE: Bool;
+
+type Surface = | Starting | Ready | Unavailable
+type Clock = | Running | Paused
+
+struct State {
+    on_board: Bool,
+    surface: Surface,
+    clock: Clock,
+    ticks: Int,
+    tick_ok: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State { on_board: false, surface: Starting, clock: Running, ticks: 0, tick_ok: false }
+    }
+
+    action open(self) -> State {
+        require !self.on_board;
+        Self { ..self, on_board: true, surface: Starting, clock: Running, tick_ok: false }
+    }
+
+    action ready(self) -> State {
+        require self.on_board;
+        require self.surface == Starting || self.surface == Unavailable;
+        Self { ..self, surface: Ready, tick_ok: false }
+    }
+
+    action unavailable(self) -> State {
+        require self.on_board;
+        require self.surface == Starting || self.surface == Ready;
+        Self { ..self, surface: Unavailable, tick_ok: false }
+    }
+
+    action leave(self) -> State {
+        require self.on_board;
+        Self { ..self, on_board: false, tick_ok: false }
+    }
+
+    action pause(self) -> State {
+        require self.on_board;
+        let clock = if self.clock == Running { Paused } else { Running };
+        Self { ..self, clock, tick_ok: false }
+    }
+
+    action tick(self) -> State {
+        require self.on_board;
+        require self.clock == Running;
+        require IGNORE_SURFACE || self.surface == Ready;
+        Self { ..self, ticks: self.ticks + 1, tick_ok: true }
+    }
+
+    action quiet(self) -> State {
+        require self.tick_ok;
+        Self { ..self, tick_ok: false }
+    }
+
+    action next(self) -> State {
+        any {
+            self.open(), self.ready(), self.unavailable(), self.leave(),
+            self.pause(), self.tick(), self.quiet()
+        }
+    }
+
+    fn bounded(self) -> Bool { self.ticks <= 4 }
+
+    // A tick only happens on a mounted, ready board with a running clock.
+    fn tick_safe(self) -> Bool {
+        self.tick_ok ==> (self.on_board && self.surface == Ready && self.clock == Running)
+    }
+
+    // An unavailable board never ticks.
+    fn unavailable_stops(self) -> Bool {
+        self.surface == Unavailable ==> !self.tick_ok
+    }
+}
+
+model code {
+    const IGNORE_SURFACE = false;
+    init = State::init;
+    next = State::next;
+    invariants = [State::tick_safe, State::unavailable_stops];
+    constraints = [State::bounded];
+    deadlock = false;
+}
+
+// Ticks whatever the surface is, so a board that is starting or unavailable ticks.
+model ignore_surface {
+    ..code;
+    const IGNORE_SURFACE = true;
+    expect = invariant(State::tick_safe);
+}
