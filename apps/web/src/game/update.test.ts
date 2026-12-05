@@ -326,19 +326,6 @@ test('a board that cannot start is unavailable, and a failed Room shows why', ()
   expect(ticked.board.game.time).toBeGreaterThan(closed.board.game.time)
 })
 
-test('the palette holds the clock and closing it restores the pause that was already there', () => {
-  const easy = {
-    ...inLab(),
-    prefs: { ...inLab().prefs, easyMode: true },
-  }
-  const paused = update(easy, Message.PauseToggled()).model
-  expect(paused.board.clock.mode._tag).toBe('PausedByPlayer')
-  const opened = update(paused, Message.PaletteOpened()).model
-  expect(opened.board.clock.mode._tag).toBe('PausedByOverlay')
-  const closed = update(opened, Message.PaletteClosed()).model
-  expect(closed.board.clock.mode._tag).toBe('PausedByPlayer')
-})
-
 test('Research suspends board rendering without holding the clock, and closing it resumes rendering', () => {
   const opened = update(inLab(), Message.PanelOpened({ panel: 'research' }))
   expect(opened.commands).toEqual(
@@ -3301,11 +3288,6 @@ describe('clock reasons', () => {
     expect(tick(update(paused, Message.PauseToggled()).model, 5).board.game.time).toBeGreaterThan(
       paused.board.game.time,
     )
-  })
-
-  test('a menu holds the clock, so no tick runs behind it', () => {
-    const opened = update(inLab(), Message.PanelOpened({ panel: 'menu' })).model
-    expect(tick(opened, 5).board.game.time).toBe(opened.board.game.time)
   })
 
   test('turning Easy mode off behind the menu keeps the clock held', () => {

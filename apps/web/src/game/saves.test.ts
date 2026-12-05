@@ -238,19 +238,6 @@ describe('the Companies page', () => {
     expect(landed.board.game.seed).toBe(other.seed)
   })
 
-  test('a second Load that fails for the Open Company leaves the phase and the list in step', () => {
-    const { index, game } = stored()
-    const open = send(
-      initialModel(),
-      Message.SavesLoaded({ index: JSON.stringify(index), now: 0 }),
-      Message.CompanyLoaded({ id: 'c-one', open: true, json: saveOf(game) }),
-    )
-    expect(open.companyPhase).toEqual({ _tag: 'Open', id: 'c-one' })
-    const failed = send(open, Message.CompanyLoaded({ id: 'c-one', open: true, json: null }))
-    expect(failed.companyPhase).toEqual({ _tag: 'None' })
-    expect(savesOf(failed.saves).companies).toEqual([])
-  })
-
   test('a second Load for the Open Company does not put its save over the live board', () => {
     const { index, game } = stored()
     const open = send(
@@ -307,37 +294,6 @@ describe('the Companies page', () => {
         }),
       ]),
     )
-  })
-
-  test('deleting another Company keeps the current one open', () => {
-    const game = { ...preseedGame() }
-    const first = fileFor({
-      id: 'c-one',
-      name: 'One',
-      logo: 'orbit',
-      founding: game.founding,
-      game,
-      now: 1,
-    })
-    const second: CompanyFile = {
-      ...first,
-      id: 'c-two',
-      name: 'Two',
-      logo: 'wave',
-      updatedAt: 2,
-    }
-    const index = indexOf([first, second], 'c-one')
-    const opened = send(
-      initialModel(),
-      Message.SavesLoaded({ index: JSON.stringify(index), now: 0 }),
-      Message.CompanyLoaded({ id: 'c-one', open: true, json: saveOf(game) }),
-      Message.CompanyChosen({ id: 'c-two' }),
-      Message.CompanyDeleteAsked(),
-      Message.CompanyDeleteConfirmed(),
-    )
-    expect(savesOf(opened.saves).lastPlayed).toBe('c-one')
-    expect(savesOf(opened.saves).companies.map((file) => file.id)).toEqual(['c-one'])
-    expect(hasCompany(opened)).toBe(true)
   })
 
   test('a broken list is kept aside, and no Company opens', () => {

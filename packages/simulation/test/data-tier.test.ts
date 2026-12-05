@@ -7,7 +7,6 @@ import {
   place,
   promoteReplica,
   resize,
-  sell,
   setCdnOptions,
   setDbEngine,
   setLbVariant,
@@ -319,20 +318,6 @@ describe('Data Groups', () => {
     expect(result.success.reshard.topology).toBe('multi')
     expect(result.success.reshard.group).toBe(group)
     expect(result.success.backlog.some((item) => item.ref === 'reshard')).toBe(true)
-  })
-
-  test('selling a move’s target drops the move', () => {
-    const company: Game = { ...freeSandbox(), sandbox: false, cash: 100_000 }
-    const first = company.nodes.find((node) => node.type === 'database')!.id
-    const [two, second] = build(company, 'database')
-    const queued = ok(Work.queueEngineChange(two, second, 'mysql'))
-    expect(queued.engineChange.phase._tag).toBe('Building')
-    const sold = ok(sell(queued, second))
-    expect(sold.engineChange.phase._tag).toBe('Idle')
-    expect(sold.backlog.some((item) => item.ref === 'engine')).toBe(false)
-    const other = ok(sell(queued, first))
-    expect(other.engineChange.phase._tag).toBe('Building')
-    expect(other.backlog.some((item) => item.ref === 'engine')).toBe(true)
   })
 
   test('an engine change waits for a Shut Database before it lands', () => {

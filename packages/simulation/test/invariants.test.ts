@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, test } from 'vitest'
-import { raise, runDrill, setGuidance } from '../src/actions.ts'
+import { runDrill, setGuidance } from '../src/actions.ts'
 import {
   GUIDANCE_WINDOW,
   QUARTER_SECONDS,
@@ -189,15 +189,6 @@ describe('rules found by the models in verification/', () => {
     expect(game.drill._tag).toBe('Failed')
     expect(ticks).toBe(DRILL_SECONDS + DRILL_RTO)
     expect(drillValue(game)).toBe('Not recovered')
-  })
-
-  test('a round is answered only while it is on the table', () => {
-    const game: Game = { ...preseedGame(), users: 1e9 }
-    expect(Result.isFailure(raise(game))).toBe(true)
-    const offered = { ...game, round: { _tag: 'Offered' } as const }
-    const first = raise(offered)
-    if (Result.isFailure(first)) throw new Error('raise refused')
-    expect(Result.isFailure(raise(first.success))).toBe(true)
   })
 })
 

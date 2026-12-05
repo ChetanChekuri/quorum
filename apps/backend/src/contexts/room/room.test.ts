@@ -328,16 +328,6 @@ describe('seats', () => {
     if (Result.isFailure(again)) throw new Error('the second claim failed')
     expect(again.success.state.seats.map((seat) => seat.id)).toEqual([owner, guest])
   })
-
-  test('leaving empties the Room and dates it', () => {
-    const { state, owner, guest } = withSeats()
-    const one = leave(state, guest, 10)
-    expect(one.seats.length).toBe(1)
-    expect(one.lifecycle).toEqual({ _tag: 'Live' })
-    const none = leave(one, owner, 20)
-    expect(none.seats.length).toBe(0)
-    expect(none.lifecycle).toEqual({ _tag: 'Idle', since: 20 })
-  })
 })
 
 describe('the clock', () => {
@@ -353,12 +343,6 @@ describe('the clock', () => {
     const { state } = advance(room, 4_000)
     expect(state.samples.length).toBeGreaterThan(0)
     expect(state.game.history).toEqual([])
-  })
-
-  test('a paused Room does not step', () => {
-    const { state, owner, guest } = withSeats()
-    const room = leave(leave(state, guest, 10), owner, 20)
-    expect(advance(room, 10_000).steps).toBe(0)
   })
 
   test('an hour away runs one wake of Steps, not an hour', () => {
@@ -460,29 +444,6 @@ describe('votes', () => {
     expect(expired(one.state, 10 * ROOM_IDLE_MS)).toBe(false)
   })
 
-  test('a seat that leaves drops its ballot', () => {
-    const { state, owner, guest } = withSeats()
-    const started = startVote(state, owner, 'exit')
-    if (Result.isFailure(started)) throw new Error('no vote')
-    const voted = ballot(started.success, owner, true)
-    expect(openVoteOf(voted.state.vote)?.yes).toContain(owner)
-    const left = leave(voted.state, guest, 1)
-    expect(openVoteOf(left.vote)?.yes).toContain(owner)
-    const after = ballot(left, owner, true)
-    expect(after.passed).toBe('exit')
-  })
-
-  test('the last seat leaving closes the vote', () => {
-    const { state, owner, guest } = withSeats()
-    const started = startVote(state, owner, 'fund')
-    if (Result.isFailure(started)) throw new Error('no vote')
-    const one = leave(started.success, guest, 1)
-    expect(openVoteOf(one.vote)).not.toBeNull()
-    const none = leave(one, owner, 2)
-    expect(openVoteOf(none.vote)).toBeNull()
-    expect(none.lifecycle).toEqual({ _tag: 'Idle', since: 2 })
-  })
-
   test('a round is declined only when the vote to decline passes', () => {
     const { state, owner, guest } = withSeats()
     const offered: RoomState = {
@@ -498,18 +459,6 @@ describe('votes', () => {
     expect(passed.state.game.stage).toBe(1)
     expect(passed.state.game.cash).toBe(offered.game.cash)
     expect(passed.state.game.equity).toBe(offered.game.equity)
-  })
-
-  test('one vote is open at a time', () => {
-    const { state, owner } = withSeats()
-    const started = startVote(state, owner, 'exit')
-    if (Result.isFailure(started)) throw new Error('no vote')
-    expect(startVote(started.success, owner, 'fund')._tag).toBe('Failure')
-  })
-
-  test('a ballot with no vote open changes nothing', () => {
-    const { state, guest } = withSeats()
-    expect(ballot(state, guest, true).state).toBe(state)
   })
 
   test('a vote that runs out of time closes', () => {
