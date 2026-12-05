@@ -146,33 +146,73 @@ impl Ratio {
     }
 }
 
+impl Ratio {
+    /// The exact sum, or `None` when it does not fit in an `i128` fraction. Adds over the least
+    /// common denominator, so decimals of any length add without growing the denominator.
+    pub fn checked_add(self, other: Ratio) -> Option<Ratio> {
+        let g = gcd(self.den, other.den);
+        let num = self
+            .num
+            .checked_mul(other.den / g)?
+            .checked_add(other.num.checked_mul(self.den / g)?)?;
+        Some(Ratio::new(num, (self.den / g).checked_mul(other.den)?))
+    }
+}
+
+// Release builds wrap on integer overflow, which would turn a long literal into a wrong number
+// without a word. These operators panic instead. A sum over content, such as a mix total, uses
+// `checked_add` and reports the overflow as a diagnostic.
+fn exact<T>(n: Option<T>) -> T {
+    n.expect("an exact number overflowed i128")
+}
+
 impl Add for Ratio {
     type Output = Ratio;
     fn add(self, other: Ratio) -> Ratio {
-        Ratio::new(
-            self.num * other.den + other.num * self.den,
-            self.den * other.den,
-        )
+        exact(self.checked_add(other))
     }
 }
 
 impl Mul for Ratio {
     type Output = Ratio;
     fn mul(self, other: Ratio) -> Ratio {
-        Ratio::new(self.num * other.num, self.den * other.den)
+        Ratio::new(
+            exact(self.num.checked_mul(other.num)),
+            exact(self.den.checked_mul(other.den)),
+        )
     }
 }
 
 impl Div for Ratio {
     type Output = Ratio;
     fn div(self, other: Ratio) -> Ratio {
-        Ratio::new(self.num * other.den, self.den * other.num)
+        Ratio::new(
+            exact(self.num.checked_mul(other.den)),
+            exact(self.den.checked_mul(other.num)),
+        )
     }
 }
 
 impl Ord for Ratio {
+    /// Compares by continued fractions, so two long literals compare without multiplying.
     fn cmp(&self, other: &Ratio) -> Ordering {
-        (self.num * other.den).cmp(&(other.num * self.den))
+        let (mut a, mut b, mut c, mut d) = (self.num, self.den, other.num, other.den);
+        let mut flipped = false;
+        loop {
+            let (q1, r1) = (a.div_euclid(b), a.rem_euclid(b));
+            let (q2, r2) = (c.div_euclid(d), c.rem_euclid(d));
+            let order = if q1 != q2 {
+                q1.cmp(&q2)
+            } else if r1 == 0 || r2 == 0 {
+                r1.cmp(&r2)
+            } else {
+                // r1/b against r2/d is d/r2 against b/r1.
+                (a, b, c, d) = (d, r2, b, r1);
+                flipped = !flipped;
+                continue;
+            };
+            return if flipped { order.reverse() } else { order };
+        }
     }
 }
 
@@ -287,6 +327,30 @@ mod tests {
         assert!(Number::parse("2KB").unwrap_err().contains("unknown unit"));
         assert!(Number::parse("1.").is_err());
         assert!(Number::parse("1.2.3").is_err());
+    }
+
+    #[test]
+    fn long_literals_add_and_compare_exactly() {
+        let big = Number::parse("999999999999999999999999999999")
+            .unwrap()
+            .base();
+        let tiny = Number::parse("0.00000000000000000000000000001%")
+            .unwrap()
+            .base();
+        assert!(tiny < big && big > tiny);
+        assert_eq!(tiny.checked_add(big), None);
+        assert_eq!(Ratio::new(2, 7).cmp(&Ratio::new(3, 10)), Ordering::Less);
+        assert_eq!(Ratio::new(-1, 3).cmp(&Ratio::new(-1, 4)), Ordering::Less);
+        assert_eq!(Ratio::new(6, 4).cmp(&Ratio::new(3, 2)), Ordering::Equal);
+        let shares = [
+            "99.9999999999999999999999999997%",
+            "0.0000000000000000000000000003%",
+        ];
+        let total = shares
+            .iter()
+            .map(|t| Number::parse(t).unwrap().base())
+            .fold(Ratio::int(0), Ratio::add);
+        assert_eq!(total, Ratio::int(1));
     }
 
     #[test]

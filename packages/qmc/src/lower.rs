@@ -677,11 +677,16 @@ impl Lower {
     fn id(&mut self, form: &Sexp) -> Option<IdDef> {
         let items = &form.list().unwrap()[1..];
         match items {
-            [name, values] => Some(IdDef {
-                name: self.name(name, "an id name")?,
-                values: self.name(values, "an id value list")?,
-                span: form.span,
-            }),
+            [name, values] => {
+                let id = IdDef {
+                    name: self.name(name, "an id name")?,
+                    values: self.name(values, "an id value list")?,
+                    span: form.span,
+                };
+                crate::data::check_export(&id.name, &mut self.sink);
+                crate::data::check_export(&id.values, &mut self.sink);
+                Some(id)
+            }
             _ => {
                 self.sink.push(
                     Diagnostic::error("bad-form", form.span, "write (id NAME VALUES)")

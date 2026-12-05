@@ -472,7 +472,15 @@ fn check_mix(mix: &Mix, sink: &mut Sink) {
     let mut seen: BTreeMap<&str, Span> = BTreeMap::new();
     let mut total = Ratio::int(0);
     for (kind, share) in &mix.shares {
-        total = total + share.value.base();
+        let Some(sum) = total.checked_add(share.value.base()) else {
+            sink.push(Diagnostic::error(
+                "number-range",
+                share.span,
+                "this share is too precise to add to the others exactly",
+            ));
+            return;
+        };
+        total = sum;
         if let Some(first) = seen.insert(&kind.text, kind.span) {
             sink.push(
                 Diagnostic::error(

@@ -99,9 +99,34 @@ struct Reader<'a> {
     pos: usize,
     file: FileId,
     sink: Sink,
+    depth: usize,
+    /// Set once the nesting limit is hit: the rest of the file is dropped with one error.
+    too_deep: bool,
 }
 
 const DELIMITERS: &[u8] = b"()[]\";'`,";
+
+/// How deep forms may nest. Every later pass recurses over the tree, so a deeper file would
+/// overflow the stack instead of reporting an error.
+pub const MAX_NESTING: usize = 256;
+
+/// The punctuation a symbol or keyword may hold besides ASCII letters and digits. Names reach the
+/// generated TypeScript and Rust as identifiers, so a quote, brace, or semicolon must never get in.
+pub const NAME_PUNCTUATION: &str = "-_.?*/+<>=&!$";
+
+/// The first character that may not appear in a symbol or keyword, if any.
+pub fn bad_name_char(name: &str) -> Option<char> {
+    name.chars()
+        .find(|&c| !(c.is_ascii_alphanumeric() || NAME_PUNCTUATION.contains(c)))
+}
+
+fn is_space(c: u8) -> bool {
+    matches!(c, b' ' | b'\t' | b'\n' | b'\r')
+}
+
+fn is_control(c: u8) -> bool {
+    (c < 0x20 && !is_space(c)) || c == 0x7f
+}
 
 pub fn read(file: FileId, text: &str) -> (Vec<Sexp>, Sink) {
     let mut reader = Reader {
@@ -110,6 +135,8 @@ pub fn read(file: FileId, text: &str) -> (Vec<Sexp>, Sink) {
         pos: 0,
         file,
         sink: Sink::default(),
+        depth: 0,
+        too_deep: false,
     };
     let mut forms = Vec::new();
     loop {
@@ -139,30 +166,86 @@ impl Reader<'_> {
         Span::new(self.file, start, end)
     }
 
+    /// Skips spaces, `;` comments, and each form after a `#;`. A loop, not recursion, so a long run
+    /// of `#;` cannot overflow the stack.
     fn skip_trivia(&mut self) {
-        while self.pos < self.bytes.len() {
-            match self.bytes[self.pos] {
-                b' ' | b'\t' | b'\n' | b'\r' => self.pos += 1,
-                b';' => {
-                    while self.pos < self.bytes.len() && self.bytes[self.pos] != b'\n' {
-                        self.pos += 1;
+        let mut pending = 0usize;
+        loop {
+            while self.pos < self.bytes.len() {
+                match self.bytes[self.pos] {
+                    b' ' | b'\t' | b'\n' | b'\r' => self.pos += 1,
+                    b';' => {
+                        while self.pos < self.bytes.len() && self.bytes[self.pos] != b'\n' {
+                            self.pos += 1;
+                        }
                     }
+                    b'#' if self.bytes.get(self.pos + 1) == Some(&b';') => {
+                        self.pos += 2;
+                        pending += 1;
+                    }
+                    _ => break,
                 }
-                b'#' if self.bytes.get(self.pos + 1) == Some(&b';') => {
-                    self.pos += 2;
-                    self.skip_trivia();
-                    let _ = self.form();
-                }
-                _ => break,
             }
+            let at_closer = matches!(self.bytes.get(self.pos), None | Some(b')' | b']'));
+            if pending == 0 {
+                return;
+            }
+            if at_closer {
+                self.sink.push(Diagnostic::error(
+                    "expected-form",
+                    self.span(self.pos.saturating_sub(1), self.pos),
+                    "`#;` needs a form after it to comment out",
+                ));
+                return;
+            }
+            pending -= 1;
+            let _ = self.form();
         }
     }
 
     /// Reads one form. Returns `None` only at the end of the file or after a reported error.
     fn form(&mut self) -> Option<Sexp> {
+        if self.depth >= MAX_NESTING {
+            if !self.too_deep {
+                self.too_deep = true;
+                self.sink.push(
+                    Diagnostic::error(
+                        "too-deep",
+                        self.span(self.pos, (self.pos + 1).min(self.bytes.len())),
+                        format!("forms nest more than {MAX_NESTING} deep here"),
+                    )
+                    .label("the rest of the file is not read"),
+                );
+            }
+            self.pos = self.bytes.len();
+            return None;
+        }
+        self.depth += 1;
+        let form = self.form_at_depth();
+        self.depth -= 1;
+        form
+    }
+
+    fn form_at_depth(&mut self) -> Option<Sexp> {
         self.skip_trivia();
         let start = self.pos;
         let c = *self.bytes.get(self.pos)?;
+        if c == b')' || c == b']' {
+            // The caller reports or consumes the closer.
+            return None;
+        }
+        if is_control(c) {
+            self.pos += 1;
+            self.sink.push(
+                Diagnostic::error(
+                    "bad-char",
+                    self.span(start, self.pos),
+                    format!("the control character U+{c:04X} is not allowed here"),
+                )
+                .help("remove it; only spaces, tabs, and line breaks separate forms"),
+            );
+            return None;
+        }
         match c {
             b'(' => self.seq(b')', Kind::List),
             b'[' => self.seq(b']', Kind::Row),
@@ -184,6 +267,7 @@ impl Reader<'_> {
                         let span = self.span(start, inner.span.end as usize);
                         Some(Sexp::new(Kind::List(vec![head, inner]), span))
                     }
+                    None if self.too_deep => None,
                     None => {
                         self.sink.push(Diagnostic::error(
                             "expected-form",
@@ -205,6 +289,9 @@ impl Reader<'_> {
         loop {
             self.skip_trivia();
             match self.bytes.get(self.pos) {
+                None if self.too_deep => {
+                    return Some(Sexp::new(make(items), self.span(start, self.pos)));
+                }
                 None => {
                     self.sink.push(
                         Diagnostic::error(
@@ -290,6 +377,21 @@ impl Reader<'_> {
                         )),
                     }
                 }
+                // A raw carriage return or other control character would end or corrupt the
+                // string literal qmc writes, so only a line break and a tab pass through.
+                c if c.is_control() && c != '\n' && c != '\t' => {
+                    self.sink.push(
+                        Diagnostic::error(
+                            "bad-char",
+                            self.span(self.pos - c.len_utf8(), self.pos),
+                            format!(
+                                "the control character U+{:04X} is not allowed in a string",
+                                c as u32
+                            ),
+                        )
+                        .help("save the file with LF line endings, and write a tab as \\t"),
+                    );
+                }
                 c => value.push(c),
             }
         }
@@ -298,16 +400,13 @@ impl Reader<'_> {
     fn atom(&mut self) -> Sexp {
         let start = self.pos;
         while let Some(&c) = self.bytes.get(self.pos) {
-            if c.is_ascii_whitespace() || DELIMITERS.contains(&c) {
+            if is_space(c) || is_control(c) || DELIMITERS.contains(&c) {
                 break;
             }
             self.pos += 1;
         }
         let span = self.span(start, self.pos);
         let token = &self.text[start..self.pos];
-        if let Some(name) = token.strip_prefix(':') {
-            return Sexp::new(Kind::Keyword(name.into()), span);
-        }
         let first = token.as_bytes()[0];
         let numeric = first.is_ascii_digit()
             || (matches!(first, b'-' | b'+')
@@ -324,6 +423,28 @@ impl Reader<'_> {
                     return Sexp::new(Kind::Num(Number::int(0, Unit::None)), span);
                 }
             }
+        }
+        let keyword = token.strip_prefix(':');
+        let name = keyword.unwrap_or(token);
+        if name.is_empty() {
+            self.sink.push(
+                Diagnostic::error("bad-name", span, "a keyword needs a name after `:`")
+                    .label("empty keyword"),
+            );
+        } else if let Some(bad) = bad_name_char(name) {
+            self.sink.push(
+                Diagnostic::error(
+                    "bad-name",
+                    span,
+                    format!("`{token}` holds `{bad}`, which a name may not hold"),
+                )
+                .help(format!(
+                    "a name uses ASCII letters, digits, and {NAME_PUNCTUATION}"
+                )),
+            );
+        }
+        if let Some(keyword) = keyword {
+            return Sexp::new(Kind::Keyword(keyword.into()), span);
         }
         Sexp::new(Kind::Symbol(token.into()), span)
     }
@@ -375,6 +496,43 @@ mod tests {
     fn string_escapes_and_line_joins() {
         let forms = read_ok("\"a\\\"b\\n \\\n    c\"");
         assert_eq!(forms[0].kind, Kind::Str("a\"b\n c".into()));
+    }
+
+    fn codes(text: &str) -> Vec<&'static str> {
+        read(FileId(0), text)
+            .1
+            .items
+            .iter()
+            .map(|d| d.code)
+            .collect()
+    }
+
+    #[test]
+    fn hostile_text_ends_in_one_diagnostic_and_never_a_crash() {
+        // Each of these panicked or overflowed the stack before.
+        assert_eq!(codes("(a \u{c} b)"), ["bad-char"]);
+        assert_eq!(codes("(a \0 b)"), ["bad-char"]);
+        assert_eq!(codes("(a ')"), ["expected-form"]);
+        assert_eq!(codes("(a #;)"), ["expected-form"]);
+        assert_eq!(codes(&"(".repeat(100_000)), ["too-deep"]);
+        assert_eq!(codes(&format!("{}x", "'".repeat(100_000))), ["too-deep"]);
+        assert_eq!(
+            codes(&format!("{}x y", "#;".repeat(100_000))),
+            ["expected-form"]
+        );
+        // A carriage return would end the string literal qmc writes.
+        assert_eq!(codes("\"a\rb\""), ["bad-char"]);
+    }
+
+    #[test]
+    fn a_name_holds_only_characters_an_identifier_can_carry() {
+        assert_eq!(codes("(a : b)"), ["bad-name"]);
+        assert_eq!(codes("(x}y café a{b} c|d)"), ["bad-name"; 4]);
+        // Every name the content uses today still reads.
+        assert_eq!(
+            codes("(-> ... &key x? a.b * / + :id gc.pauseMs $x a_b <= !)"),
+            Vec::<&str>::new()
+        );
     }
 
     #[test]

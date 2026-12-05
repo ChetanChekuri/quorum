@@ -263,6 +263,33 @@ fn name_of(sexp: &Sexp) -> Option<Name> {
     })
 }
 
+/// Refuses a name qmc writes into TypeScript as an identifier, such as a def or a type, when it
+/// cannot be one. The reader already keeps quotes and braces out of names, but `a.b` or `x?` are
+/// valid symbols and would still break the generated module.
+pub(crate) fn check_export(name: &Name, sink: &mut Sink) {
+    let mut chars = name.text.chars();
+    let ok = chars
+        .next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_' || c == '$')
+        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '$' | '-'));
+    if !ok {
+        sink.push(
+            Diagnostic::error(
+                "bad-name",
+                name.span,
+                format!("`{}` cannot be a TypeScript name", name.text),
+            )
+            .help("start with a letter, and use only letters, digits, -, _, and $"),
+        );
+    }
+}
+
+fn export_of(sexp: &Sexp, sink: &mut Sink) -> Option<Name> {
+    let name = name_of(sexp)?;
+    check_export(&name, sink);
+    Some(name)
+}
+
 /// Lowers `(def NAME [:type T] [:satisfies T] [:doc "…"] value)`.
 pub fn lower_def(form: &Sexp, module: &str, sink: &mut Sink) -> Option<Def> {
     let items = &form.list().unwrap()[1..];
@@ -270,6 +297,7 @@ pub fn lower_def(form: &Sexp, module: &str, sink: &mut Sink) -> Option<Def> {
         err(sink, form.span, "write (def NAME value)");
         return None;
     };
+    check_export(&name, sink);
     let export = crate::lower::constant(&name.text);
     let mut def = Def {
         name,
@@ -406,10 +434,10 @@ pub fn lower_table(form: &Sexp, module: &str, sink: &mut Sink) -> Option<Def> {
                 },
                 "key" => key = name_of(value),
                 "ids" => {
-                    ids = name_of(value).map(|n| crate::lower::constant(&n.text));
+                    ids = export_of(value, sink).map(|n| crate::lower::constant(&n.text));
                 }
                 "id-type" => {
-                    id_type = name_of(value).map(|n| n.text);
+                    id_type = export_of(value, sink).map(|n| n.text);
                 }
                 "refs" => refs = lower_refs(value, sink)?,
                 _ => err(
@@ -693,8 +721,8 @@ pub fn lower_records(form: &Sexp, module: &str, sink: &mut Sink) -> Option<Def> 
                 },
                 "key" => key = name_of(value),
                 "defaults" => defaults = name_of(value),
-                "ids" => ids = name_of(value).map(|n| crate::lower::constant(&n.text)),
-                "id-type" => id_type = name_of(value).map(|n| n.text),
+                "ids" => ids = export_of(value, sink).map(|n| crate::lower::constant(&n.text)),
+                "id-type" => id_type = export_of(value, sink).map(|n| n.text),
                 "refs" => refs = lower_refs(value, sink)?,
                 _ => err(
                     sink,
@@ -1090,6 +1118,7 @@ pub fn lower_type(form: &Sexp, sink: &mut Sink) -> Option<TypeDef> {
         err(sink, form.span, "write (type NAME expression)");
         return None;
     };
+    check_export(&name, sink);
     let Some(value) = items.get(1) else {
         err(sink, form.span, format!("`{}` has no type", name.text));
         return None;
@@ -2158,13 +2187,18 @@ fn duplicate_keys(d: &Datum, sink: &mut Sink) {
 // ---------------------------------------------------------------------------------------------
 // TypeScript
 
-fn string(s: &str) -> String {
+/// A single-quoted TypeScript string. Control characters other than a tab, and the two Unicode
+/// line separators, are escaped, so no string can end the literal or the line early.
+pub(crate) fn string(s: &str) -> String {
     let mut out = String::from("'");
     for c in s.chars() {
         match c {
             '\\' => out.push_str("\\\\"),
             '\'' => out.push_str("\\'"),
             '\n' => out.push_str("\\n"),
+            c if (c.is_control() && c != '\t') || c == '\u{2028}' || c == '\u{2029}' => {
+                let _ = write!(out, "\\u{{{:x}}}", c as u32);
+            }
             c => out.push(c),
         }
     }
@@ -2722,6 +2756,37 @@ mod tests {
             .filter(|d| d.severity == Severity::Error)
             .map(|d| d.code)
             .collect()
+    }
+
+    #[test]
+    fn a_name_or_string_cannot_break_the_generated_module() {
+        let c = compile(&[(
+            "content/t.qm",
+            "(def a.b 1)\n(type x? number)\n(id Bad! IDS)",
+        )]);
+        let names = errors(&c)
+            .into_iter()
+            .filter(|&code| code == "bad-name")
+            .count();
+        assert_eq!(names, 3, "{:?}", c.diagnostics);
+        let c = compile(&[("content/t.qm", "(def note \"a\u{2028}bc'\\\\d\")")]);
+        assert_eq!(errors(&c), Vec::<&str>::new());
+        assert!(
+            output(&c, "t.ts").contains("export const NOTE = 'a\\u{2028}bc\\'\\\\d'\n"),
+            "{}",
+            output(&c, "t.ts")
+        );
+    }
+
+    #[test]
+    fn a_mix_of_long_decimals_sums_exactly() {
+        // Adding over the product of the denominators overflowed i128 here and reported a gap.
+        let c = compile(&[(
+            "content/t.qm",
+            "(kinds :request (page read))\n\
+             (mix m :page 99.9999999999999999999999999997% :read 0.0000000000000000000000000003%)",
+        )]);
+        assert!(!errors(&c).contains(&"mix-total"), "{:?}", c.diagnostics);
     }
 
     #[test]

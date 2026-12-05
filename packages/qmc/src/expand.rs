@@ -64,6 +64,10 @@ pub const BUILTIN_FORMS: &[&str] = &[
 
 const MAX_DEPTH: usize = 64;
 
+/// How many nodes one top-level form may expand to. Templates may use an argument many times and
+/// call each other in a chain, so without a budget a few lines could expand to billions of nodes.
+const MAX_NODES: usize = 100_000;
+
 /// Collects every `defmacro` from every file. Runs once, between parsing and expansion, because
 /// a macro defined in one file may be used in another.
 pub fn collect(files: &[Vec<Sexp>], sink: &mut Sink) -> Macros {
@@ -276,20 +280,28 @@ impl Macros {
         let mut out = Vec::new();
         for form in forms {
             if form.head() != Some("defmacro") {
-                self.expand(form.clone(), 0, &mut out, &mut sink);
+                let mut budget = MAX_NODES;
+                self.expand(form.clone(), 0, &mut budget, &mut out, &mut sink);
             }
         }
         (out, sink)
     }
 
-    fn expand(&self, form: Sexp, depth: usize, out: &mut Vec<Sexp>, sink: &mut Sink) {
+    fn expand(
+        &self,
+        form: Sexp,
+        depth: usize,
+        budget: &mut usize,
+        out: &mut Vec<Sexp>,
+        sink: &mut Sink,
+    ) {
         let head = form.head().map(str::to_string);
         if head.as_deref() == Some("begin") {
             let Kind::List(items) = form.kind else {
                 unreachable!()
             };
             for item in items.into_iter().skip(1) {
-                self.expand(item, depth, out, sink);
+                self.expand(item, depth, budget, out, sink);
             }
             return;
         }
@@ -300,6 +312,10 @@ impl Macros {
             out.push(form);
             return;
         };
+        if *budget == 0 {
+            // The error was reported where the budget ran out.
+            return;
+        }
         if depth >= MAX_DEPTH {
             sink.push(Diagnostic::error(
                 "macro-depth",
@@ -308,12 +324,24 @@ impl Macros {
             ));
             return;
         }
-        if let Some(expanded) = self.call(m, &form, sink) {
-            self.expand(expanded, depth + 1, out, sink);
+        let Some(expanded) = self.call(m, &form, budget, sink) else {
+            return;
+        };
+        if nesting(&expanded) > crate::reader::MAX_NESTING {
+            sink.push(Diagnostic::error(
+                "too-deep",
+                form.span,
+                format!(
+                    "this call expands to forms that nest more than {} deep",
+                    crate::reader::MAX_NESTING
+                ),
+            ));
+            return;
         }
+        self.expand(expanded, depth + 1, budget, out, sink);
     }
 
-    fn call(&self, m: &Macro, form: &Sexp, sink: &mut Sink) -> Option<Sexp> {
+    fn call(&self, m: &Macro, form: &Sexp, budget: &mut usize, sink: &mut Sink) -> Option<Sexp> {
         let args = &form.list().unwrap()[1..];
         let mut bindings = Bindings::new();
         let mut i = 0;
@@ -406,7 +434,26 @@ impl Macros {
             };
             bindings.insert(key.clone(), Binding::One(value));
         }
-        let out = fill(&m.template, &bindings, form.span, &self.by_name, sink)?;
+        let Some(out) = fill(
+            &m.template,
+            &bindings,
+            form.span,
+            &self.by_name,
+            budget,
+            sink,
+        ) else {
+            if *budget == 0 {
+                sink.push(
+                    Diagnostic::error(
+                        "macro-size",
+                        form.span,
+                        format!("this call expands to more than {MAX_NODES} nodes"),
+                    )
+                    .note(m.span, "macro defined here"),
+                );
+            }
+            return None;
+        };
         out.into_iter().next()
     }
 }
@@ -427,18 +474,24 @@ fn fill(
     b: &Bindings,
     call: Span,
     macros: &BTreeMap<String, Macro>,
+    budget: &mut usize,
     sink: &mut Sink,
 ) -> Option<Vec<Sexp>> {
+    spend(budget, 1)?;
     let items = match &t.kind {
         Kind::List(items) | Kind::Row(items) => items,
         _ => return Some(vec![relocate(t, call)]),
     };
     match t.head() {
         Some("unquote") if items.len() == 2 => {
-            return Some(vec![eval(&items[1], b, call, macros, sink)?])
+            let value = eval(&items[1], b, call, macros, sink)?;
+            spend(budget, nodes(&value))?;
+            return Some(vec![value]);
         }
         Some("unquote-splicing") if items.len() == 2 => {
-            return match eval(&items[1], b, call, macros, sink)? {
+            let value = eval(&items[1], b, call, macros, sink)?;
+            spend(budget, nodes(&value))?;
+            return match value {
                 Sexp {
                     kind: Kind::List(inner) | Kind::Row(inner),
                     ..
@@ -468,7 +521,7 @@ fn fill(
     }
     let mut out = Vec::with_capacity(items.len());
     for item in items {
-        out.extend(fill(item, b, call, macros, sink)?);
+        out.extend(fill(item, b, call, macros, budget, sink)?);
     }
     let kind = if matches!(t.kind, Kind::List(_)) {
         Kind::List(out)
@@ -476,6 +529,32 @@ fn fill(
         Kind::Row(out)
     };
     Some(vec![Sexp::new(kind, call)])
+}
+
+/// Takes `n` nodes from the budget. Using it up fails and leaves it at 0, which is how `call`
+/// knows to report it and later calls know to stop without another error.
+fn spend(budget: &mut usize, n: usize) -> Option<()> {
+    if n < *budget {
+        *budget -= n;
+        Some(())
+    } else {
+        *budget = 0;
+        None
+    }
+}
+
+fn nodes(sexp: &Sexp) -> usize {
+    match &sexp.kind {
+        Kind::List(items) | Kind::Row(items) => 1 + items.iter().map(nodes).sum::<usize>(),
+        _ => 1,
+    }
+}
+
+fn nesting(sexp: &Sexp) -> usize {
+    match &sexp.kind {
+        Kind::List(items) | Kind::Row(items) => 1 + items.iter().map(nesting).max().unwrap_or(0),
+        _ => 0,
+    }
 }
 
 /// The expressions allowed after `,`: a parameter, `(sym …)`, or `(str …)`.
@@ -517,6 +596,25 @@ fn eval(
                     return None;
                 }
             }
+        }
+        let bad = match joined.as_bytes().first() {
+            None => Some("is empty".to_string()),
+            Some(b) if b.is_ascii_digit() => Some("starts with a digit".to_string()),
+            Some(_) => crate::reader::bad_name_char(&joined).map(|c| format!("holds `{c}`")),
+        };
+        if let (Some(why), "sym") = (bad, op) {
+            sink.push(
+                Diagnostic::error(
+                    "bad-name",
+                    e.span,
+                    format!("`sym` builds `{joined}`, which {why}"),
+                )
+                .help(format!(
+                    "a name uses ASCII letters, digits, and {}",
+                    crate::reader::NAME_PUNCTUATION
+                )),
+            );
+            return None;
         }
         if op == "sym" && macros.contains_key(&joined) {
             sink.push(Diagnostic::error(
@@ -584,6 +682,34 @@ mod tests {
         );
         assert_eq!(errors, Vec::<&str>::new());
         assert_eq!(out, ["(research fw-laravel :cost 20 :era 3 :tags (a x y))"]);
+    }
+
+    #[test]
+    fn sym_builds_only_names_the_reader_would_accept() {
+        // This name used to reach the generated TypeScript as code.
+        let (out, errors) = run(
+            "(defmacro mk (id) `(def ,(sym \"x = 1; globalThis.pwned = 1; const y\" id) 1))
+             (mk z)",
+        );
+        assert_eq!((out, errors), (vec![], vec!["bad-name"]));
+        let (_, errors) = run("(defmacro mk (id) `(def ,(sym id) 1)) (mk \"9lives\")");
+        assert_eq!(errors, ["bad-name"]);
+    }
+
+    #[test]
+    fn a_call_that_grows_without_bound_stops_at_the_budget() {
+        // Each macro doubles its argument, so 40 levels would be 2^40 nodes.
+        let mut deep = String::from("(defmacro m0 (x) `(leaf ,x))");
+        let mut wide = String::from("(defmacro w0 () `(leaf))");
+        let mut nested = String::from("(defmacro n0 (x) `(leaf ,x))");
+        for i in 1..40 {
+            deep += &format!("(defmacro m{i} (x) `(m{} (,x ,x)))", i - 1);
+            wide += &format!("(defmacro w{i} () `(begin (w{0}) (w{0})))", i - 1);
+            nested += &format!("(defmacro n{i} (x) `(n{} ((((((((,x))))))))))", i - 1);
+        }
+        assert_eq!(run(&(deep + "(m39 1)")).1, ["macro-size"]);
+        assert_eq!(run(&(wide + "(w39)")).1, ["macro-size"]);
+        assert_eq!(run(&(nested + "(n39 1)")).1, ["too-deep"]);
     }
 
     #[test]

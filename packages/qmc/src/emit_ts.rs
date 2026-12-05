@@ -1,5 +1,6 @@
 //! Writes the catalog as TypeScript for `packages/simulation/src/generated`.
 
+use crate::data::string;
 use crate::lower::{Catalog, Era, FieldType, MixRef, Spanned, Value};
 use crate::num::Number;
 use crate::num::Unit;
@@ -15,20 +16,6 @@ fn is_ident(s: &str) -> bool {
         .next()
         .is_some_and(|c| c.is_ascii_alphabetic() || c == '_' || c == '$')
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
-}
-
-fn string(s: &str) -> String {
-    let mut out = String::from("'");
-    for c in s.chars() {
-        match c {
-            '\\' => out.push_str("\\\\"),
-            '\'' => out.push_str("\\'"),
-            '\n' => out.push_str("\\n"),
-            c => out.push(c),
-        }
-    }
-    out.push('\'');
-    out
 }
 
 /// An object key: bare when it is an identifier, quoted otherwise.

@@ -501,7 +501,8 @@ fn json(s: &str) -> String {
             '\n' => o.push_str("\\n"),
             '\r' => o.push_str("\\r"),
             '\t' => o.push_str("\\t"),
-            c if (c as u32) < 0x20 => o.push_str(&format!("\\u{:04x}", c as u32)),
+            // A Rust string literal: `\u{1}`, not JSON's `\u0001`.
+            c if c.is_control() => o.push_str(&format!("\\u{{{:x}}}", c as u32)),
             c => o.push(c),
         }
     }
@@ -528,6 +529,17 @@ fn const_name(id: &str) -> String {
     } else {
         o
     }
+}
+
+/// Every item and variant name in `catalog.rs` comes from content, so each one is checked before it
+/// is written.
+fn is_rust_ident(name: &str) -> bool {
+    let mut chars = name.chars();
+    chars
+        .next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+        && name != "_"
 }
 
 /// `write-behind` to `WriteBehind`, an enum variant.
@@ -595,6 +607,14 @@ struct Writer<'a> {
 
 impl<'a> Writer<'a> {
     fn claim(&mut self, name: &str, span: Span) -> bool {
+        if !is_rust_ident(name) {
+            err(
+                &mut self.sink,
+                span,
+                format!("`{name}` cannot be a Rust name in the Solver catalog"),
+            );
+            return false;
+        }
         if let Some(first) = self.claimed.get(name) {
             self.sink.push(
                 Diagnostic::error(
@@ -1127,6 +1147,24 @@ impl<'a> Writer<'a> {
                 };
                 let v = variant(s);
                 if !variants.iter().any(|(k, _)| k == s) {
+                    if !is_rust_ident(&v) {
+                        err(
+                            &mut self.sink,
+                            column.span,
+                            format!(
+                                "`{name}` has the value {s:?}, which cannot be a Rust enum variant"
+                            ),
+                        );
+                        return;
+                    }
+                    if let Some((other, _)) = variants.iter().find(|(_, w)| *w == v) {
+                        err(
+                            &mut self.sink,
+                            column.span,
+                            format!("`{name}` has the values {other:?} and {s:?}, which both become the variant `{v}`"),
+                        );
+                        return;
+                    }
                     variants.push((s.clone(), v.clone()));
                 }
                 items.push(format!("{enumeration}::{v}"));
@@ -1437,6 +1475,26 @@ mod tests {
         assert_eq!(
             one("(axis place :of (\"p\"))"),
             ["`:of` names one or more values, like (request-kinds backend-kinds)"]
+        );
+        // Content strings become Rust names, so each one must be an identifier, and two values
+        // may not turn into the same variant.
+        assert_eq!(
+            one("(columns apps :over app (X lang :enum \"Lang {}\"))"),
+            ["`Lang {}` cannot be a Rust name in the Solver catalog"]
+        );
+        let modes = |a: &str, b: &str| {
+            errors(&format!(
+                "(records ms :key id :ids m-ids (p :mode \"{a}\") (q :mode \"{b}\"))\n\
+                 (solver (axis m :of m-ids :count NM) (columns ms :over m (MODE mode :enum Mode)))\n"
+            ))
+        };
+        assert_eq!(
+            modes("ok", "Thr${x}eads"),
+            ["`MODE` has the value \"Thr${x}eads\", which cannot be a Rust enum variant"]
+        );
+        assert_eq!(
+            modes("write-behind", "writeBehind"),
+            ["`MODE` has the values \"write-behind\" and \"writeBehind\", which both become the variant `WriteBehind`"]
         );
     }
 }

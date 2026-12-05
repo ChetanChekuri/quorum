@@ -1364,7 +1364,15 @@ fn check_mix(mix: &Mix, request_kinds: &BTreeSet<&str>, sink: &mut Sink) {
                 request_kinds.iter().copied(),
             ));
         }
-        total = total + share.value.base();
+        let Some(sum) = total.checked_add(share.value.base()) else {
+            sink.push(fail(
+                "number-range",
+                share.span,
+                "this share is too precise to add to the others exactly".to_string(),
+            ));
+            return;
+        };
+        total = sum;
     }
     if total > Ratio::int(1) {
         sink.push(fail(
@@ -1380,20 +1388,6 @@ fn check_mix(mix: &Mix, request_kinds: &BTreeSet<&str>, sink: &mut Sink) {
 
 // Emit
 
-fn quoted(text: &str) -> String {
-    let mut out = String::from("'");
-    for c in text.chars() {
-        match c {
-            '\\' => out.push_str("\\\\"),
-            '\'' => out.push_str("\\'"),
-            '\n' => out.push_str("\\n"),
-            c => out.push(c),
-        }
-    }
-    out.push('\'');
-    out
-}
-
 fn key(text: &str) -> String {
     if text
         .chars()
@@ -1405,7 +1399,7 @@ fn key(text: &str) -> String {
     {
         text.to_string()
     } else {
-        quoted(text)
+        crate::data::string(text)
     }
 }
 
@@ -1416,13 +1410,13 @@ fn num(n: Number) -> String {
 fn field_value_ts(value: &FieldValue) -> String {
     match value {
         FieldValue::Num(n) => num(*n),
-        FieldValue::Text(text) => quoted(text),
+        FieldValue::Text(text) => crate::data::string(text),
         FieldValue::Flag(flag) => flag.to_string(),
         FieldValue::List(items) => format!(
             "[{}]",
             items
                 .iter()
-                .map(|i| quoted(&i.text))
+                .map(|i| crate::data::string(&i.text))
                 .collect::<Vec<_>>()
                 .join(", ")
         ),
@@ -1448,10 +1442,10 @@ pub fn emit(catalog: &Catalog) -> String {
         for group in &catalog.sandbox_research {
             out.push_str(&format!(
                 "  {}: [{}],\n",
-                quoted(&group.name.text),
+                crate::data::string(&group.name.text),
                 research_names(&group.members, catalog)
                     .iter()
-                    .map(|id| quoted(id))
+                    .map(|id| crate::data::string(id))
                     .collect::<Vec<_>>()
                     .join(", ")
             ));
@@ -1461,9 +1455,18 @@ pub fn emit(catalog: &Catalog) -> String {
     out.push_str("export const SANDBOXES = [\n");
     for sandbox in &catalog.sandboxes {
         out.push_str("  {\n");
-        out.push_str(&format!("    id: {},\n", quoted(&sandbox.id.text)));
-        out.push_str(&format!("    name: {},\n", quoted(&sandbox.name)));
-        out.push_str(&format!("    theme: {},\n", quoted(&sandbox.theme.text)));
+        out.push_str(&format!(
+            "    id: {},\n",
+            crate::data::string(&sandbox.id.text)
+        ));
+        out.push_str(&format!(
+            "    name: {},\n",
+            crate::data::string(&sandbox.name)
+        ));
+        out.push_str(&format!(
+            "    theme: {},\n",
+            crate::data::string(&sandbox.theme.text)
+        ));
         out.push_str(&format!(
             "    era: {},\n",
             catalog.era_index(&sandbox.era.text).unwrap_or(0)
@@ -1473,7 +1476,7 @@ pub fn emit(catalog: &Catalog) -> String {
         out.push_str(
             &research_ids(sandbox, catalog)
                 .iter()
-                .map(|id| quoted(id))
+                .map(|id| crate::data::string(id))
                 .collect::<Vec<_>>()
                 .join(", "),
         );
@@ -1482,8 +1485,8 @@ pub fn emit(catalog: &Catalog) -> String {
         for node in &sandbox.nodes {
             out.push_str(&format!(
                 "      {{ id: {}, type: {}, x: {}, y: {}",
-                quoted(&node.id),
-                quoted(&node.component.text),
+                crate::data::string(&node.id),
+                crate::data::string(&node.component.text),
                 num(node.x),
                 num(node.y)
             ));
@@ -1497,8 +1500,8 @@ pub fn emit(catalog: &Catalog) -> String {
         for link in &sandbox.links {
             out.push_str(&format!(
                 "      {{ from: {}, to: {}",
-                quoted(&link.from),
-                quoted(&link.to)
+                crate::data::string(&link.from),
+                crate::data::string(&link.to)
             ));
             if !link.fields.is_empty() {
                 out.push_str(&format!(", fields: {}", field_value_map(&link.fields)));
@@ -1525,16 +1528,22 @@ pub fn emit(catalog: &Catalog) -> String {
         out.push_str("    objectives: [\n");
         for objective in &sandbox.objectives {
             out.push_str("      {\n");
-            out.push_str(&format!("        goal: {},\n", quoted(&objective.goal)));
+            out.push_str(&format!(
+                "        goal: {},\n",
+                crate::data::string(&objective.goal)
+            ));
             out.push_str(&format!("        hold: {},\n", num(objective.hold)));
             if let Some(users) = objective.users {
                 out.push_str(&format!("        users: {},\n", num(users)));
             }
             if let Some(incident) = &objective.incident {
                 out.push_str("        incident: { ");
-                out.push_str(&format!("kind: {}", quoted(&incident.kind.text)));
+                out.push_str(&format!(
+                    "kind: {}",
+                    crate::data::string(&incident.kind.text)
+                ));
                 if let Some(only) = &incident.only {
-                    out.push_str(&format!(", only: {}", quoted(&only.text)));
+                    out.push_str(&format!(", only: {}", crate::data::string(&only.text)));
                 }
                 out.push_str(&format!(", survive: {}", incident.survive));
                 if let Some(magnitude) = incident.magnitude {
@@ -1543,7 +1552,10 @@ pub fn emit(catalog: &Catalog) -> String {
                 out.push_str(" },\n");
             }
             out.push_str("        condition: { ");
-            out.push_str(&format!("kind: {}", quoted(objective.condition.kind)));
+            out.push_str(&format!(
+                "kind: {}",
+                crate::data::string(objective.condition.kind)
+            ));
             for (key, value, _) in &objective.condition.args {
                 out.push_str(&format!(", {}: {}", key, field_value_ts(value)));
             }
@@ -1573,7 +1585,7 @@ pub fn emit_ids(catalog: &Catalog) -> String {
         .collect();
     out.push_str(
         &ids.iter()
-            .map(|id| quoted(id))
+            .map(|id| crate::data::string(id))
             .collect::<Vec<_>>()
             .join(", "),
     );
@@ -1589,10 +1601,10 @@ pub fn emit_ids(catalog: &Catalog) -> String {
             .collect();
         out.push_str(&format!(
             "  {{ key: {}, sandboxes: [{}] }},\n",
-            quoted(&theme.text),
+            crate::data::string(&theme.text),
             sandboxes
                 .iter()
-                .map(|id| quoted(id))
+                .map(|id| crate::data::string(id))
                 .collect::<Vec<_>>()
                 .join(", ")
         ));

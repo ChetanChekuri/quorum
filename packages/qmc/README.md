@@ -21,6 +21,12 @@ A content file is S-expressions. Numbers are exact fractions and can carry a uni
 `(sym "fw-" id)`, and runs no code. A macro call is a top-level form, so a list in a data position
 is never a call, and a macro cannot expand into itself, so expansion always ends.
 
+A name uses ASCII letters, digits, and `- _ . ? * / + < > = & ! $`, and a name built with `sym`
+follows the same rule, so no name can carry a quote or a brace into the generated code. Forms nest
+at most 256 deep, and one top-level form expands to at most 100,000 nodes. Past either limit, qmc
+reports an error. `cargo test --test fuzz` compiles randomly broken copies of the content and fails on
+any panic. `QMC_FUZZ_CASES=5000` runs a longer pass.
+
 Content refers to a generated value by its content name. qmc resolves the name through the whole
 catalog and writes the import from the module that owns it. There is no hand-written import form and
 no separate constant form: a number is a `def` like any other value.
