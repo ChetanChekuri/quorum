@@ -15,7 +15,7 @@ import {
   type IacToolId,
   type RegionId,
 } from './catalog.ts'
-import { Refusal, blankNode, openRegion, type Action } from './actions.ts'
+import { Refusal, blankNode, linkRefusalOf, openRegion, type Action } from './actions.ts'
 import { has, priceOf, primaryOf, refundOf, resizePrice, restarted } from './lookups.ts'
 import { isGlobal, openRegions, userSharesOf, usersOf } from './regions.ts'
 import { ComponentId as ComponentIdSchema } from './state.ts'
@@ -101,6 +101,7 @@ export const MANAGED = [
   'backup',
   'fanout',
   'split',
+  'variant',
 ] as const satisfies ReadonlyArray<keyof GameNode>
 export type Managed = (typeof MANAGED)[number]
 
@@ -620,13 +621,26 @@ const managedTarget = (nodes: ReadonlyArray<GameNode>, mirror: Mirror, id: strin
   return !node || node.region !== mirror.region || managedNode(mirror, id)
 }
 
-export const previewApply = (game: Game, region: RegionId): Game => {
-  const mirror = mirrorOf(game, region)
-  if (!mirror || isApplying(mirror.sync)) return game
+const landed = (game: Game, mirror: Mirror): Game => {
   const written = write({ ...game, cash: Number.MAX_SAFE_INTEGER }, mirror, false)
-  const pending = mirrorOf(written, region)
+  const pending = mirrorOf(written, mirror.region)
   return pending && isApplying(pending.sync) ? land(written, pending) : written
 }
+
+export const previewApply = (game: Game, region: RegionId): Game => {
+  const mirror = mirrorOf(game, region)
+  return !mirror || isApplying(mirror.sync) ? game : landed(game, mirror)
+}
+
+/** Each Link `connect` would refuse if it were drawn again now, with the reason. */
+const refusedLinks = (game: Game): ReadonlyMap<string, string> =>
+  new Map(
+    game.links.flatMap((link) => {
+      const others = { ...game, links: game.links.filter((other) => other !== link) }
+      const refusal = linkRefusalOf(others, link.from, link.to)
+      return refusal === null ? [] : [[linkKey(link.from, link.to), refusal] as const]
+    }),
+  )
 
 const locked = (what: string, research: 'infra-as-code' | 'gitops'): Action =>
   no(Refusal.Locked({ what, research: RESEARCH[research].name }))
@@ -718,6 +732,10 @@ const applyRefusal = (game: Game, mirror: Mirror): Action | null => {
   const cost = applyCost(game, mirror)
   if (!game.sandbox && game.cash < cost)
     return no(Refusal.Unaffordable({ what: 'The plan', price: cost, currency: 'cash' }))
+  // A plan that fails validation does not apply: the Links it lands keep the Board's rules.
+  const before = refusedLinks(game)
+  const broken = [...refusedLinks(landed(game, mirror))].find(([key]) => !before.has(key))
+  if (broken) return notAllowed(`The plan breaks a Link: ${broken[1]}`)
   return null
 }
 

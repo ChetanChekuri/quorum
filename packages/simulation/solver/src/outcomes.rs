@@ -1067,11 +1067,16 @@ impl<'a> Tree<'a> {
                 let mut outcome = self.downstream(node, NR + backend, call_hop_ms);
                 let reads_primary = ryw && backend == backend::Q_READ;
                 if reads_primary && outcome.stale > 0.0 {
-                    outcome.stale = if kind == kind::BUY {
-                        0.0
-                    } else {
-                        outcome.stale * crate::extra::READ_YOUR_WRITES_STALE_SHARE
-                    };
+                    // A leaderless store has no primary to route a read to, so its stale
+                    // share stays; only the share from stores with a primary is routed.
+                    let leaderless = self.leaderless_stale(node, NR + backend).min(outcome.stale);
+                    let routed = outcome.stale - leaderless;
+                    outcome.stale = leaderless
+                        + if kind == kind::BUY {
+                            0.0
+                        } else {
+                            routed * crate::extra::READ_YOUR_WRITES_STALE_SHARE
+                        };
                 }
                 entries[made] = (outcome, count);
                 made += 1;
@@ -1085,6 +1090,37 @@ impl<'a> Tree<'a> {
             fail_some(relayed, MTU_LOSS, TIMEOUT)
         } else {
             relayed
+        }
+    }
+
+    /// The stale share `node`'s calls of `kind` get from the Wide-column Stores it links to.
+    fn leaderless_stale(&mut self, node: usize, kind: usize) -> f64 {
+        let split = self
+            .splits
+            .range(self.board.design, node, kind, &self.weights);
+        let mut total = 0.0;
+        let mut stale = 0.0;
+        for index in split {
+            let (edge, weight) = self.splits.pair(index);
+            total += weight;
+            let to = match self.board.design.edges.get(edge as usize) {
+                Some(policy) => policy.to as usize,
+                None => continue,
+            };
+            let leaderless = self
+                .board
+                .nodes
+                .get(to)
+                .map(|target| target.type_code == component::WIDE)
+                .unwrap_or(false);
+            if leaderless {
+                stale += self.placed(edge as usize, kind).stale * weight;
+            }
+        }
+        if total > 0.0 {
+            stale / total
+        } else {
+            0.0
         }
     }
 

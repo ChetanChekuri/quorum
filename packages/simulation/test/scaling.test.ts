@@ -194,4 +194,20 @@ describe('the scaling view', () => {
     expect(state.wanted).toBe(3)
     expect(state.cooldown).toBe(0)
   })
+
+  test('a Node with more copies than its new group allows drops to the max on the next step', () => {
+    const { game, queue, workerIds, scaler } = harness()
+    const worker = workerIds[0]!
+    const eight = {
+      ...withDepth(game, queue, 1_000),
+      nodes: game.nodes.map((node) => (node.id === worker ? { ...node, replicas: 8 } : node)),
+    }
+    const moved = Actions.disconnect(eight, worker, scaler)
+    const placed = ok(Actions.place(moved, 'autoscaler', 800, 200))
+    const small = lastId(placed)
+    const limited = ok(Actions.setAutoscaler(placed, small, { minCopies: 1, maxCopies: 4 }))
+    const capped = ok(Actions.connect(limited, worker, small))
+    expect(scalerOf(capped, worker).replicas).toBe(8)
+    expect(scalerOf(step(capped, 1).game, worker).replicas).toBeLessThanOrEqual(4)
+  })
 })

@@ -1,6 +1,7 @@
 import { type Action, notAllowed, ok, patch, withNode, locked } from '../action-kit.ts'
 import type { Game, ScaleSignal } from '../state.ts'
 import { SCALE_MAXIMA, SCALE_TARGETS } from '../catalog.ts'
+import { withinMax } from '../scaling.ts'
 
 export const setAutoscaler = (
   game: Game,
@@ -35,5 +36,12 @@ export const setAutoscaler = (
     if (minCopies < 1 || minCopies > 16 || !Number.isInteger(minCopies))
       return notAllowed('A min is 1 to 16 copies.')
     if (maxCopies > 0 && minCopies > maxCopies) return notAllowed('The min is above the max.')
-    return ok(patch(game, id, change))
+    const patched = patch(game, id, change)
+    const members = new Set(game.links.filter((link) => link.to === id).map((link) => link.from))
+    return ok({
+      ...patched,
+      nodes: patched.nodes.map((entry) =>
+        members.has(entry.id) ? withinMax(entry, maxCopies) : entry,
+      ),
+    })
   })

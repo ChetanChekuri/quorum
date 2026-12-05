@@ -1,0 +1,300 @@
+// One Server's `scaler` (packages/simulation/src/autoscaler-machine.ts: Steady | Scaling {
+// pending, readyIn }) and the copies it runs, against an autoscaling group in a real cloud.
+//
+// Each `tick` is one `step` (step.ts `advanceNode`, then `scale`). A Scaling Node counts its
+// readyIn down whether it is up or not, and at 0 adds `pending` to `replicas` and goes Steady
+// (Ready). A Steady Node with an Autoscaler that is up, not in its cool-down, and not down itself
+// reads `scaleStateOf` (scaling.ts): demand = min(max, max(min, raw)), where `raw` is the copies
+// the load wants; above `replicas` it starts Scaling with pending = demand - replicas, readyIn =
+// VM_REACTION_SECONDS, and sets `scaledAt`; when the load falls (which needs raw < replicas) and
+// replicas > min, it drops one copy at once. The cool-down is SCALE_COOLDOWN_SECONDS from
+// `scaledAt`. The solver serves with `replicas` (solver.ts row `replicas`); lookups.ts `copiesOf`
+// = replicas + pending is what the Node pays for. `setAutoscaler` (components/autoscaler.rule.ts)
+// takes a min of 1 to 16, a max of 4, 8, 16 or none (0), and refuses a min above a max; it and
+// `scale` both run scaling.ts `withinMax`, which stops the copies above the max, booting ones
+// first (a Scaling Node with no room left goes Steady). actions.ts
+// `restart` puts an up Node down for a few seconds; an instance incident (director.ts) stops it
+// for good.
+//
+// `raw` is the tick's argument `want`, since the model has no load; `wake` says whether a restart
+// ends in this tick. Copied constants in `code`, with 10-second ticks: VM_REACTION_SECONDS = 180
+// (18 ticks), SCALE_COOLDOWN_SECONDS = 30 (3 ticks), SCALE_MAXIMA = [4, 8, 16, 0], a min of 1 to
+// 16. With no max, `want` stops at CAP = 16. `small` has smaller numbers for the liveness check.
+// Selling the Node drops its scaler with it, and a resize of a sized Node restarts it like
+// `restart`; neither is a step here.
+
+const CAP: Int;
+const TOP_MIN: Int;
+const MAXES: Set<Int>;
+const READY: Int;
+const COOL: Int;
+
+// true is the code: a Scaling Node takes no new scaling decision until its copies land.
+const BOOT_GUARD: Bool;
+// true is the code: landing clears `pending` (Ready goes Steady).
+const LAND_GUARD: Bool;
+// true is the code: demand is capped at the max.
+const CAP_GUARD: Bool;
+// true is the code: the solver serves with `replicas` only.
+const SERVE_GUARD: Bool;
+// true is the code: a Scaling Node counts down even while it is down.
+const DOWN_GUARD: Bool;
+// true is the code: scaling.ts `withinMax` stops the copies above a lowered max.
+const MAX_CAP: Bool;
+
+type Scaler = | Steady | Scaling
+
+struct State {
+    scaler: Scaler,
+    replicas: 1..=CAP,
+    pending: 0..=CAP,
+    ready_in: 0..=READY,
+    cool: 0..=COOL,
+    down: Bool,
+    // Down for good (Life Stopped, from an instance incident in director.ts); no restart ends it.
+    stopped: Bool,
+    min_copies: 1..=TOP_MIN,
+    max_copies: 0..=CAP,
+    serving: 0..=CAP,
+}
+
+fn demand(min_copies: Int, max_copies: Int, want: Int) -> Int {
+    let floor = if want < min_copies { min_copies } else { want };
+    if CAP_GUARD && max_copies > 0 && floor > max_copies { max_copies } else { floor }
+}
+
+fn serves(replicas: Int, pending: Int) -> Int {
+    if SERVE_GUARD { replicas } else { replicas + pending }
+}
+
+impl State {
+    action init() -> State {
+        let min_copies = one_of(1..=TOP_MIN);
+        let max_copies = one_of({ m for m in MAXES if m == 0 || min_copies <= m });
+        State {
+            scaler: Steady, replicas: 1, pending: 0, ready_in: 0, cool: 0,
+            down: false, stopped: false, min_copies, max_copies, serving: 1,
+        }
+    }
+
+    // scaling.ts `withinMax`.
+    fn capped(self) -> State {
+        if !MAX_CAP || self.max_copies == 0 || self.replicas + self.pending <= self.max_copies {
+            self
+        } else {
+            let replicas = min(self.replicas, self.max_copies);
+            let room = min(self.pending, self.max_copies - replicas);
+            if self.scaler == Scaling && room > 0 {
+                Self { ..self, replicas, pending: room }.with_serving()
+            } else {
+                Self { ..self, replicas, pending: 0, ready_in: 0, scaler: Steady }.with_serving()
+            }
+        }
+    }
+
+    fn with_serving(self) -> State {
+        Self { ..self, serving: serves(self.replicas, self.pending) }
+    }
+
+    // step.ts `scale`: the Scaling branch, which returns before any new decision.
+    fn boot(self, down: Bool, cool: Int) -> State {
+        if !DOWN_GUARD && down {
+            Self { ..self, down, cool }
+        } else if self.ready_in > 1 {
+            Self { ..self, down, cool, ready_in: self.ready_in - 1 }
+        } else if LAND_GUARD {
+            Self {
+                ..self, down, cool, scaler: Steady, replicas: self.replicas + self.pending,
+                pending: 0, ready_in: 0,
+            }.with_serving()
+        } else {
+            Self {
+                ..self, down, cool, scaler: Steady,
+                replicas: min(CAP, self.replicas + self.pending), ready_in: 0,
+            }.with_serving()
+        }
+    }
+
+    // step.ts `scale`: a Steady Node, or (without BOOT_GUARD) a Scaling one, decides.
+    fn decide(self, want: Int, down: Bool, cool: Int) -> State {
+        let wanted = demand(self.min_copies, self.max_copies, want);
+        if down || self.cool > 0 {
+            Self { ..self, down, cool }
+        } else if wanted > self.replicas {
+            let pending = if self.scaler == Scaling {
+                min(CAP, self.pending + wanted - self.replicas)
+            } else {
+                wanted - self.replicas
+            };
+            Self {
+                ..self, down, cool: COOL - 1, scaler: Scaling, pending, ready_in: READY,
+            }.with_serving()
+        } else if want < self.replicas && self.replicas > self.min_copies && self.scaler == Steady {
+            Self { ..self, down, cool: COOL - 1, replicas: self.replicas - 1 }.with_serving()
+        } else {
+            Self { ..self, down, cool }
+        }
+    }
+
+    // step.ts `step`: a restart may end, the cool-down runs, and the Node scales.
+    action tick(self, want: 1..=CAP, wake: Bool) -> State {
+        let down = self.down && !(wake && !self.stopped);
+        let cool = if self.cool > 0 { self.cool - 1 } else { 0 };
+        let s = self.capped();
+        if s.scaler == Scaling {
+            if BOOT_GUARD {
+                s.boot(down, cool)
+            } else {
+                any { s.boot(down, cool), s.decide(want, down, cool) }
+            }
+        } else {
+            s.decide(want, down, cool)
+        }
+    }
+
+    // components/autoscaler.rule.ts `setAutoscaler` with `minCopies` and `maxCopies`.
+    action set_scaler(self, min_copies: 1..=TOP_MIN, max_copies: Int) -> State {
+        require max_copies in MAXES;
+        require max_copies == 0 || min_copies <= max_copies;
+        Self { ..self, min_copies, max_copies }.capped()
+    }
+
+    // actions.ts `restart`: refused while the Node is down.
+    action restart(self) -> State {
+        require !self.down;
+        Self { ..self, down: true }
+    }
+
+    // director.ts: an instance incident stops the Node for good.
+    action stop(self) -> State {
+        require !self.stopped;
+        Self { ..self, down: true, stopped: true }
+    }
+
+    action next(self) -> State {
+        any {
+            self.stop(),
+            any want: 1..=CAP, wake: Bool { self.tick(want, wake) },
+            any lo: 1..=TOP_MIN, hi in MAXES { self.set_scaler(lo, hi) },
+            self.restart(),
+        }
+    }
+
+    // Copies still booting take no traffic: the Node serves with its ready copies.
+    fn booting_not_serving(self) -> Bool {
+        self.serving == self.replicas
+    }
+
+    // A Steady Node has nothing booting, so `copiesOf` never counts a landed copy twice.
+    fn steady_has_nothing_pending(self) -> Bool {
+        (self.scaler == Steady) == (self.pending == 0)
+            && (self.scaler == Steady ==> self.ready_in == 0)
+    }
+
+    // While copies boot, nothing launches more on top: landing moves them from pending to
+    // ready, and only a lowered max takes some away.
+    fn booting_keeps_copies(self, next: State) -> Bool {
+        self.scaler == Scaling ==> next.replicas + next.pending <= self.replicas + self.pending
+    }
+
+    // An autoscaling group never runs more than its max size, even after the max is lowered.
+    fn within_max(self) -> Bool {
+        self.max_copies > 0 ==> self.replicas + self.pending <= self.max_copies
+    }
+
+    // A launch ends: a Scaling Node becomes Steady.
+    fn lands() -> Temporal {
+        leads_to(|s: State| s.scaler == Scaling, |s: State| s.scaler == Steady)
+    }
+}
+
+fn min(a: Int, b: Int) -> Int { if a < b { a } else { b } }
+
+model code {
+    const CAP = 16;
+    const TOP_MIN = 16;
+    const MAXES = {0, 4, 8, 16};
+    const READY = 18;
+    const COOL = 3;
+    const BOOT_GUARD = true;
+    const LAND_GUARD = true;
+    const CAP_GUARD = true;
+    const SERVE_GUARD = true;
+    const DOWN_GUARD = true;
+    const MAX_CAP = true;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::booting_not_serving, State::steady_has_nothing_pending, State::within_max,
+    ];
+    step_properties = [State::booting_keeps_copies];
+    deadlock = false;
+}
+
+// Small numbers for the liveness check.
+model small {
+    ..code;
+    const CAP = 4;
+    const TOP_MIN = 2;
+    const MAXES = {0, 2, 3};
+    const READY = 2;
+    const COOL = 2;
+}
+
+model lands {
+    ..small;
+    invariants = [];
+    step_properties = [];
+    properties = [State::lands];
+    fairness = [weakly_fair(|s: State| any want: 1..=CAP, wake: Bool { s.tick(want, wake) })];
+}
+
+// With nothing forcing a tick, time may stop with copies booting.
+model lands_unfair {
+    ..lands;
+    fairness = [];
+    expect = property(State::lands);
+}
+
+// Without `withinMax`, a lowered max leaves the copies a Node already runs or boots above it; under
+// load the Node kept 8 copies with max 4 for 600 s and paid for all of them.
+model no_max_cap {
+    ..code;
+    const MAX_CAP = false;
+    expect = invariant(State::within_max);
+}
+
+// A Scaling Node that may decide again launches more on top of the copies still booting.
+model rescale_while_booting {
+    ..code;
+    const BOOT_GUARD = false;
+    expect = step_property(State::booting_keeps_copies);
+}
+
+// Landing without clearing `pending` counts the landed copies twice in `copiesOf`.
+model land_keeps_pending {
+    ..code;
+    const LAND_GUARD = false;
+    expect = invariant(State::steady_has_nothing_pending);
+}
+
+// Demand without the max launches past it.
+model uncapped {
+    ..code;
+    const CAP_GUARD = false;
+    expect = invariant(State::within_max);
+}
+
+// The solver serving with `copiesOf` lets copies take traffic before they boot.
+model serves_booting {
+    ..code;
+    const SERVE_GUARD = false;
+    expect = invariant(State::booting_not_serving);
+}
+
+// Pausing the countdown while the Node is down leaves a Node that is down for good Scaling forever.
+model paused_while_down {
+    ..lands;
+    const DOWN_GUARD = false;
+    expect = property(State::lands);
+}

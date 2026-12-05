@@ -1,0 +1,505 @@
+// How a Cache serves reads and comes back after it goes down, against a real cache.
+//
+// Three parts, each of small integers:
+//
+// `Herd` is one hot key read by a few concurrent readers just after it expired or after the
+// Cache came back empty, and counts the calls that reach the origin: the stampede. It holds the
+// real-world rules for request coalescing (single flight) and stale-while-revalidate, with the
+// game's choice of where coalescing applies. The solver (solver/src/pass.rs `cache_serve`)
+// applies COALESCED only to the misses of a cold Cache, `(warm_hit - hit) * COALESCED`, and never
+// to the misses that the TTL causes; apps/wiki/content/patterns/cache-stampede-protection.md says
+// so ("coalescing only helps while the Cache is cold").
+//
+// `Rates` is `cache_serve` and solver/src/flat.rs `cache::ttl_factor` / `hit_ratio` in parts per
+// million, for a Cache that holds the whole hot set and takes no writes (`fits = 1`,
+// `write_share = 0`), with Stampede protection researched. Copied constants: CACHE_TTLS factor
+// [0.6, 0.85, 0.97] for TTLs [10 s, 60 s, 1 h], EARLY_LIFT = 0.5, EARLY_REFRESH = 0.02,
+// COALESCED = 0.25, WARMED = 0.8, and `warm_share` in {0, 0.5, 0.8, 1}, the values a Cache comes
+// back at.
+//
+// `Board` is what test/cache-model.test.ts sees of the real code: the settings of one Cache, its
+// life, and its `warm` in tenths. cache.rule.ts `setCacheEngine` and `setCacheStrategy` refuse
+// Memcached with write-behind; `setCacheEngine` empties the Cache, and `setCacheStrategy` and
+// actions.ts `setTtl` empty it or leave it at WARMED when Cache warming is on. actions.ts
+// `restart` gives Restarting with lookups.ts `warmAfterRestart` (Redis 0.5, Memcached 0, from
+// content/components/cache.qm). An `instance` incident (director.ts `startIncident`) stops a Cache
+// with no standby and keeps its warm; when the incident ends `restarted` brings it back at
+// `warmAfterRestart`. step.ts `advanceNode` ends a restart at `warmAfterRestart(node, warming)`,
+// raises `warm` while Warming, and a `stampede` incident empties the Cache or leaves it at WARMED.
+
+// ---------------------------------------------------------------------------------------------
+// Herd
+
+type Reader;
+
+// The Cache's `coalesce` and `swr` switches.
+const COALESCE: Bool;
+const SWR: Bool;
+// false is the code: coalescing does not merge the misses of an expired key, only of a cold Cache.
+const EXPIRY_COALESCE: Bool;
+// true is the code: a reader that finds a fetch in flight waits for it (pass.rs COALESCED).
+const JOIN_GUARD: Bool;
+// true is the code: with swr an expired key is served stale (flat.rs `ttl_factor` is 1).
+const STALE_GUARD: Bool;
+
+type Key = | Fresh | Expired | Cold
+type Read = | Idle | Waiting | Served
+
+struct Herd {
+    key: Key,
+    // The key started cold (the Cache came back empty) rather than expired.
+    cold: Bool,
+    readers: Map<Reader, Read>,
+    fetching: Bool,
+    // Calls that reached the origin.
+    calls: 0..=4,
+}
+
+impl Herd {
+    action init() -> Herd {
+        let cold = one_of({false, true});
+        Herd {
+            key: if cold { Cold } else { Expired },
+            cold,
+            readers: { r -> Idle for r: Reader },
+            fetching: false,
+            calls: 0,
+        }
+    }
+
+    fn joins(self) -> Bool {
+        JOIN_GUARD && COALESCE && (self.key == Cold || EXPIRY_COALESCE)
+    }
+
+    // A reader asks the Cache for the key.
+    action read(self, r: Reader) -> Herd {
+        require self.readers[r] == Idle;
+        if self.key == Fresh {
+            Self { ..self, readers: self.readers.update(r, Served) }
+        } else if self.key == Expired && SWR && STALE_GUARD {
+            // Served stale; one background refresh.
+            Self {
+                ..self,
+                readers: self.readers.update(r, Served),
+                fetching: true,
+                calls: if self.fetching { self.calls } else { self.calls + 1 },
+            }
+        } else if self.fetching && self.joins() {
+            Self { ..self, readers: self.readers.update(r, Waiting) }
+        } else {
+            Self {
+                ..self,
+                readers: self.readers.update(r, Waiting),
+                fetching: true,
+                calls: self.calls + 1,
+            }
+        }
+    }
+
+    // The origin answers: the key is fresh and every waiting reader is served.
+    action land(self) -> Herd {
+        require self.fetching;
+        Self {
+            ..self,
+            key: Fresh,
+            fetching: false,
+            readers: { r -> if self.readers[r] == Waiting { Served } else { self.readers[r] } for r: Reader },
+        }
+    }
+
+    action next(self) -> Herd {
+        any { self.land(), any r: Reader { self.read(r) } }
+    }
+
+    // Coalescing lets one call through where the game applies it.
+    fn coalesced_one_call(self) -> Bool {
+        (COALESCE && (self.cold || EXPIRY_COALESCE)) ==> self.calls <= 1
+    }
+
+    // Stale-while-revalidate: nobody waits on an expired key, and one call refreshes it.
+    fn swr_never_waits(self) -> Bool {
+        (SWR && !self.cold) ==> (all r: Reader { self.readers[r] != Waiting } && self.calls <= 1)
+    }
+
+    fn at_most_one_call(self) -> Bool {
+        self.calls <= 1
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Rates
+
+// pass.rs COALESCED in percent: 25 is the code.
+const COALESCED: Int;
+// true is the code: flat.rs `ttl_factor` is 1 with swr.
+const SWR_FULL: Bool;
+
+const MILLION: Int = 1000000;
+
+fn factor(t: Int) -> Int {
+    if t == 0 { 600000 } else if t == 1 { 850000 } else { 970000 }
+}
+
+struct Rates {
+    ttl: 0..3,
+    warm: Int,
+    coalesce: Bool,
+    swr: Bool,
+    early: Bool,
+}
+
+fn ttl_factor(t: Int, swr: Bool, early: Bool) -> Int {
+    if swr && SWR_FULL {
+        MILLION
+    } else if early {
+        factor(t) + (MILLION - factor(t)) * 50 / 100
+    } else {
+        factor(t)
+    }
+}
+
+fn hit(t: Int, swr: Bool, early: Bool, warm: Int) -> Int {
+    ttl_factor(t, swr, early) * warm / 100
+}
+
+// pass.rs `cache_serve`: `missed`.
+fn missed(t: Int, coalesce: Bool, swr: Bool, early: Bool, warm: Int) -> Int {
+    if coalesce {
+        MILLION - hit(t, swr, early, 100) + (hit(t, swr, early, 100) - hit(t, swr, early, warm)) * COALESCED / 100
+    } else {
+        MILLION - hit(t, swr, early, warm)
+    }
+}
+
+// pass.rs `cache_serve`: `early`, the refreshes early expiry spends.
+fn early_cost(t: Int, swr: Bool, early: Bool, warm: Int) -> Int {
+    if early { hit(t, swr, early, warm) * 2 / 100 } else { 0 }
+}
+
+impl Rates {
+    action init() -> Rates {
+        let ttl = one_of(0..3);
+        let warm = one_of({0, 50, 80, 100});
+        let coalesce = one_of({false, true});
+        let swr = one_of({false, true});
+        let early = one_of({false, true});
+        Rates { ttl, warm, coalesce, swr, early }
+    }
+
+    action next(self) -> Rates {
+        require false;
+        self
+    }
+
+    fn missed(self) -> Int { missed(self.ttl, self.coalesce, self.swr, self.early, self.warm) }
+    fn bare(self) -> Int { missed(self.ttl, false, false, false, self.warm) }
+    fn origin(self) -> Int { self.missed() + early_cost(self.ttl, self.swr, self.early, self.warm) }
+
+    // A warm Cache with stale-while-revalidate sends no expired read to the origin.
+    fn swr_hides_expiry(self) -> Bool {
+        (self.swr && self.warm == 100) ==> self.missed() == 0
+    }
+
+    // An empty Cache without coalescing sends every read to the origin.
+    fn cold_all_origin(self) -> Bool {
+        (self.warm == 0 && !self.coalesce) ==> self.missed() == MILLION
+    }
+
+    // Coalescing lets fewer misses through while the Cache is cold...
+    fn coalesce_cuts_cold(self) -> Bool {
+        (self.coalesce && self.warm < 100)
+            ==> self.missed() < missed(self.ttl, false, self.swr, self.early, self.warm)
+    }
+
+    // ...and none fewer once it is warm (the game's promise in the wiki).
+    fn coalesce_idle_when_warm(self) -> Bool {
+        (self.coalesce && self.warm == 100)
+            ==> self.missed() == missed(self.ttl, false, self.swr, self.early, self.warm)
+    }
+
+    // The guards never cost more origin calls than early expiry's refreshes.
+    fn guards_bounded(self) -> Bool {
+        self.origin() <= self.bare() + early_cost(self.ttl, self.swr, self.early, self.warm)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Board
+
+// true is the code: `setCacheEngine` refuses Memcached under write-behind.
+const ENGINE_GUARD: Bool;
+// true is the code: `setCacheStrategy` refuses write-behind on Memcached.
+const STRATEGY_GUARD: Bool;
+// true is the code: a Cache comes back at `warmAfterRestart`, not at the warm it had.
+const COMEBACK_GUARD: Bool;
+
+type Engine = | Redis | Memcached
+type Strategy = | Aside | ReadThrough | WriteThrough | WriteBehind
+type Life = | Up | Restarting | Stopped
+
+// lookups.ts `warmAfterRestart` in tenths: Redis 0.5, Memcached 0.
+fn comeback(e: Engine) -> Int {
+    match e { Redis => 5, Memcached => 0 }
+}
+
+// WARMED = 0.8 in tenths.
+fn warmed(on: Bool) -> Int {
+    if on { 8 } else { 0 }
+}
+
+fn larger(a: Int, b: Int) -> Int { if a > b { a } else { b } }
+
+struct Board {
+    engine: Engine,
+    strategy: Strategy,
+    // An index in CACHE_TTLS: 10 s, 60 s, 1 h.
+    ttl: 0..3,
+    coalesce: Bool,
+    swr: Bool,
+    early: Bool,
+    warming: Bool,
+    life: Life,
+    warm: 0..=10,
+}
+
+impl Board {
+    action init() -> Board {
+        Board {
+            engine: Redis,
+            strategy: Aside,
+            ttl: 1,
+            coalesce: false,
+            swr: false,
+            early: false,
+            warming: false,
+            life: Up,
+            warm: 0,
+        }
+    }
+
+    // cache.rule.ts `setCacheEngine`.
+    action set_engine(self, e: Engine) -> Board {
+        require e != self.engine;
+        require !ENGINE_GUARD || !(e == Memcached && self.strategy == WriteBehind);
+        Self { ..self, engine: e, warm: 0 }
+    }
+
+    // cache.rule.ts `setCacheStrategy`.
+    action set_strategy(self, s: Strategy) -> Board {
+        require s != self.strategy;
+        require !STRATEGY_GUARD || !(s == WriteBehind && self.engine == Memcached);
+        Self { ..self, strategy: s, warm: warmed(self.warming) }
+    }
+
+    // actions.ts `setTtl`.
+    action set_ttl(self, t: 0..3) -> Board {
+        require t != self.ttl;
+        Self { ..self, ttl: t, warm: warmed(self.warming) }
+    }
+
+    // cache.rule.ts `setCacheGuard`, one field at a time.
+    action set_coalesce(self, on: Bool) -> Board {
+        require on != self.coalesce;
+        Self { ..self, coalesce: on }
+    }
+
+    action set_swr(self, on: Bool) -> Board {
+        require on != self.swr;
+        Self { ..self, swr: on }
+    }
+
+    action set_early(self, on: Bool) -> Board {
+        require on != self.early;
+        Self { ..self, early: on }
+    }
+
+    action set_warming(self, on: Bool) -> Board {
+        require on != self.warming;
+        Self { ..self, warming: on }
+    }
+
+    // actions.ts `restart`.
+    action restart(self) -> Board {
+        require self.life == Up;
+        Self { ..self, life: Restarting, warm: if COMEBACK_GUARD { comeback(self.engine) } else { self.warm } }
+    }
+
+    // director.ts `startIncident('instance')` on the Cache: stopped, warm kept.
+    action crash(self) -> Board {
+        require self.life == Up;
+        Self { ..self, life: Stopped }
+    }
+
+    // director.ts `startIncident('stampede')`.
+    action stampede(self) -> Board {
+        require self.life == Up;
+        Self { ..self, warm: warmed(self.warming) }
+    }
+
+    // step.ts `step`.
+    action tick(self) -> Board {
+        match self.life {
+            // The incident goes on, or ends and `restarted` restarts the Cache.
+            Stopped => any {
+                self,
+                Self {
+                    ..self,
+                    life: Restarting,
+                    warm: if COMEBACK_GUARD { comeback(self.engine) } else { self.warm },
+                },
+            },
+            // `advanceNode`: RESTART_SECONDS (2) is less than a tick, so the restart ends.
+            Restarting => Self {
+                ..self,
+                life: Up,
+                warm: larger(
+                    if COMEBACK_GUARD { comeback(self.engine) } else { self.warm },
+                    warmed(self.warming),
+                ),
+            },
+            // Warming rises, or stalls while a stampede refills from a busy Database.
+            Up => {
+                let w = one_of(self.warm..=10);
+                Self { ..self, warm: w }
+            },
+        }
+    }
+
+    action next(self) -> Board {
+        any {
+            any e: Engine { self.set_engine(e) },
+            any s: Strategy { self.set_strategy(s) },
+            any t: 0..3 { self.set_ttl(t) },
+            any on: Bool {
+                any { self.set_coalesce(on), self.set_swr(on), self.set_early(on), self.set_warming(on) }
+            },
+            self.restart(), self.crash(), self.stampede(), self.tick()
+        }
+    }
+
+    // Memcached keeps nothing on disk, so it never holds unflushed writes.
+    fn memcached_never_write_behind(self) -> Bool {
+        self.engine == Memcached ==> self.strategy != WriteBehind
+    }
+
+    // A Cache that was down comes back no warmer than its engine keeps (Memcached: cold) or
+    // than Cache warming preloads.
+    fn comes_back_cold(self, next: Board) -> Bool {
+        (self.life != Up && next.life == Up)
+            ==> next.warm <= larger(comeback(next.engine), warmed(next.warming))
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Models
+
+model herd_code {
+    type Reader = {r1, r2, r3};
+    const COALESCE = true;
+    const SWR = false;
+    const EXPIRY_COALESCE = false;
+    const JOIN_GUARD = true;
+    const STALE_GUARD = true;
+    const COALESCED = 25;
+    const SWR_FULL = true;
+    const ENGINE_GUARD = true;
+    const STRATEGY_GUARD = true;
+    const COMEBACK_GUARD = true;
+    init = Herd::init;
+    next = Herd::next;
+    invariants = [Herd::coalesced_one_call, Herd::swr_never_waits];
+    symmetry = [Reader];
+    deadlock = false;
+}
+
+model herd_swr {
+    ..herd_code;
+    const COALESCE = false;
+    const SWR = true;
+}
+
+// With no guard every reader of an expired hot key calls the origin: the stampede.
+model herd_unguarded {
+    ..herd_code;
+    const COALESCE = false;
+    invariants = [Herd::at_most_one_call];
+    expect = invariant(Herd::at_most_one_call);
+}
+
+// The game's coalescing does not merge the misses of an expired key, where a real single-flight
+// cache would let one call through. Deliberate (see the header), so not a finding.
+model herd_expiry {
+    ..herd_code;
+    invariants = [Herd::at_most_one_call];
+    expect = invariant(Herd::at_most_one_call);
+}
+
+// Coalescing that does not make a reader wait for the fetch in flight lets every miss through.
+model herd_no_join {
+    ..herd_code;
+    const JOIN_GUARD = false;
+    expect = invariant(Herd::coalesced_one_call);
+}
+
+// Stale-while-revalidate that does not serve stale makes readers wait.
+model herd_no_stale {
+    ..herd_swr;
+    const STALE_GUARD = false;
+    expect = invariant(Herd::swr_never_waits);
+}
+
+model rates_code {
+    ..herd_code;
+    init = Rates::init;
+    next = Rates::next;
+    invariants = [
+        Rates::swr_hides_expiry,
+        Rates::cold_all_origin,
+        Rates::coalesce_cuts_cold,
+        Rates::coalesce_idle_when_warm,
+        Rates::guards_bounded,
+    ];
+    symmetry = [];
+}
+
+// A COALESCED of 1 (100%) makes coalescing do nothing.
+model rates_no_coalescing {
+    ..rates_code;
+    const COALESCED = 100;
+    expect = invariant(Rates::coalesce_cuts_cold);
+}
+
+// Stale-while-revalidate that only lifts the TTL like early expiry still misses.
+model rates_swr_partial {
+    ..rates_code;
+    const SWR_FULL = false;
+    expect = invariant(Rates::swr_hides_expiry);
+}
+
+model code {
+    ..herd_code;
+    init = Board::init;
+    next = Board::next;
+    invariants = [Board::memcached_never_write_behind];
+    step_properties = [Board::comes_back_cold];
+    symmetry = [];
+}
+
+model no_engine_guard {
+    ..code;
+    const ENGINE_GUARD = false;
+    expect = invariant(Board::memcached_never_write_behind);
+}
+
+model no_strategy_guard {
+    ..code;
+    const STRATEGY_GUARD = false;
+    expect = invariant(Board::memcached_never_write_behind);
+}
+
+// A Cache that comes back with the warm it had before it went down.
+model keeps_warm {
+    ..code;
+    const COMEBACK_GUARD = false;
+    expect = step_property(Board::comes_back_cold);
+}

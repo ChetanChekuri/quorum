@@ -1,0 +1,395 @@
+// A Database's standby and its Read Replica through a primary failing, failover, promotion and
+// the old primary coming back, next to what real PostgreSQL or MySQL replication does.
+//
+// The code: actions.ts `setStandby`, `failOver` (and `failOverZone`, which calls it for each
+// standby in the zone) and `setZone` (moving a serving Node restarts it); replica.rule.ts `setSync`
+// and `promoteReplica`; `connect` and `disconnect` of the Database-to-replica Link; director.ts
+// `startIncident` (a Zone outage takes the Node down, and charges PROMOTE_DATA_LOSS when it has an
+// asynchronous standby: the standby takes over after `failoverSeconds`); step.ts brings a downed
+// Node back. The game draws a primary and its standby as one Node, so a standby has no life of
+// its own; a promoted replica becomes the Database and the old primary becomes a replica.
+//
+// Observed: `up` (the Database serves), its `standby` and `sync` (standbySync), whether a
+// Database `linked` into the replica, the replica's `replica_sync` and `replica_up`, the standby
+// fields the replica Node still carries from a time it was the Database, `leaders` (Database
+// Nodes), `reverse` (a Link from the replica to the Database, as a promotion leaves), `losses`
+// (times game.data shrank by PROMOTE_DATA_LOSS), and `replica_writes` (the solver sends the
+// replica `q-write`). Ghosts: what the standby and the replica hold (`Copy`),
+// whether the primary will come back by promoting its standby (`auto`), the losses of the current
+// outage, and which step ran (`event`).
+
+type Copy = | Empty | Lagging | Full
+type Event = | Settings | Crash | Move | FailOver | AutoFailOver | Return | Promote | ReplicaDown | ReplicaBack
+
+// true is the code: `failOver` refuses a serving Node.
+const DOWN_GUARD: Bool;
+// true is the code: `promoteReplica` turns the old primary into a replica.
+const DEMOTE: Bool;
+// true is the code: `startIncident` charges an asynchronous standby's lag when the primary dies.
+const CRASH_RPO: Bool;
+// true is the code: ... and charges nothing for a synchronous standby.
+const SYNC_SAFE: Bool;
+// true is the code: `failOver` and `promoteReplica` charge nothing when the crash already
+// charged the standby's lag (director.ts `crashCharged`).
+const CHARGE_ONCE: Bool;
+// true is the code: `setStandby` refuses a change while the Node is down.
+const FREEZE_STANDBY: Bool;
+// true is the code: `setSync` refuses a change while the Database it copies is down.
+const FREEZE_SYNC: Bool;
+// true is the code: `promoteReplica` refuses a replica nothing links into.
+const PROMOTE_LINKED: Bool;
+// true is the code: `promoteReplica` refuses a replica that is down.
+const PROMOTE_LIVE: Bool;
+// true is the code: `linkRefusalOf` refuses a Database-to-replica Link while the Database is down.
+const LINK_LIVE: Bool;
+
+struct State {
+    up: Bool,
+    standby: Bool,
+    sync: Bool,
+    linked: Bool,
+    reverse: Bool,
+    replica_sync: Bool,
+    replica_up: Bool,
+    replica_standby: Bool,
+    replica_standby_sync: Bool,
+    leaders: 1..=2,
+    losses: Int,
+    replica_writes: Bool,
+    standby_copy: Copy,
+    replica_copy: Copy,
+    auto: Bool,
+    outage: Int,
+    event: Event,
+}
+
+fn copy_of(on: Bool, sync: Bool) -> Copy {
+    if !on { Empty } else if sync { Full } else { Lagging }
+}
+
+impl State {
+    // What the standby and the replica hold after a step. While the primary serves, a
+    // synchronous copy has every acknowledged write and an asynchronous one lags. Once it is down
+    // nothing new reaches them, so a setting changed then does not change what they hold, and a
+    // standby or a Link added then holds nothing.
+    fn settled(self, before: State) -> State {
+        let standby_copy = if self.up { copy_of(self.standby, self.sync) }
+            else if self.standby { before.standby_copy } else { Empty };
+        let replica_copy = if !self.linked { Empty }
+            else if self.up { copy_of(true, self.replica_sync) } else { before.replica_copy };
+        Self { ..self, standby_copy, replica_copy }
+    }
+
+    action init() -> State {
+        State {
+            up: true, standby: false, sync: true, linked: true, reverse: false, replica_sync: false,
+            replica_up: true, replica_standby: false, replica_standby_sync: true, leaders: 1,
+            losses: 0, replica_writes: false, standby_copy: Empty, replica_copy: Lagging,
+            auto: false, outage: 0, event: Settings,
+        }
+    }
+
+    // actions.ts `setStandby`: any Database may keep a standby once Multiple zones is
+    // researched. While the Node is down its standby holds what it copied, so a change is refused.
+    action set_standby(self, on: Bool, sync: Bool) -> State {
+        require !FREEZE_STANDBY || self.up;
+        let s = Self { ..self, standby: on, sync, event: Settings };
+        s.settled(self)
+    }
+
+    // replica.rule.ts `setSync`: a replica turns synchronous only while a Database links into it,
+    // and keeps its setting while that Database is down.
+    action set_sync(self, on: Bool) -> State {
+        require !on || self.linked;
+        require !FREEZE_SYNC || !self.linked || self.up;
+        let s = Self { ..self, replica_sync: on, event: Settings };
+        s.settled(self)
+    }
+
+    // `connect(database, replica)`: the Link that ships the write log.
+    action link(self) -> State {
+        require !self.linked;
+        require !LINK_LIVE || self.up;
+        let s = Self { ..self, linked: true, event: Settings };
+        s.settled(self)
+    }
+
+    // `disconnect(database, replica)`.
+    action unlink(self) -> State {
+        require self.linked;
+        let s = Self { ..self, linked: false, event: Settings };
+        s.settled(self)
+    }
+
+    // director.ts `startIncident` 'zone' over the primary's zone. A Node with a standby comes back
+    // after `failoverSeconds`, as its standby; an asynchronous one is charged its lag here.
+    action crash(self) -> State {
+        require self.up;
+        let charged = CRASH_RPO && self.standby && (!self.sync || !SYNC_SAFE);
+        let loss = if charged { 1 } else { 0 };
+        let s = Self {
+            ..self, up: false, auto: self.standby, losses: self.losses + loss, outage: loss,
+            event: Crash,
+        };
+        s.settled(self)
+    }
+
+    // actions.ts `setZone` on the serving Database restarts it: a planned move, no standby taking
+    // over, nothing charged.
+    action move_zone(self) -> State {
+        require self.up;
+        let s = Self { ..self, up: false, auto: false, outage: 0, event: Move };
+        s.settled(self)
+    }
+
+    // actions.ts `failOver`: the standby takes over at once in another zone, charged its lag if
+    // it is asynchronous, and the Node keeps no standby.
+    action fail_over(self) -> State {
+        require self.standby;
+        require !DOWN_GUARD || !self.up;
+        let charged = CHARGE_ONCE && !self.up && self.outage >= 1;
+        let loss = if !self.sync && !charged { 1 } else { 0 };
+        let before = if self.up { 0 } else { self.outage };
+        let s = Self {
+            ..self, up: true, standby: false, auto: false, losses: self.losses + loss,
+            outage: before + loss, event: FailOver,
+        };
+        s.settled(self)
+    }
+
+    // step.ts: the Node's downtime runs out. With a standby at the crash this is the standby
+    // taking over; without one it is the old primary returning with its own disk.
+    action recover(self) -> State {
+        require !self.up;
+        let event = if self.auto { AutoFailOver } else { Return };
+        let s = Self { ..self, up: true, auto: false, event };
+        s.settled(self)
+    }
+
+    // replica.rule.ts `promoteReplica`: it needs exactly one Database, a Database linked into the
+    // replica, and the replica serving. The replica becomes the
+    // Database (Warming, so serving), charged PROMOTE_DATA_LOSS unless it is synchronous, and the
+    // old primary becomes a replica, with its life as it was. The Links stay as they are, so the
+    // one that shipped the log now runs from the replica to the Database, and a Link from the old
+    // replica to the old primary, left by an earlier promotion, now ships the log again.
+    action promote(self) -> State {
+        require self.leaders == 1;
+        require !PROMOTE_LINKED || self.linked;
+        require !PROMOTE_LIVE || self.replica_up;
+        let charged = CHARGE_ONCE && !self.up && self.outage >= 1;
+        let loss = if self.replica_sync || charged { 0 } else { 1 };
+        let before = if self.up { 0 } else { self.outage };
+        let s = if DEMOTE {
+            Self {
+                ..self,
+                up: true, standby: self.replica_standby, sync: self.replica_standby_sync,
+                replica_up: self.up, replica_standby: self.standby, replica_standby_sync: self.sync,
+                replica_sync: false, linked: self.reverse, reverse: self.linked, auto: false,
+                losses: self.losses + loss, outage: before + loss, event: Promote,
+            }
+        } else {
+            Self {
+                ..self, leaders: 2, losses: self.losses + loss, outage: before + loss,
+                event: Promote,
+            }
+        };
+        s.settled(self)
+    }
+
+    // director.ts `startIncident` 'zone' over the replica's zone, or `setZone` on it.
+    action crash_replica(self) -> State {
+        require self.replica_up;
+        let s = Self { ..self, replica_up: false, event: ReplicaDown };
+        s.settled(self)
+    }
+
+    // step.ts: the replica (or an old primary that is now one) comes back.
+    action recover_replica(self) -> State {
+        require !self.replica_up;
+        let s = Self { ..self, replica_up: true, event: ReplicaBack };
+        s.settled(self)
+    }
+
+    action next(self) -> State {
+        any {
+            self.set_standby(true, true), self.set_standby(true, false),
+            self.set_standby(false, true), self.set_standby(false, false),
+            self.set_sync(true), self.set_sync(false), self.link(), self.unlink(),
+            self.crash(), self.move_zone(), self.fail_over(), self.recover(), self.promote(),
+            self.crash_replica(), self.recover_replica()
+        }
+    }
+
+    // Single leader: after any failover or promotion exactly one Node takes writes, and an old
+    // primary that comes back follows the new one (fenced), so no split brain.
+    fn one_leader(self) -> Bool { self.leaders == 1 }
+
+    // A Read Replica serves reads only.
+    fn replica_takes_no_writes(self) -> Bool { !self.replica_writes }
+
+    // Writes are lost only where a lagging copy replaces the primary: a crash that hands over to
+    // an asynchronous standby, a failover, or a promotion. A serving primary that is reconfigured
+    // or moved loses nothing (a planned switchover waits for the standby to catch up).
+    fn serving_loses_nothing(self, next: State) -> Bool {
+        (self.up && next.event != Promote && next.event != Crash) ==> next.losses == self.losses
+    }
+
+    // A synchronous standby holds every acknowledged write, so the primary dying loses none.
+    fn sync_crash_loses_nothing(self, next: State) -> Bool {
+        (next.event == Crash && self.standby && self.sync) ==> next.losses == self.losses
+    }
+
+    // An asynchronous standby that takes over by itself loses the writes in its lag (RPO > 0).
+    fn async_failover_loses_lag(self, next: State) -> Bool {
+        (next.event == AutoFailOver && self.standby_copy == Lagging) ==> next.outage >= 1
+    }
+
+    // One failure loses one lag window: only one copy replaces the primary.
+    fn loss_at_most_once(self) -> Bool { self.outage <= 1 }
+
+    // A standby can take over only with the data it copied while the primary was alive.
+    fn standby_promote_has_copy(self, next: State) -> Bool {
+        next.event == FailOver ==> self.standby_copy != Empty
+    }
+
+    // A promotion loses what the promoted copy lacked: nothing from a copy that was synchronous
+    // when the primary died, the lag from one that was not (charged by this step or by the crash),
+    // whatever the setting says now.
+    fn promotion_loses_its_lag(self, next: State) -> Bool {
+        let lost = next.losses > self.losses;
+        let promoted = next.event == Promote || next.event == FailOver;
+        let copy = if next.event == Promote { self.replica_copy } else { self.standby_copy };
+        promoted ==> ((copy == Full ==> !lost) && (copy == Lagging ==> next.outage >= 1))
+    }
+
+    // A replica can be promoted only when it follows the primary.
+    fn replica_promote_has_copy(self, next: State) -> Bool {
+        next.event == Promote ==> self.replica_copy != Empty
+    }
+
+    // The part of that rule `promoteReplica` decides: a Database links into the replica.
+    fn promote_needs_link(self, next: State) -> Bool {
+        next.event == Promote ==> self.linked
+    }
+
+    // A replica that is down cannot be promoted.
+    fn promote_needs_live_replica(self, next: State) -> Bool {
+        next.event == Promote ==> self.replica_up
+    }
+
+    fn bounded(self) -> Bool { self.losses <= 3 }
+}
+
+model code {
+    const DOWN_GUARD = true;
+    const DEMOTE = true;
+    const CRASH_RPO = true;
+    const SYNC_SAFE = true;
+    const CHARGE_ONCE = true;
+    const FREEZE_STANDBY = true;
+    const FREEZE_SYNC = true;
+    const PROMOTE_LINKED = true;
+    const PROMOTE_LIVE = true;
+    const LINK_LIVE = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::one_leader, State::replica_takes_no_writes, State::loss_at_most_once];
+    step_properties = [
+        State::serving_loses_nothing,
+        State::sync_crash_loses_nothing,
+        State::async_failover_loses_lag,
+        State::standby_promote_has_copy,
+        State::promotion_loses_its_lag,
+        State::promote_needs_link,
+        State::promote_needs_live_replica,
+        State::replica_promote_has_copy,
+    ];
+    constraints = [State::bounded];
+    deadlock = false;
+}
+
+// Failing over a serving Node promotes a lagging standby over a live primary and loses writes.
+model failover_while_serving {
+    ..code;
+    const DOWN_GUARD = false;
+    expect = step_property(State::serving_loses_nothing);
+}
+
+// Without the demotion both Nodes stay Databases: two leaders take writes.
+model keeps_old_primary {
+    ..code;
+    const DEMOTE = false;
+    expect = invariant(State::one_leader);
+}
+
+// Charging every standby's crash loses writes a synchronous standby held.
+model charges_sync_standby {
+    ..code;
+    const SYNC_SAFE = false;
+    expect = step_property(State::sync_crash_loses_nothing);
+}
+
+// Charging nothing at the crash lets an asynchronous standby take over losing nothing.
+model async_takeover_free {
+    ..code;
+    const CRASH_RPO = false;
+    expect = step_property(State::async_failover_loses_lag);
+}
+
+// An asynchronous standby charged at the crash and again by `failOver` (or by `promoteReplica`
+// of an asynchronous replica): one failure lost 2% twice. The old calls: `setStandby(db, true,
+// false)`; an Instance failure on the Database: data 98; `failOver(db)`: data 96.04.
+model charges_twice {
+    ..code;
+    const CHARGE_ONCE = false;
+    expect = invariant(State::loss_at_most_once);
+}
+
+// A standby turned on after the primary died took over with every write: a Zone outage over a
+// Database with no standby, `setStandby(db, true, true)`, `failOver(db)`: data 100.
+model standby_set_while_down {
+    ..code;
+    const FREEZE_STANDBY = false;
+    expect = step_property(State::standby_promote_has_copy);
+}
+
+// The loss followed the sync setting at the promotion: a Zone outage over a Database linked into
+// an asynchronous replica, `setSync(replica, true)`, `promoteReplica`: data 100.
+model sync_set_while_down {
+    ..code;
+    const FREEZE_SYNC = false;
+    expect = step_property(State::promotion_loses_its_lag);
+}
+
+// `disconnect(db, replica)`, `promoteReplica(replica)`: a replica that copied nothing became the
+// Database.
+model promotes_unlinked {
+    ..code;
+    const PROMOTE_LINKED = false;
+    expect = step_property(State::promote_needs_link);
+}
+
+// A Zone outage over the replica's zone, `promoteReplica(replica)`: a dead replica became the
+// Database and served at once.
+model promotes_down_replica {
+    ..code;
+    const PROMOTE_LIVE = false;
+    expect = step_property(State::promote_needs_live_replica);
+}
+
+// A replica linked after the primary died has copied nothing, yet it can be promoted:
+// `disconnect(db, replica)`; a Zone outage over the Database; `connect(db, replica)`;
+// `promoteReplica(replica)`. A real replica attached to a dead primary holds nothing to promote.
+model link_while_down {
+    ..code;
+    const LINK_LIVE = false;
+    expect = step_property(State::replica_promote_has_copy);
+}
+
+// What test/replication-model.test.ts plays on the real code: every action above but the two
+// returns is logged, with what the code shows after it; each `step` of the game is a line without
+// an action, and the returns it causes are hidden.
+model played {
+    ..code;
+    hidden = [State::recover, State::recover_replica];
+}

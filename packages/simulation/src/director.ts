@@ -305,6 +305,24 @@ const clusterTargets = (game: Game): ReadonlyArray<readonly [GameNode, number]> 
 const poisonTargets = (game: Game): ReadonlyArray<GameNode> =>
   game.nodes.filter((node) => node.type === 'queue' && !node.dlq)
 
+/* True while `node` is down from the Zone outage or Instance failure that already charged its
+   asynchronous standby's lag in `startIncident`. A standby's settings cannot change while its
+   Node is down, so they are still the ones the crash saw. */
+export const crashCharged = (game: Game, node: GameNode): boolean => {
+  const incident = activeIncident(game)
+  return (
+    incident !== null &&
+    node.type === 'database' &&
+    node.standby &&
+    !node.standbySync &&
+    isDown(node) &&
+    causeOf(node.life) === 'failure' &&
+    node.downAt === incident.startedAt &&
+    ((incident.kind === 'zone' && incident.zone === node.zone) ||
+      (incident.kind === 'instance' && incident.nodeId === node.id))
+  )
+}
+
 export const fragileZones = (game: Game): ReadonlyArray<Zone> => {
   const live = game.nodes.filter((node) => zoned(node) && !isDown(node))
   const zones = new Set<Zone>()

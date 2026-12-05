@@ -394,6 +394,7 @@ describe('Data Groups', () => {
     let game = withResearch(freeSandbox(), 'replication')
     let replica: string
     ;[game, replica] = build(game, 'replica')
+    game = ok(connect(game, game.nodes.find((node) => node.type === 'database')!.id, replica))
     game = { ...game, data: 100 }
     const asyncPromoted = ok(promoteReplica(game, replica))
     expect(asyncPromoted.data).toBeCloseTo(98, 6)

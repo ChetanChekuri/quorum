@@ -1,0 +1,224 @@
+// The Wide-column Store's quorums (packages/simulation/src/components/wide.rule.ts `setQuorum`,
+// solver/src/outcomes.rs `wide` and `server`, director.ts `startIncident` for an Instance failure),
+// next to what real leaderless replication (Cassandra, Dynamo) does with the same N, R and W.
+//
+// The code keeps N, R and W on the Node and `lost` (one replica gone, counted down by step.ts).
+// The solver refuses a read when R > N - lost and a write when W > N - lost, calls a served read
+// stale when R + W <= N. Read your writes (and its Research) on an App Server drops the stale
+// share of its checkout's reads only from stores with a primary, so not from this one. Those verdicts are the `read_*`, `write_refused` and
+// `buy_stale` fields, which the conformance test reads from the solver's ledger.
+//
+// The rest is the real system the verdicts stand for: N replicas per key (0..n), one of them
+// `gone` while `lost`, and `latest`, the replicas that hold the latest acknowledged write. A write
+// is acknowledged by W live replicas and reaches the others later (hinted handoff, read repair);
+// `acked` is how many acknowledged it. A Document Store has no N, R or W in the game, so only the
+// Wide-column Store is modelled.
+
+const N_MAX: Int;
+type Replica = 0..N_MAX;
+
+// true is the code: a read is fresh only when R + W > N. false is the off-by-one R + W >= N.
+const STRICT_OVERLAP: Bool;
+// true is the code: a lost replica takes one from N before R and W are compared with it.
+const COUNTS_LOST: Bool;
+// true is the code: `setQuorum` refuses R or W above N.
+const SETTINGS_GUARD: Bool;
+// true is the code: Read your writes routes only reads of a store with a primary, so it leaves a
+// Wide-column Store's stale share alone (outcomes.rs `leaderless_stale`).
+const RYW_NEEDS_PRIMARY: Bool;
+
+struct State {
+    n: 1..=N_MAX,
+    r: 1..=N_MAX,
+    w: 1..=N_MAX,
+    lost: Bool,
+    ryw: Bool,
+    read_stale: Bool,
+    read_refused: Bool,
+    write_refused: Bool,
+    buy_stale: Bool,
+    gone: Option<Replica>,
+    latest: Set<Replica>,
+    acked: 0..=N_MAX,
+}
+
+fn least(a: Int, b: Int) -> Int { if a < b { a } else { b } }
+
+impl State {
+    // The replicas of a key that can answer now.
+    fn live(self) -> Set<Replica> {
+        { i for i: Replica if i < self.n && self.gone != Some(i) }
+    }
+
+    // The code's verdicts. The solver clamps R and W to N (flat.rs `quorum_r`, `quorum_w`).
+    fn judged(self) -> State {
+        let r = least(self.r, self.n);
+        let w = least(self.w, self.n);
+        let up = if self.lost && COUNTS_LOST { self.n - 1 } else { self.n };
+        let overlap = if STRICT_OVERLAP { r + w > self.n } else { r + w >= self.n };
+        let read_refused = r > up;
+        let read_stale = !read_refused && !overlap;
+        Self {
+            ..self,
+            read_refused,
+            write_refused: w > up,
+            read_stale,
+            buy_stale: read_stale && (RYW_NEEDS_PRIMARY || !self.ryw),
+        }
+    }
+
+    action init() -> State {
+        let n = one_of(1..=N_MAX);
+        let r = one_of(1..=n);
+        let w = one_of(1..=n);
+        let ryw = one_of({false, true});
+        let empty: Set<Replica> = {};
+        let none: Option<Replica> = None;
+        let s = State {
+            n, r, w, lost: false, ryw,
+            read_stale: false, read_refused: false, write_refused: false, buy_stale: false,
+            gone: none, latest: empty, acked: 0,
+        };
+        s.judged()
+    }
+
+    // wide.rule.ts `setQuorum`: N is one of QUORUM_N (1 to 5), and 1 <= R, W <= N. A replica
+    // outside the new N no longer holds the key, and a lost replica is one of the new N.
+    action set_quorum(self, n: Int, r: Int, w: Int) -> State {
+        require n >= 1 && n <= N_MAX && r >= 1 && w >= 1 && r <= N_MAX && w <= N_MAX;
+        require !SETTINGS_GUARD || (r <= n && w <= n);
+        let latest = { i for i in self.latest if i < n };
+        let none: Option<Replica> = None;
+        let choices: Set<Option<Replica>> =
+            if self.lost { { Some(i) for i: Replica if i < n } } else { {none} };
+        let gone = one_of(choices);
+        let s = Self { ..self, n, r, w, gone, latest, acked: least(self.acked, latest.len()) };
+        s.judged()
+    }
+
+    // server.rule.ts `setRyw` on the App Servers that call the store.
+    action set_ryw(self, on: Bool) -> State {
+        let s = Self { ..self, ryw: on };
+        s.judged()
+    }
+
+    // director.ts `startIncident` 'instance' on the store sets `lost`: one replica of the key dies.
+    action lose(self) -> State {
+        require !self.lost;
+        let i = one_of({ i for i: Replica if i < self.n });
+        let s = Self { ..self, lost: true, gone: Some(i) };
+        s.judged()
+    }
+
+    // step.ts counts `lost` down; the replica comes back without the writes it missed.
+    action recover(self) -> State {
+        require self.lost;
+        let s = Self { ..self, lost: false, gone: None };
+        s.judged()
+    }
+
+    // Users keep writing: the code serves a write it does not refuse, and W live replicas
+    // acknowledge it (a coordinator cannot get W acks from fewer live replicas).
+    action write(self) -> State {
+        require !self.write_refused;
+        let acks = one_of({ s for s in self.live().subsets() if s.len() == least(self.w, self.n) });
+        Self { ..self, latest: acks, acked: acks.len() }
+    }
+
+    // Hinted handoff or read repair copies the latest write to one more live replica.
+    action propagate(self) -> State {
+        let i = one_of(self.live() - self.latest);
+        Self { ..self, latest: self.latest | {i} }
+    }
+
+    action next(self) -> State {
+        any {
+            any n: Replica { any r: Replica { any w: Replica { self.set_quorum(n + 1, r + 1, w + 1) } } },
+            self.set_ryw(true), self.set_ryw(false),
+            self.lose(), self.recover(), self.write(), self.propagate()
+        }
+    }
+
+    // A read of R live replicas can miss every replica that holds the latest write.
+    fn may_miss(self) -> Bool {
+        (self.live() - self.latest).len() >= least(self.r, self.n)
+    }
+
+    // Quorum overlap: when R + W > N every read quorum meets every write quorum, so a read the
+    // code calls fresh, after a write acknowledged at the current W, sees that write.
+    fn fresh_reads(self) -> Bool {
+        (!self.read_refused && !self.read_stale && self.acked >= self.w) ==> !self.may_miss()
+    }
+
+    // A quorum forms only from live replicas: the code serves a read or a write exactly when
+    // enough replicas are alive to answer it (Cassandra's UnavailableException otherwise).
+    fn refusals_match_quorum(self) -> Bool {
+        let live = self.live().len();
+        self.read_refused == (least(self.r, self.n) > live)
+            && self.write_refused == (least(self.w, self.n) > live)
+    }
+
+    // R and W count replicas of the key: a read cannot ask more replicas than hold it.
+    fn quorum_fits(self) -> Bool {
+        self.r <= self.n && self.w <= self.n
+    }
+
+    // A checkout that reads its own write is fresh only when the quorums overlap: a leaderless
+    // store has no primary to send the read to, so routing cannot replace R + W > N.
+    fn fresh_checkouts(self) -> Bool {
+        (!self.read_refused && !self.buy_stale && self.acked >= self.w) ==> !self.may_miss()
+    }
+}
+
+model code {
+    const N_MAX = 5;
+    const STRICT_OVERLAP = true;
+    const COUNTS_LOST = true;
+    const SETTINGS_GUARD = true;
+    init = State::init;
+    next = State::next;
+    const RYW_NEEDS_PRIMARY = true;
+    invariants = [
+        State::fresh_reads, State::refusals_match_quorum, State::quorum_fits, State::fresh_checkouts,
+    ];
+    deadlock = false;
+}
+
+// R + W >= N calls N = 2, R = W = 1 fresh, but the read can ask the replica the write skipped.
+model overlap_off_by_one {
+    ..code;
+    const STRICT_OVERLAP = false;
+    expect = invariant(State::fresh_reads);
+}
+
+// Comparing R and W with N alone serves a W = N write with a replica gone.
+model ignores_lost_replica {
+    ..code;
+    const COUNTS_LOST = false;
+    expect = invariant(State::refusals_match_quorum);
+}
+
+// Without the refusal, R or W can exceed N.
+model unbounded_settings {
+    ..code;
+    const SETTINGS_GUARD = false;
+    expect = invariant(State::quorum_fits);
+}
+
+// Read your writes routing applied to the store's reads made a weak quorum's checkouts fresh:
+// in the Missed Write Sandbox (N 3, R 1, W 1), `ryw-routing` and `setRyw` on both App Servers
+// took `buy` stale from 4.7% to 1.98%, the share of R 2, W 2. In Cassandra a client reading at
+// ONE after writing at ONE can miss its own write; only R + W > N prevents it.
+model ryw_fixes_weak_quorum {
+    ..code;
+    const RYW_NEEDS_PRIMARY = false;
+    expect = invariant(State::fresh_checkouts);
+}
+
+// What test/quorum-model.test.ts plays: `set_quorum`, `set_ryw` and `lose` are logged with the
+// verdicts the solver gives after each; each `step` of the game is a line without an action.
+// Writes, their propagation and the replica's return are not logged.
+model played {
+    ..code;
+    hidden = [State::write, State::propagate, State::recover];
+}

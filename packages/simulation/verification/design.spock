@@ -1,0 +1,596 @@
+// The Design graph: which Links may exist between Nodes, and what may happen to a Link after it
+// is drawn. packages/simulation/src/actions.ts `linkRefusalOf` decides whether `connect` may add
+// a Link; nothing re-checks it later. The model asks whether a later move leaves a Link that
+// `connect` would refuse now. The moves are the ones that write what the rules read:
+// actions.ts `connect`, `disconnect`, `sell`, `boxNodes`, `unboxNodes`,
+// components/lb.rule.ts `setLbVariant`, and a Kubernetes Cluster going down and coming back
+// (lookups.ts `clusterOf` reads Links to a live Cluster; a Cluster's life changes in `step`).
+//
+// Left out, with the reason:
+// - `place` adds a Node with no Links, so it cannot break a rule about existing Links.
+// - `setLinkPolicy`, `setLinkKinds` and work.ts `timeouts-retries` change a Link's fields, not its
+//   ends; work.ts `moved` (auth) removes the Auth Provider and its Links, as `sell` does.
+// - clipboard.ts `placeClip` and replay.ts `applyAction` draw Links through `connect`.
+// - `restoreBoard` (undo) puts back a whole past Design with its Nodes, but not its boxes or
+//   Cluster lives; it is a snapshot, not a move on the graph.
+// - mirror.ts `land` writes the Links a Mirror wants into `game.links` without `linkRefusalOf`.
+//   They are another region's Links renamed through the data patterns, and modelling that
+//   renaming would be a second model. `variant` is in `MANAGED`, and mirror.ts `applyRefusal`
+//   refuses a plan whose landed Design has a Link `linkRefusalOf` refuses;
+//   test/mirror-links.test.ts checks both.
+// - challenges, sandboxes and company.ts start authored Designs.
+//
+// The Components, copied from packages/simulation/content/components/*.qm (`:accepts`,
+// `:sends`, `:outbound`, `:max-out`, `:flags`; no `:max-out` is 99): users, lb, server, worker,
+// queue, cluster, mesh, database, replica, analytics, cdc. Request kinds are grouped, since the
+// rules only ask whether a set of them is empty: Web is the Users' requests, Read is q-read and
+// q-scan (what a Read Replica accepts), Write is every other data kind, and Other is a kind no
+// Component here accepts (auth, charge, notify, callout, ...). Read and Write are the data kinds
+// (catalog `DATA_KINDS`) and both hold a dataset kind (actions.ts `DATASET_KINDS`). Outbound
+// lists keep only the Components here.
+//
+// Boxes are drawn over the data Nodes only (Database and Read Replica): only a data Node's
+// box changes a Data Group. Links are a set, so a duplicate Link cannot be written here; the
+// conformance test checks the code's list for duplicates directly.
+
+type Node;
+
+type Comp = | Users | Lb | Server | Worker | Queue | Cluster | Mesh | Database | Replica
+    | Analytics | Cdc | Payments
+
+type Kind = | Web | Read | Write | Task | Change | Other
+
+// Each check in `linkRefusalOf`, and `setLbVariant`'s refusal of L7 while data Links exist.
+type Guard = | Distinct | ServerWorker | ControlCaller | ControlOne | MeshCluster | OnePrimary
+    | MirrorSource | TapSource | DbDb | Declared | Carries | OneGroup | FanOut | NoLoop
+    | VariantGuard | PodSidecar | RegroupGuard | OrphanReplica
+
+// The Component of each Node.
+const KIND: Map<Node, Comp>;
+// The guards a bug model drops; the code drops none.
+const OFF: Set<Guard>;
+// Bounds that keep the check small.
+const MAX_LINKS: Int;
+const MAX_SOLD: Int;
+const MAX_SET: Int;
+
+fn on(g: Guard) -> Bool { !(g in OFF) }
+
+fn outbound(c: Comp) -> Set<Comp> {
+    match c {
+        Users => ({Lb, Server}),
+        Lb => ({Database, Lb, Replica, Server}),
+        Server => ({Cluster, Database, Mesh, Queue, Replica}),
+        Worker => ({Cluster, Database, Mesh, Replica}),
+        Queue => ({Worker}),
+        Database => ({Cdc, Replica}),
+        _ => ({}),
+    }
+}
+
+fn accepts(c: Comp) -> Set<Kind> {
+    match c {
+        Lb => ({Web, Read, Write}),
+        Server => ({Web}),
+        Worker => ({Task}),
+        Queue => ({Task}),
+        Database => ({Read, Write}),
+        Replica => ({Read}),
+        _ => ({}),
+    }
+}
+
+fn sends(c: Comp) -> Set<Kind> {
+    match c {
+        Users => ({Web}),
+        Lb => ({Web, Read, Write}),
+        Server => ({Read, Write, Task, Other}),
+        Worker => ({Read, Write, Other}),
+        Queue => ({Task}),
+        Cdc => ({Change}),
+        _ => ({}),
+    }
+}
+
+fn max_out(c: Comp) -> Int {
+    match c {
+        Users => 1,
+        Cdc => 1,
+        Cluster => 0,
+        Mesh => 0,
+        Database => 0,
+        Replica => 0,
+        Analytics => 0,
+        Payments => 0,
+        _ => 99,
+    }
+}
+
+fn control(c: Comp) -> Bool { c == Cluster || c == Mesh }
+fn tap(c: Comp) -> Bool { c == Analytics }
+fn mirror(c: Comp) -> Bool { c == Cdc }
+fn data(k: Kind) -> Bool { k == Read || k == Write }
+// actions.ts `DATASET_STORES` among the Components here.
+fn store(c: Comp) -> Bool { c == Database || c == Replica }
+fn calls(c: Comp) -> Bool { c == Server || c == Worker }
+
+// The Nodes reachable from `s` along `links`, `s` included.
+fn closure(links: Set<(Node, Node)>, s: Set<Node>) -> Set<Node> {
+    let n = s | { y for (x, y) in links if x in s };
+    if n == s { s } else { closure(links, n) }
+}
+
+struct State {
+    present: Set<Node>,
+    links: Set<(Node, Node)>,
+    boxes: Set<Set<Node>>,
+    l4: Set<Node>,
+    down: Set<Node>,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            present: KIND.keys(),
+            links: {},
+            boxes: {},
+            l4: {},
+            down: {},
+        }
+    }
+
+    // actions.ts `reaches(links, from, to)`.
+    fn reaches(self, from: Node, to: Node) -> Bool {
+        to in closure(self.links, {from})
+    }
+
+    // A caller linked into a Cluster, live or not: its pod's place in the Design.
+    fn podded(self, a: Node) -> Bool {
+        any (x, k) in self.links { x == a && KIND[k] == Cluster }
+    }
+
+    // actions.ts `withSidecarsInPods`: a caller that no longer links into a Cluster loses its
+    // mesh Link.
+    fn sidecars_in_pods(self) -> State {
+        if !on(PodSidecar) {
+            self
+        } else {
+            Self {
+                ..self,
+                links: { (x, y) for (x, y) in self.links if KIND[y] != Mesh || self.podded(x) },
+            }
+        }
+    }
+
+    // actions.ts `splitCallers`: the Nodes, other than a Database, that read stores in more than
+    // one Data Group.
+    fn split(self) -> Set<Node> {
+        { a for (a, x) in self.links if KIND[a] != Database && store(KIND[x])
+            && any (b, y) in self.links { b == a && store(KIND[y]) && self.group(y) != self.group(x) } }
+    }
+
+    // actions.ts `withOneGroupPerCaller`: a caller that reads another group loses its Link to a
+    // Read Replica cut from its primary.
+    fn one_group_per_caller(self) -> State {
+        if !on(OrphanReplica) {
+            self
+        } else {
+            let split = self.split();
+            Self {
+                ..self,
+                links: { (x, y) for (x, y) in self.links
+                    if !(KIND[y] == Replica && self.primaries(y).len() == 0 && x in split) },
+            }
+        }
+    }
+
+    // actions.ts `regroupRefusal`: a regrouping that leaves a new caller reading two groups.
+    fn regroups(self, next: State) -> Bool {
+        !on(RegroupGuard) || (next.split() - self.split()).len() == 0
+    }
+
+    // lookups.ts `inCluster`: an App Server or Worker linked into a live Cluster.
+    fn in_cluster(self, a: Node) -> Bool {
+        calls(KIND[a]) && any (x, k) in self.links {
+            x == a && KIND[k] == Cluster && !(k in self.down)
+        }
+    }
+
+    // actions.ts `relays`: a data kind passes only when neither end is an L7 Load Balancer.
+    fn relays(self, a: Node, b: Node, k: Kind) -> Bool {
+        !data(k) || ((KIND[a] != Lb || a in self.l4) && (KIND[b] != Lb || b in self.l4))
+    }
+
+    fn carried(self, a: Node, b: Node) -> Set<Kind> {
+        { k for k in sends(KIND[a]) if k in accepts(KIND[b]) && self.relays(a, b, k) }
+    }
+
+    fn declared(a: Node, b: Node) -> Bool { KIND[b] in outbound(KIND[a]) }
+
+    // A Link that `linkRefusalOf` checks in its last branch: not into a control plane, a CDC
+    // connector or a tap, and not a Database into a Read Replica.
+    fn general(a: Node, b: Node) -> Bool {
+        !control(KIND[b]) && !mirror(KIND[b]) && !tap(KIND[b])
+            && !(KIND[a] == Database && KIND[b] == Replica)
+    }
+
+    // lookups.ts `primaryOf`: the Databases linked into a Read Replica.
+    fn primaries(self, n: Node) -> Set<Node> {
+        { p for (p, x) in self.links if x == n && KIND[p] == Database }
+    }
+
+    // lookups.ts `dataGroupOf`: a Read Replica is in its primary's group, else a Node is in its
+    // box, else alone.
+    fn boxed(self, n: Node) -> Set<Node> {
+        let held = { b for b in self.boxes if n in b };
+        if held.len() > 0 { choose b in held { true } } else { {n} }
+    }
+
+    fn group(self, n: Node) -> Set<Node> {
+        let ps = self.primaries(n);
+        if KIND[n] == Replica && ps.len() > 0 {
+            self.boxed(choose p in ps { true })
+        } else {
+            self.boxed(n)
+        }
+    }
+
+    // The Links `linkRefusalOf` counts against `maxOut`: all but those into a tap.
+    fn routing(self, a: Node) -> Int {
+        { y for (x, y) in self.links if x == a && !tap(KIND[y]) }.len()
+    }
+
+    // actions.ts `linkRefusalOf(game, a, b) === null`, check by check in its order.
+    fn can_link(self, a: Node, b: Node) -> Bool {
+        let ta = KIND[a];
+        let tb = KIND[b];
+        a in self.present && b in self.present && (a != b || !on(Distinct))
+            && !((a, b) in self.links)
+            && !(on(ServerWorker) && ta == Server && tb == Worker)
+            && (if control(tb) {
+                (calls(ta) || !on(ControlCaller))
+                    && (State::declared(a, b) || !on(ControlCaller))
+                    && !(on(ControlOne) && any (x, y) in self.links { x == a && KIND[y] == tb })
+                    && !(on(MeshCluster) && tb == Mesh && !self.in_cluster(a))
+            } else if tb == Replica && ta == Database {
+                State::declared(a, b) && !(on(OnePrimary) && self.primaries(b).len() > 0)
+                    && self.regroups(Self { ..self, links: self.links | {(a, b)} })
+            } else if mirror(tb) {
+                (ta == Database || !on(MirrorSource)) && State::declared(a, b)
+            } else if tap(tb) {
+                !(on(TapSource) && (tap(ta) || ta == Payments))
+            } else if on(DbDb) && ta == Database && (tb == Database || tb == Replica) {
+                false
+            } else {
+                let c = self.carried(a, b);
+                (!on(Carries) || (max_out(ta) > 0 && sends(ta).len() > 0 && accepts(tb).len() > 0))
+                    && (State::declared(a, b) || !on(Declared))
+                    && (c.len() > 0 || !on(Carries))
+                    && !(on(OneGroup) && store(tb) && (Read in c || Write in c)
+                        && any (x, y) in self.links {
+                            x == a && y != b && store(KIND[y]) && self.group(y) != self.group(b)
+                        })
+                    && !(on(FanOut) && self.routing(a) >= max_out(ta))
+                    && !(on(NoLoop) && self.reaches(b, a))
+            })
+    }
+
+    // actions.ts `connect`.
+    action connect(self, a: Node, b: Node) -> State {
+        require self.can_link(a, b);
+        Self { ..self, links: self.links | {(a, b)} }
+    }
+
+    // actions.ts `disconnect`. Cutting a Link that is not there changes nothing.
+    action disconnect(self, a: Node, b: Node) -> State {
+        require (a, b) in self.links;
+        Self { ..self, links: self.links - {(a, b)} }.sidecars_in_pods().one_group_per_caller()
+    }
+
+    // actions.ts `sell`: the Node and its Links go; its boxes stay as they are. Users and
+    // Payments are fixed.
+    action sell(self, n: Node) -> State {
+        require n in self.present && KIND[n] != Users && KIND[n] != Payments;
+        Self {
+            ..self,
+            present: self.present - {n},
+            links: { (x, y) for (x, y) in self.links if x != n && y != n },
+            l4: self.l4 - {n},
+            down: self.down - {n},
+        }.sidecars_in_pods().one_group_per_caller()
+    }
+
+    // actions.ts `boxNodes` and `placeBox`: the chosen Nodes leave their boxes, a box left with
+    // fewer than two Nodes goes, and the chosen Nodes make a new box.
+    action box(self, chosen: Set<Node>) -> State {
+        require chosen.len() >= 2;
+        let kept = { b - chosen for b in self.boxes if (b - chosen).len() >= 2 };
+        let s = Self { ..self, boxes: kept | {chosen} };
+        require s.boxes != self.boxes;
+        require self.regroups(s);
+        s
+    }
+
+    // actions.ts `unboxNodes([n])`: every box holding `n` goes.
+    action unbox(self, n: Node) -> State {
+        require any b in self.boxes { n in b };
+        let s = Self { ..self, boxes: { b for b in self.boxes if !(n in b) } };
+        require self.regroups(s);
+        s
+    }
+
+    // lb.rule.ts `setLbVariant(l, 'l4')`.
+    action to_l4(self, l: Node) -> State {
+        require l in self.present && KIND[l] == Lb && !(l in self.l4);
+        Self { ..self, l4: self.l4 | {l} }
+    }
+
+    // lb.rule.ts `setLbVariant(l, 'l7')`: refused while a Link joins it to a Node that accepts
+    // a data kind.
+    action to_l7(self, l: Node) -> State {
+        require l in self.l4;
+        require !(on(VariantGuard) && any (x, y) in self.links {
+            (x == l && (Read in accepts(KIND[y]) || Write in accepts(KIND[y])))
+                || (y == l && (Read in accepts(KIND[x]) || Write in accepts(KIND[x])))
+        });
+        Self { ..self, l4: self.l4 - {l} }
+    }
+
+    // director.ts: an incident (a region outage, an operator typo, a zone) takes the Cluster
+    // down with life.ts `down`, Restarting or Stopped. Nothing refuses it.
+    action cluster_down(self, k: Node) -> State {
+        require k in self.present && KIND[k] == Cluster && !(k in self.down);
+        Self { ..self, down: self.down | {k} }
+    }
+
+    // step.ts: the Cluster comes back up, or actions.ts `replace` brings a Stopped one back.
+    action cluster_up(self, k: Node) -> State {
+        require k in self.down;
+        Self { ..self, down: self.down - {k} }
+    }
+
+    action next(self) -> State {
+        any {
+            any a: Node, b: Node { any { self.connect(a, b), self.disconnect(a, b) } },
+            any n: Node { any { self.sell(n), self.unbox(n), self.to_l4(n), self.to_l7(n),
+                self.cluster_down(n), self.cluster_up(n) } },
+            any chosen in { x for x in self.present if store(KIND[x]) }.subsets() {
+                self.box(chosen)
+            }
+        }
+    }
+
+    // Bounds on exploration only: `spock trace` follows a run past them.
+    fn small(self) -> Bool {
+        self.links.len() <= MAX_LINKS && (KIND.keys() - self.present).len() <= MAX_SOLD
+            && self.l4.len() + self.down.len() + self.boxes.len() <= MAX_SET
+    }
+
+    // The rules, as properties of the whole Design. Each names its real-world counterpart.
+
+    // A call goes from one process to another; a process does not call itself over the network.
+    fn no_self_link(self) -> Bool {
+        all (a, b) in self.links { a != b }
+    }
+
+    // A request call graph has no cycles: a request that can come back to where it started
+    // retries itself forever.
+    fn no_loop(self) -> Bool {
+        all (a, b) in self.links { !self.reaches(b, a) }
+    }
+
+    // A web server hands background work to a queue or a log, and a consumer pulls it; it does
+    // not push it straight into a worker process.
+    fn no_server_to_worker(self) -> Bool {
+        all (a, b) in self.links { !(KIND[a] == Server && KIND[b] == Worker) }
+    }
+
+    // A control plane (a Kubernetes Cluster, a service mesh) manages the processes you run,
+    // and a process belongs to one cluster and gets one sidecar.
+    fn one_control_each(self) -> Bool {
+        all (a, b) in self.links {
+            control(KIND[b]) ==> (calls(KIND[a]) && State::declared(a, b)
+                && all (x, y) in self.links { (x == a && KIND[y] == KIND[b]) ==> y == b })
+        }
+    }
+
+    // A mesh sidecar is a container in the same pod, so it exists only where the process runs
+    // as a pod in a cluster. A cluster that is down keeps its pods' spec, sidecars included.
+    fn sidecar_in_cluster(self) -> Bool {
+        all (a, b) in self.links { KIND[b] == Mesh ==> self.podded(a) }
+    }
+
+    // A read replica streams the write-ahead log of exactly one primary.
+    fn one_primary(self) -> Bool {
+        all n in self.present { KIND[n] == Replica ==> self.primaries(n).len() <= 1 }
+    }
+
+    // Two database servers do not call each other; the topology (sharding, replication)
+    // decides how they share rows.
+    fn no_database_links(self) -> Bool {
+        all (a, b) in self.links { !(KIND[a] == Database && KIND[b] == Database) }
+    }
+
+    // Change data capture reads a database's write log; nothing else has one.
+    fn cdc_reads_database(self) -> Bool {
+        all (a, b) in self.links { mirror(KIND[b]) ==> KIND[a] == Database }
+    }
+
+    // A monitoring tap samples a Node's traffic; a tap, or Payments (a third party outside
+    // the Design), has none of its own to sample.
+    fn taps_sample(self) -> Bool {
+        all (a, b) in self.links { tap(KIND[b]) ==> (!tap(KIND[a]) && KIND[a] != Payments) }
+    }
+
+    // A connection carries a protocol both ends speak: a client calls only services it knows,
+    // and an L7 (HTTP) load balancer cannot proxy a database's wire protocol; an L4 one can.
+    fn links_carry(self) -> Bool {
+        all (a, b) in self.links {
+            State::general(a, b) ==> (State::declared(a, b) && self.carried(a, b).len() > 0)
+        }
+    }
+
+    // A service talks to one database cluster: its connection string names one group of hosts.
+    fn one_group(self) -> Bool {
+        all (a, x) in self.links {
+            (KIND[a] != Database && store(KIND[x])) ==> all (b, y) in self.links {
+                (b == a && store(KIND[y])) ==> self.group(y) == self.group(x)
+            }
+        }
+    }
+
+    // DNS resolves a domain to one host until round-robin DNS or a load balancer spreads it;
+    // a Node fans out to at most its `maxOut` hosts.
+    fn fan_out(self) -> Bool {
+        all (a, b) in self.links { State::general(a, b) ==> self.routing(a) <= max_out(KIND[a]) }
+    }
+}
+
+model code {
+    type Node = {u, l1, l2, s, w, q, k1, k2, m, d1, d2, r, a, c, p};
+    const KIND = {
+        u -> Users, l1 -> Lb, l2 -> Lb, s -> Server, w -> Worker, q -> Queue,
+        k1 -> Cluster, k2 -> Cluster, m -> Mesh, d1 -> Database, d2 -> Database, r -> Replica,
+        a -> Analytics, c -> Cdc, p -> Payments
+    };
+    const OFF = {};
+    // A state reached by a sell is checked but not explored, and so is one with a third Link,
+    // or a third setting (an L4 variant, a Cluster down, a box).
+    const MAX_LINKS = 2;
+    const MAX_SOLD = 0;
+    const MAX_SET = 2;
+    init = State::init;
+    next = State::next;
+    invariants = [
+        State::no_self_link, State::no_loop, State::no_server_to_worker,
+        State::one_control_each, State::sidecar_in_cluster, State::one_group, State::one_primary, State::no_database_links,
+        State::cdc_reads_database, State::taps_sample, State::links_carry, State::fan_out,
+    ];
+    constraints = [State::small];
+    deadlock = false;
+}
+
+// Without `withSidecarsInPods`, cutting the Cluster Link after the mesh Link keeps the sidecar:
+//   connect(s, k1); connect(s, m); disconnect(s, k1)
+// and so does sell(k1).
+model no_pod_sidecar_guard {
+    ..code;
+    const OFF = {PodSidecar};
+    expect = invariant(State::sidecar_in_cluster);
+}
+
+// Without `splitsCaller`, unboxing splits a caller over two groups, and so does a second
+// Database linked into a Read Replica, which moves the replica into its group:
+//   connect(s, d1); boxNodes([d1, d2]); connect(s, d2); unboxNodes([d1])
+//   connect(s, d1); boxNodes([d1, r]); connect(s, r); connect(d2, r)
+model no_regroup_guard {
+    ..code;
+    const OFF = {RegroupGuard};
+    expect = invariant(State::one_group);
+}
+
+// Without `withOneGroupPerCaller`, a Read Replica cut from its primary leaves its caller in two
+// groups (lookups.ts `dataGroupOf` follows `primaryOf`):
+//   connect(d1, r); boxNodes([d1, d2]); connect(s, r); connect(s, d2); disconnect(d1, r)
+model no_orphan_replica_guard {
+    ..code;
+    const OFF = {OrphanReplica};
+    // The shortest run has three Links before the cut.
+    const MAX_LINKS = 3;
+    expect = invariant(State::one_group);
+}
+
+// A bug model per guard: each drops one check from `linkRefusalOf` or `setLbVariant` and
+// expects the rule that check protects to break.
+
+model no_control_caller_guard {
+    ..code;
+    const OFF = {ControlCaller};
+    invariants = [State::one_control_each];
+    expect = invariant(State::one_control_each);
+}
+
+model no_control_one_guard {
+    ..code;
+    const OFF = {ControlOne};
+    invariants = [State::one_control_each];
+    expect = invariant(State::one_control_each);
+}
+
+model no_mesh_cluster_guard {
+    ..code;
+    const OFF = {MeshCluster};
+    invariants = [State::sidecar_in_cluster];
+    expect = invariant(State::sidecar_in_cluster);
+}
+
+model no_one_primary_guard {
+    ..code;
+    const OFF = {OnePrimary};
+    invariants = [State::one_primary];
+    expect = invariant(State::one_primary);
+}
+
+model no_tap_source_guard {
+    ..code;
+    const OFF = {TapSource};
+    invariants = [State::taps_sample];
+    expect = invariant(State::taps_sample);
+}
+
+model no_declared_guard {
+    ..code;
+    const OFF = {Declared};
+    invariants = [State::links_carry];
+    expect = invariant(State::links_carry);
+}
+
+model no_carries_guard {
+    ..code;
+    const OFF = {Carries};
+    invariants = [State::links_carry];
+    expect = invariant(State::links_carry);
+}
+
+model no_one_group_guard {
+    ..code;
+    const OFF = {OneGroup};
+    invariants = [State::one_group];
+    expect = invariant(State::one_group);
+}
+
+model no_fan_out_guard {
+    ..code;
+    const OFF = {FanOut};
+    invariants = [State::fan_out];
+    expect = invariant(State::fan_out);
+}
+
+model no_loop_guard {
+    ..code;
+    const OFF = {NoLoop};
+    invariants = [State::no_loop];
+    expect = invariant(State::no_loop);
+}
+
+// `setLbVariant` without its refusal turns an L4 Load Balancer with a Database Link into L7.
+model no_variant_guard {
+    ..code;
+    const OFF = {VariantGuard};
+    invariants = [State::links_carry];
+    expect = invariant(State::links_carry);
+}
+
+// Four guards are backed by other checks, so dropping them breaks no rule; only the message
+// changes. Without the `from === to` check, a Load Balancer into itself is still a loop
+// (`reaches(to, from)` starts where it ends) and every other self Link is undeclared or a
+// control Link from the wrong Component. Without "Databases do not link to each other", a
+// Database sends nothing on (`maxOut` 0). Without the App Server to Worker check and the CDC
+// source check, the catalog's `outbound` lists refuse the same Links: an App Server does not
+// list Worker, and only a Database lists CDC Connector. This model expects ok.
+model backed_guards {
+    ..code;
+    const OFF = {Distinct, DbDb, ServerWorker, MirrorSource};
+    invariants = [State::no_self_link, State::no_database_links, State::no_server_to_worker,
+        State::cdc_reads_database];
+}

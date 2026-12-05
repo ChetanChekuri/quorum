@@ -292,6 +292,7 @@ const fieldLabelOf = (t: Messages): Record<Managed, string> => ({
   backup: t.mirror.backups,
   fanout: t.mirror.fanOut,
   split: t.mirror.keySplitting,
+  variant: t.inspectorLb.variant,
 })
 
 const patternLabelOf = (t: Messages): Record<DataPatternId, string> => ({

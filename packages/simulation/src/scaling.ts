@@ -1,3 +1,4 @@
+import { step as scalerStep } from './autoscaler-machine.ts'
 import { calendarMinute, cosTurns } from './calendar.ts'
 import {
   SCALE_COOLDOWN_SECONDS,
@@ -61,6 +62,25 @@ const scalerMap = (game: Game): ReadonlyMap<string, GameNode> => {
     scalers.set(game, found)
   }
   return found
+}
+
+/**
+ * A group given a lower max stops the copies above it at once, booting ones first, as a cloud
+ * autoscaling group does when its max size drops.
+ */
+export const withinMax = (node: GameNode, maxCopies: number): GameNode => {
+  const pending = node.scaler._tag === 'Scaling' ? node.scaler.pending : 0
+  if (maxCopies <= 0 || node.replicas + pending <= maxCopies) return node
+  const replicas = Math.min(node.replicas, maxCopies)
+  const room = Math.min(pending, maxCopies - replicas)
+  return {
+    ...node,
+    replicas,
+    scaler:
+      node.scaler._tag === 'Scaling' && room > 0
+        ? scalerStep(node.scaler, { _tag: 'Scaled', pending: room, readyIn: node.scaler.readyIn })
+        : scalerStep(node.scaler, { _tag: 'Ready' }),
+  }
 }
 
 export const autoscalerFor = (game: Game, node: GameNode): GameNode | undefined => {

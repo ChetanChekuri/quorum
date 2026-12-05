@@ -1,0 +1,224 @@
+// One Link's call policy and its `fuse` (packages/simulation/src/breaker-machine.ts: Closed |
+// Open { until }), against a circuit breaker and retries in a real client.
+//
+// Each `tick` is one 1-second `step` (step.ts). The solver reads the Link's policy from the state
+// before the step (solve-graph.ts `policyOf`): `open` is `isOpen(fuse)` with Circuit Breakers
+// researched, `retry` is 'none', 'naive' or 'backoff'. The calls the target receives per call the
+// caller makes are `amplification` (solver/src/routing.rs): 0 when open, `attempts_for(f)` =
+// 1 + f + f^2 + f^3 for naive retries, and 1 + min(RETRY_BUDGET, attempts_for(f) - 1) for backoff,
+// where `f` is the target's failure per attempt. The ledger measures the Link's failure only when
+// it is watched, `retry != 0 || breaker` (solver/src/ledger.rs `link_failure`), and 0 when open.
+// Then step.ts `advanceLinks`: an Open fuse gets ClosedAt(time + seconds) and closes once that
+// reaches `until`; a Closed fuse with the breaker on whose measured failure is above
+// BREAKER_THRESHOLD gets Tripped(until = time + seconds + BREAKER_OPEN). actions.ts
+// `setLinkPolicy` zeroes `failure`, and closes the fuse when the change sets `breaker: false`.
+//
+// Integers: `f` and `failure` are tenths (0..=10), and `sent` is calls per 1000 calls. Copied
+// constants: BREAKER_THRESHOLD = 0.5 (5 tenths), BREAKER_OPEN = 5 seconds (5 ticks), RETRY_BUDGET
+// = 0.1 (100 per 1000), and three retries at most in `attempts_for`. `Open(left)` is `until - time`
+// after the step. Circuit Breakers and Backoff are researched; a Service Mesh, which also trips
+// the fuse, and the venture that bans naive retries are outside the model.
+//
+// The game has no half-open state: when the cool-down ends the fuse closes outright and the next
+// tick sends full traffic and its retries again, where a real breaker lets a few probe calls
+// through first. So that is not a rule here.
+
+// true is the code: an open fuse sends no attempts (`amplification` returns 0 when open).
+const OPEN_GUARD: Bool;
+// true is the code: ClosedAt closes only when `at >= until`.
+const CLOSE_GUARD: Bool;
+// true is the code: `setLinkPolicy` with `breaker: false` closes the fuse.
+const RESET_GUARD: Bool;
+// true is the code: a watched Closed fuse trips above BREAKER_THRESHOLD.
+const TRIP_GUARD: Bool;
+// true is the code: backoff caps the extra attempts at RETRY_BUDGET.
+const BUDGET_GUARD: Bool;
+
+const THRESHOLD: Int = 5;
+const OPEN: Int = 5;
+const BUDGET: Int = 100;
+
+type Retry = | NoRetry | Naive | Backoff
+
+type Fuse = | Closed | Open(1..=OPEN)
+
+struct State {
+    breaker: Bool,
+    retry: Retry,
+    fuse: Fuse,
+    failure: 0..=10,
+    sent: 0..=4000,
+    // Ticks in a row, since the last policy change, that a Closed fuse sent more than
+    // `attempts_for(threshold)` calls per call.
+    storm: 0..=2,
+    // Flips on every tick, so a step property can tell a tick from a policy change.
+    clock: Bool,
+}
+
+// routing.rs `attempts_for`, per 1000 calls, with `f` in tenths.
+fn attempts(f: Int) -> Int { 1000 + 100 * f + 10 * f * f + f * f * f }
+
+fn amplification(retry: Retry, f: Int) -> Int {
+    match retry {
+        NoRetry => 1000,
+        Naive => attempts(f),
+        Backoff => if BUDGET_GUARD { 1000 + min(BUDGET, attempts(f) - 1000) } else { attempts(f) },
+    }
+}
+
+fn min(a: Int, b: Int) -> Int { if a < b { a } else { b } }
+
+fn is_open(fuse: Fuse) -> Bool {
+    match fuse {
+        Closed => false,
+        Open(_) => true,
+    }
+}
+
+impl State {
+    action init() -> State {
+        State {
+            breaker: false, retry: NoRetry, fuse: Closed, failure: 0, sent: 0, storm: 0,
+            clock: false,
+        }
+    }
+
+    // step.ts `step`: the solver sends this tick's calls under the policy before the step, and
+    // `advanceLinks` moves the fuse. `f` is the target's failure per attempt this tick.
+    action tick(self, f: 0..=10) -> State {
+        let open = is_open(self.fuse);
+        let sent = if open && OPEN_GUARD { 0 } else { amplification(self.retry, f) };
+        let measured = if open || !(self.retry != NoRetry || self.breaker) { 0 } else { f };
+        let storm = if !open && sent > attempts(THRESHOLD) { min(2, self.storm + 1) } else { 0 };
+        let moved = Self { ..self, sent, storm, clock: !self.clock };
+        match self.fuse {
+            Open(left) => if left == 1 || !CLOSE_GUARD {
+                Self { ..moved, fuse: Closed, failure: 0 }
+            } else {
+                Self { ..moved, fuse: Open(left - 1) }
+            },
+            Closed => if TRIP_GUARD && self.breaker && measured > THRESHOLD {
+                Self { ..moved, fuse: Open(OPEN), failure: 0 }
+            } else {
+                Self { ..moved, failure: measured }
+            },
+        }
+    }
+
+    // actions.ts `setLinkPolicy` with both `breaker` and `retries` given.
+    action set_policy(self, breaker: Bool, retry: Retry) -> State {
+        let fuse = if !breaker && RESET_GUARD { Closed } else { self.fuse };
+        Self { ..self, breaker, retry, fuse, failure: 0, storm: 0 }
+    }
+
+    action next(self) -> State {
+        any {
+            any f: 0..=10 { self.tick(f) },
+            any b: Bool, r: Retry { self.set_policy(b, r) },
+        }
+    }
+
+    // A breaker that is open fails fast: its target gets no calls on this Link.
+    fn open_sends_nothing(self, next: State) -> Bool {
+        is_open(self.fuse) && next.clock != self.clock ==> next.sent == 0
+    }
+
+    // A breaker closes only when its cool-down has run out, or when it is turned off.
+    fn closes_after_cooldown(self, next: State) -> Bool {
+        match self.fuse {
+            Open(left) => next.fuse == Closed ==> (left == 1 || !next.breaker),
+            Closed => true,
+        }
+    }
+
+    // A Link whose breaker is off never fails fast (it only trips while on, and turning it off
+    // closes it).
+    fn off_means_closed(self) -> Bool {
+        !self.breaker ==> self.fuse == Closed
+    }
+
+    // Backoff with a retry budget adds at most RETRY_BUDGET extra attempts per call; naive
+    // retries at most three (the `sent: 0..=4000` range).
+    fn retries_bounded(self, next: State) -> Bool {
+        next.clock != self.clock ==> (self.retry == Backoff ==> next.sent <= 1000 + BUDGET)
+    }
+
+    // A retry storm through a breaker lasts one tick: a Link whose breaker is on never sends
+    // more than `attempts_for(threshold)` per call two ticks in a row.
+    fn breaker_ends_storms(self) -> Bool {
+        self.breaker ==> self.storm <= 1
+    }
+
+    // Once a breaker opens, it closes (failures or not: the cool-down is time).
+    fn open_closes() -> Temporal {
+        leads_to(|s: State| is_open(s.fuse), |s: State| s.fuse == Closed)
+    }
+}
+
+model code {
+    const OPEN_GUARD = true;
+    const CLOSE_GUARD = true;
+    const RESET_GUARD = true;
+    const TRIP_GUARD = true;
+    const BUDGET_GUARD = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::off_means_closed, State::breaker_ends_storms];
+    step_properties = [
+        State::open_sends_nothing,
+        State::closes_after_cooldown,
+        State::retries_bounded,
+    ];
+    deadlock = false;
+}
+
+model closes {
+    ..code;
+    invariants = [];
+    step_properties = [];
+    properties = [State::open_closes];
+    fairness = [weakly_fair(|s: State| any f: 0..=10 { s.tick(f) })];
+}
+
+// With nothing forcing a tick, time may stop with the fuse open.
+model closes_unfair {
+    ..closes;
+    fairness = [];
+    expect = property(State::open_closes);
+}
+
+// The solver ignores `open`: the target keeps getting calls (and retries) while the fuse is open.
+model open_ignored {
+    ..code;
+    const OPEN_GUARD = false;
+    expect = step_property(State::open_sends_nothing);
+}
+
+// ClosedAt without its `at >= until` guard closes the fuse on the next tick.
+model no_cooldown {
+    ..code;
+    const CLOSE_GUARD = false;
+    expect = step_property(State::closes_after_cooldown);
+}
+
+// `setLinkPolicy` keeps the fuse when the breaker is turned off, so the Link still fails fast.
+model off_keeps_fuse {
+    ..code;
+    const RESET_GUARD = false;
+    expect = invariant(State::off_means_closed);
+}
+
+// A breaker that never trips leaves naive retries at four attempts per call for as long as the
+// target fails.
+model never_trips {
+    ..code;
+    const TRIP_GUARD = false;
+    expect = invariant(State::breaker_ends_storms);
+}
+
+// Backoff without its retry budget retries as much as naive retries.
+model no_budget {
+    ..code;
+    const BUDGET_GUARD = false;
+    expect = step_property(State::retries_bounded);
+}

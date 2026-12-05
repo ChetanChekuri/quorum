@@ -67,6 +67,7 @@ import {
   has,
   eraOf,
   dataGroupOf,
+  primaryOf,
   certLifeOf,
   inCluster,
   isDown,
@@ -101,7 +102,7 @@ import {
   runtimeRefusal,
   ventureOf,
 } from './founding.ts'
-import { restoreSeconds, startIncident, zoned } from './director.ts'
+import { crashCharged, restoreSeconds, startIncident, zoned } from './director.ts'
 import { IPO_BURN_SECONDS, PRE_IPO_STAGE, ipoReady, newDrill } from './ipo.ts'
 import { firstQuarter, guidanceOpen } from './quarters.ts'
 import { QuarterState, step as quarterStep } from './quarter-machine.ts'
@@ -393,17 +394,61 @@ export const placeBox = (game: Game, chosen: ReadonlyArray<string>, name?: strin
   }
 }
 
+const DATASET_KINDS: ReadonlyArray<Kind> = ['q-read', 'q-write', 'q-tx']
+const DATASET_STORES: ReadonlyArray<ComponentId> = ['database', 'doc', 'wide', 'dsql', 'replica']
+
+/** The Nodes, other than a Database, whose Links reach stores in more than one Data Group. */
+const splitCallers = (game: Game): ReadonlySet<string> => {
+  const byId = new Map(game.nodes.map((node) => [node.id, node]))
+  const groups = new Map<string, Set<string>>()
+  for (const link of game.links) {
+    const from = byId.get(link.from)
+    const to = byId.get(link.to)
+    if (!from || !to || from.type === 'database' || !DATASET_STORES.includes(to.type)) continue
+    const seen = groups.get(from.id) ?? new Set<string>()
+    seen.add(dataGroupOf(game, to))
+    groups.set(from.id, seen)
+  }
+  return new Set([...groups].filter(([, seen]) => seen.size > 1).map(([id]) => id))
+}
+
+const splitsCaller = (game: Game, next: Game): boolean => {
+  const before = splitCallers(game)
+  return [...splitCallers(next)].some((id) => !before.has(id))
+}
+
+const regroupRefusal = (game: Game, next: Game): Action =>
+  splitsCaller(game, next)
+    ? notAllowed('A caller reads both groups then. Cut one of its database Links first.')
+    : ok(next)
+
+/**
+ * A Read Replica cut from its primary is a database of its own. A caller that also reads another
+ * Data Group loses its Link to it, since one caller reads one Data Group.
+ */
+const withOneGroupPerCaller = (game: Game): Game => {
+  const orphans = new Set(
+    game.nodes
+      .filter((node) => node.type === 'replica' && primaryOf(game, node) === undefined)
+      .map((node) => node.id),
+  )
+  if (orphans.size === 0) return game
+  const split = splitCallers(game)
+  const links = game.links.filter((link) => !(orphans.has(link.to) && split.has(link.from)))
+  return links.length === game.links.length ? game : { ...game, links }
+}
+
 export const boxNodes = (game: Game, ids: ReadonlyArray<string>): Action => {
   const chosen = ids.filter((id) => game.nodes.some((node) => node.id === id))
   if (chosen.length < 2) return notAllowed('Select two or more Nodes to box.')
-  return ok(placeBox(game, chosen))
+  return regroupRefusal(game, placeBox(game, chosen))
 }
 
 export const unboxNodes = (game: Game, ids: ReadonlyArray<string>): Action => {
   const boxes = game.boxes.filter((box) => !box.nodes.some((id) => ids.includes(id)))
   return boxes.length === game.boxes.length
     ? notAllowed('No box holds these Nodes.')
-    : ok({ ...game, boxes })
+    : regroupRefusal(game, { ...game, boxes })
 }
 
 /** A resharding or engine change aimed at a sold Database has nothing left to land on. */
@@ -442,12 +487,15 @@ export const sell = (game: Game, id: string): Action =>
           ? notAllowed('An Apply is landing.')
           : ok(
               cancelMoves(
-                {
+                withOneGroupPerCaller({
                   ...game,
                   cash: game.cash + refundOf(game, node) - owedOf(game, node),
                   nodes: game.nodes.filter((entry) => entry.id !== id),
-                  links: game.links.filter((link) => link.from !== id && link.to !== id),
-                },
+                  links: withSidecarsInPods(
+                    game.nodes,
+                    game.links.filter((link) => link.from !== id && link.to !== id),
+                  ),
+                }),
                 id,
               ),
             ),
@@ -478,9 +526,6 @@ const reaches = (links: ReadonlyArray<GameLink>, from: string, to: string): bool
 const kindList = (kinds: ReadonlyArray<Kind>): string =>
   kinds.map((kind) => KINDS[kind].label.toLowerCase()).join(', ')
 
-const DATASET_KINDS: ReadonlyArray<Kind> = ['q-read', 'q-write', 'q-tx']
-const DATASET_STORES: ReadonlyArray<ComponentId> = ['database', 'doc', 'wide', 'dsql', 'replica']
-
 /** Why a Link from `from` to `to` would be refused, or null when it is legal. */
 export const linkRefusalOf = (game: Game, from: string, to: string): string | null => {
   const source = game.nodes.find((node) => node.id === from)
@@ -508,6 +553,7 @@ export const linkRefusalOf = (game: Game, from: string, to: string): string | nu
   }
   if (target.type === 'replica' && source.type === 'database') {
     if (!declared) return `${sourceDef.name} does not call ${targetDef.name}.`
+    if (isDown(source)) return 'The Database is down: a Read Replica copies a live primary.'
     if (
       game.links.some(
         (entry) =>
@@ -515,6 +561,8 @@ export const linkRefusalOf = (game: Game, from: string, to: string): string | nu
       )
     )
       return 'A Read Replica copies one Database.'
+    if (splitsCaller(game, { ...game, links: [...game.links, link(from, to)] }))
+      return 'A caller of the Read Replica reads another Data Group. Cut that Link first.'
     return null
   }
   if (targetDef.mirror) {
@@ -651,10 +699,29 @@ export const setLinkKinds = (
   return ok({ ...game, links: game.links.map((entry, at) => (at === index ? next : entry)) })
 }
 
-export const disconnect = (game: Game, from: string, to: string): Game => ({
-  ...game,
-  links: game.links.filter((link) => !(link.from === from && link.to === to)),
-})
+/**
+ * A mesh sidecar rides in its caller's pod, so a caller that no longer links into a Cluster loses
+ * its mesh Link. A Cluster that is down keeps its pods' sidecars: they come back with it.
+ */
+const withSidecarsInPods = (
+  nodes: ReadonlyArray<GameNode>,
+  links: ReadonlyArray<GameLink>,
+): ReadonlyArray<GameLink> => {
+  const typeOf = new Map(nodes.map((node) => [node.id, node.type]))
+  const podded = new Set(
+    links.filter((link) => typeOf.get(link.to) === 'cluster').map((link) => link.from),
+  )
+  return links.filter((link) => typeOf.get(link.to) !== 'mesh' || podded.has(link.from))
+}
+
+export const disconnect = (game: Game, from: string, to: string): Game =>
+  withOneGroupPerCaller({
+    ...game,
+    links: withSidecarsInPods(
+      game.nodes,
+      game.links.filter((link) => !(link.from === from && link.to === to)),
+    ),
+  })
 
 const REBALANCE_TYPES: ReadonlyArray<ComponentId> = ['doc', 'wide', 'log']
 
@@ -953,6 +1020,8 @@ export const setStandby = (game: Game, id: string, standby: boolean, sync = true
     if (standby && node.type === 'cache' && node.engine === 'memcached')
       return notAllowed('Memcached has no replication, so it cannot keep a standby.')
     if (node.standby === standby && node.standbySync === sync) return ok(game)
+    if (isDown(node))
+      return notAllowed('The Node is down: its standby holds what it copied before. Wait for it.')
     return ok(patch(game, id, { standby, standbySync: sync }))
   })
 
@@ -1315,7 +1384,8 @@ export const failOver = (game: Game, id: string): Action =>
     if (!isDown(node)) return notAllowed(`${name} is serving: there is nothing to fail over.`)
     const out = activeIncident(game)?.zone ?? null
     const zone = ZONES.find((entry) => entry !== node.zone && entry !== out) ?? node.zone
-    const loss = !node.standbySync && node.type === 'database' ? PROMOTE_DATA_LOSS : 0
+    const charged = crashCharged(game, node)
+    const loss = !node.standbySync && node.type === 'database' && !charged ? PROMOTE_DATA_LOSS : 0
     const promoted = patch({ ...game, data: game.data * (1 - loss) }, id, {
       life: warming(warmAfterRestart(node)),
       zone,

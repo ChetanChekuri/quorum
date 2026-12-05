@@ -77,7 +77,6 @@ import {
   certLifeOf,
   certManaged,
   certNodes,
-  copiesOf,
   drawerSize,
   eraOf,
   has,
@@ -92,7 +91,7 @@ import {
 import { causeOf, warming, warmOf, withWarm } from './life.ts'
 import { isOpen, step as breakerStep } from './breaker-machine.ts'
 import { step as scalerStep } from './autoscaler-machine.ts'
-import { autoscalerFor, scaleStateOf } from './scaling.ts'
+import { autoscalerFor, scaleStateOf, withinMax } from './scaling.ts'
 import { canRaise } from './actions.ts'
 import { isDraining, step as serviceStep } from './node-service-machine.ts'
 import { burnRateOf, recordBudget, slaCreditsOf, spendBudget } from './slo.ts'
@@ -279,12 +278,17 @@ const depthAfter = (game: Game, ledger: Ledger, queue: GameNode, seconds: number
   return queue.maxLength > 0 ? Math.min(queue.maxLength, depth) : depth
 }
 
-const lostOnCrash = (game: Game, from: number, seconds: number): number => {
+/**
+ * A Worker that crashes loses the tasks it held: its busy slots on the copies that were serving,
+ * not every slot it could hold, and nothing on copies still booting.
+ */
+const lostOnCrash = (game: Game, ledger: Ledger, from: number, seconds: number): number => {
   let lost = 0
   for (const node of game.nodes) {
     if (node.type !== 'worker' || !isDown(node) || causeOf(node.life) === 'restart') continue
     if (node.downAt < from || node.downAt >= from + seconds) continue
-    lost += node.concurrency * copiesOf(node)
+    const slots = node.concurrency * Math.max(1, node.replicas)
+    lost += Math.min(slots, Math.max(0, ledger.nodes[node.id]?.resources.slots?.used ?? slots))
   }
   return lost
 }
@@ -329,7 +333,9 @@ const warmupOf = (game: Game, node: GameNode): number =>
               ? Math.max(WARMUP_SECONDS, game.data * LOG_REPLICATE_MINUTES_PER_GB)
               : WARMUP_SECONDS
 
-const scale = (game: Game, node: GameNode, ledger: Ledger, seconds: number): GameNode => {
+const scale = (game: Game, held: GameNode, ledger: Ledger, seconds: number): GameNode => {
+  const scaler = autoscalerFor(game, held)
+  const node = scaler ? withinMax(held, scaler.maxCopies) : held
   if (node.scaler._tag === 'Scaling') {
     const readyIn = node.scaler.readyIn - seconds
     if (readyIn > 0) return { ...node, scaler: { ...node.scaler, readyIn } }
@@ -341,7 +347,6 @@ const scale = (game: Game, node: GameNode, ledger: Ledger, seconds: number): Gam
       life: withWarm(node.life, (warmOf(node.life) * node.replicas) / replicas),
     }
   }
-  const scaler = autoscalerFor(game, node)
   if (!scaler || isDown(node)) return node
   const state = scaleStateOf(game, ledger, node, scaler)
   if (state.cooldown > 0 || state.phase === 'paused' || state.phase === 'steady') return node
@@ -714,7 +719,8 @@ export const step = (game: Game, seconds: number, tuning: Tuning = LIVE_TUNING):
   }
   next = advanceFeatures(next, ledger.demand, seconds, tuning)
   next = advanceMorale(next, game, seconds, tuning, events)
-  const lost = lostOnCrash(next, game.time, seconds) + lostOnBroker(game, game.time, seconds)
+  const lost =
+    lostOnCrash(next, ledger, game.time, seconds) + lostOnBroker(game, game.time, seconds)
   if (lost > 0) {
     const incident = activeIncident(next)
     next = {
