@@ -9,6 +9,15 @@ toc: top
 
 Quorum has no versions. It changes all the time, and this page lists the latest days, newest first, so you can see what moved since you last played. A page on this wiki can lag behind the game by a few days. Older days are in the [full changelog](/about/changelog/all).
 
+## Friday, 4 December 2026
+
+### Changed
+
+- Found a Company in one click from the first-run title ([eb2ce36](https://github.com/elianiva/quorum/commit/eb2ce36bb33cf43aef4b67bf5acdd6f87beaa66f))
+- Name the Research when Users cannot reach a second host yet ([0ffbf67](https://github.com/elianiva/quorum/commit/0ffbf67681cc37d053003e7cc9065e63358bac08))
+- Start analytics, Sentry, the app badge, and seat presence in the Effect UI app ([c8ff88f](https://github.com/elianiva/quorum/commit/c8ff88f15e1be76125a4a464271946c0ec597e94))
+- Add the changelog entry for 2026-12-03 ([4a6b67c](https://github.com/elianiva/quorum/commit/4a6b67cb481f70dffc6d7a72adf3fa54d35a006e))
+
 ## Thursday, 3 December 2026
 
 ### Changed
@@ -115,24 +124,3 @@ Quorum has no versions. It changes all the time, and this page lists the latest 
 - Add the hand-ported inbox, mail queue, and peek view ([e5a08d4](https://github.com/elianiva/quorum/commit/e5a08d436cc8f4157ffba510d1bf512a82a64ac5))
 - Mount the exit, playbook, sandbox, and challenge views ([0d50b6e](https://github.com/elianiva/quorum/commit/0d50b6e6566b2022cc390a935434dacc2defbf14))
 - Add the hand-ported challenge HUD and result panel ([8904220](https://github.com/elianiva/quorum/commit/89042204af36584e7b0f85147fc37609a2ae8f50))
-
-## Thursday, 26 November 2026
-
-### Changed
-
-- Define Link rules in the Component catalog ([08d6b1d](https://github.com/elianiva/quorum/commit/08d6b1ddc3d154dcd37c5f1e3cf87fcb34964598))
-- Make team morale recoverable with per-team offsites ([19e086a](https://github.com/elianiva/quorum/commit/19e086a55fc433e91705894013977259b436eaa4))
-- Ring the port that a cross-zone link arrives on ([39df836](https://github.com/elianiva/quorum/commit/39df83641948c3e2ee289966a0f54c07d4579070))
-- Fold each Service in the Services card behind a summary row ([191ee70](https://github.com/elianiva/quorum/commit/191ee707380581fe4523fa7fc8a5b345d479ff5d))
-- Let a Seat rename a team in a live Room ([1974f98](https://github.com/elianiva/quorum/commit/1974f98460e48aed30b304ec6942e8ed3a79d663))
-- Let the player choose which language to hire ([c2d5e3e](https://github.com/elianiva/quorum/commit/c2d5e3e386f7bf37c71c3ddcac0c5e3e204f5d00))
-- Make Workers consumer pools and move their Stack in two steps ([c6c0361](https://github.com/elianiva/quorum/commit/c6c0361d688a67579fe552151eabd08277b6c43c))
-- Let the Parts section and sandbox controls close after they open ([e18d6a8](https://github.com/elianiva/quorum/commit/e18d6a829cf9008bc4c5679f8847767b2b6304fd))
-- Lay out the DORA metrics card as a two-by-two grid ([0dd5851](https://github.com/elianiva/quorum/commit/0dd58516c184b4f7787b25f6ade311627451fe41))
-- Add sixteen engineer names and sign-offs ([264cee3](https://github.com/elianiva/quorum/commit/264cee3d089f99a07208ab80543fcb76915f0b14))
-- Close the Inbox when the inspector opens and keep each Company's state separate ([f2c4a0a](https://github.com/elianiva/quorum/commit/f2c4a0a699e6853105956d930d5cfadce4e70074))
-- Label the database volume slot IOPS instead of Disk ([521c4c6](https://github.com/elianiva/quorum/commit/521c4c63214a6bece897c71832115fcc1918c42c))
-- Move every stylesheet rule into Panda ([0f910a1](https://github.com/elianiva/quorum/commit/0f910a19d8078482fa0b2362b0d4ca5c11c96cfa))
-- Align settings rows with the menu lines ([29acacd](https://github.com/elianiva/quorum/commit/29acacd17cbc024ae9ff937846478f242f66c08c))
-- Name current real products in the component catalog ([6172ff8](https://github.com/elianiva/quorum/commit/6172ff8262ad49db7a6562e9bc03a0c0136f5dda))
-- Add the changelog entry for 2026-11-25 (#70) ([f06cf4a](https://github.com/elianiva/quorum/commit/f06cf4a2dbaeedea4ecff24c8ebeb189509be070))
