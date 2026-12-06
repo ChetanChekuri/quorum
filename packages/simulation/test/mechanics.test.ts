@@ -163,6 +163,36 @@ describe('the fake advisory backdoor', () => {
     expect(open.backdoorAt).toBe(game.time)
     expect(Result.isFailure(installBackdoor(open))).toBe(true)
   })
+
+  test('a CVE whose patch still waits is not filed again after it leaves the recent list', () => {
+    const base = preseedGame(1)
+    const open = CVE_DEFS.filter((def) =>
+      def.affects.some((id) => base.nodes.some((node) => node.type === id)),
+    )
+    const [old, ...rest] = open
+    if (!old || rest.length < 4) throw new Error('expected five open CVEs')
+    const busy = startIncident(base, solveFlow(base), 'zone', 0)!.game
+    const waiting: WorkItem = {
+      id: busy.workSeq + 1,
+      kind: 'patch',
+      ref: old.id,
+      cost: 10,
+      spent: 0,
+      block: { _tag: 'Free' },
+      answered: null,
+      due: 0,
+      target: 'server',
+    }
+    const game: Game = {
+      ...busy,
+      workSeq: waiting.id,
+      backlog: [waiting],
+      cves: rest.slice(-4).map((def) => def.id),
+      time: CVE_EVERY * 10 - 1,
+    }
+    const after = step(game, 1).game
+    expect(after.backlog.filter((item) => item.ref === old.id)).toHaveLength(1)
+  })
 })
 
 describe('The user hop', () => {

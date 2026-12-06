@@ -35,7 +35,10 @@ export const advanceCves = (
   if (crossed) {
     const open = CVE_DEFS.flatMap((def) => {
       const target = def.affects.find((id) => next.nodes.some((node) => node.type === id))
-      return target && !next.cves.includes(def.id) ? [{ def, target }] : []
+      const filed =
+        next.cves.includes(def.id) ||
+        next.backlog.some((item) => item.kind === 'patch' && item.ref === def.id)
+      return target && !filed ? [{ def, target }] : []
     })
     const [roll] = nextRandom(
       (next.seed + Math.floor(next.time / CVE_EVERY) * 7_919) % 2_147_483_648,
