@@ -1,0 +1,217 @@
+// CVE advisories, the planted backdoor, and the one incident slot they share with every other
+// caller of director.ts `startIncident`.
+//
+// cve.ts `advanceCves` runs each Step. When the clock crosses a multiple of CVE_EVERY it files
+// one `patch` work item for a CVE that is not in `game.cves` and has no patch waiting (`disclose`),
+// and pushes the CVE to `game.cves`, which keeps the last RECENT. A patch leaves the backlog when a
+// Team builds it (work.ts, `build`) or, once it is overdue past its grace and no incident runs,
+// as a breach (`breach`). actions.ts `installBackdoor` plants a backdoor; a Security Team defuses it
+// after half the fuse (`defuse`), and otherwise, after the fuse and with no incident running, it
+// becomes a breach (`backdoor_breach`).
+//
+// Incidents: `start(source)` is every other `startIncident` caller, each of which checks
+// `activeIncident` first: director.ts `directIncidents` and `forceIncident` (Director), work.ts
+// `deployService` (Deploy, the bad deploy), step.ts `advanceCertificate` (Certificate), director.ts
+// `resolve` (Cascade, after it clears the slot), and actions.ts `runDrill` and `phished` (Player).
+// `resolve` is director.ts `resolve`. `incidents` counts the incidents running, so a start over a
+// running one shows as 2; the code keeps only one, and the one it overwrote ends without a
+// postmortem.
+//
+// Left out: the clock, the due dates and the grace (a patch may breach whenever one is waiting),
+// which CVE a roll picks (any open one), the target Node, and the users a breach costs.
+
+const RECENT: Int;
+
+// true is the code: a CVE with a patch waiting is not filed again (fixed in 1fdba2e5).
+const CHECK_BACKLOG: Bool;
+// true is the code: a breach waits for the running incident to end.
+const BREACH_WAITS: Bool;
+// true is the code: a deploy waits for the running incident to end (fixed in e7fdd046).
+const DEPLOY_WAITS: Bool;
+
+type Cve;
+
+type Source = | Director | Deploy | Certificate | Cascade | Player
+
+struct State {
+    recent: Seq<Cve>,
+    patches: Map<Cve, 0..=2>,
+    incidents: 0..=2,
+    backdoor: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State { recent: [], patches: { c -> 0 for c: Cve }, incidents: 0, backdoor: false }
+    }
+
+    fn remembers(self, c: Cve) -> Bool {
+        any i in 0..self.recent.len() { self.recent[i] == c }
+    }
+
+    // advanceCves: file a patch for an open CVE and remember it.
+    action disclose(self, c: Cve) -> State {
+        require !self.remembers(c);
+        require CHECK_BACKLOG ==> self.patches[c] == 0;
+        require self.patches[c] < 2;
+        let pushed = self.recent.push(c);
+        Self {
+            ..self,
+            recent: if pushed.len() > RECENT { pushed.tail() } else { pushed },
+            patches: self.patches.update(c, self.patches[c] + 1),
+        }
+    }
+
+    // work.ts: a Team finishes the patch.
+    action build(self, c: Cve) -> State {
+        require self.patches[c] > 0;
+        Self { ..self, patches: self.patches.update(c, self.patches[c] - 1) }
+    }
+
+    // advanceCves: an overdue patch becomes a breach and leaves the backlog.
+    action breach(self, c: Cve) -> State {
+        require self.patches[c] > 0;
+        require BREACH_WAITS ==> self.incidents == 0;
+        require self.incidents < 2;
+        Self {
+            ..self,
+            patches: self.patches.update(c, self.patches[c] - 1),
+            incidents: self.incidents + 1,
+        }
+    }
+
+    // actions.ts installBackdoor: refused while one is in.
+    action install_backdoor(self) -> State {
+        require !self.backdoor;
+        Self { ..self, backdoor: true }
+    }
+
+    // advanceCves: a Security Team finds it after half the fuse.
+    action defuse(self) -> State {
+        require self.backdoor;
+        Self { ..self, backdoor: false }
+    }
+
+    // advanceCves: after the fuse, with no incident running, the backdoor is a breach.
+    action backdoor_breach(self) -> State {
+        require self.backdoor;
+        require BREACH_WAITS ==> self.incidents == 0;
+        require self.incidents < 2;
+        Self { ..self, backdoor: false, incidents: self.incidents + 1 }
+    }
+
+    action start(self, source: Source) -> State {
+        require (source != Deploy || DEPLOY_WAITS) ==> self.incidents == 0;
+        require self.incidents < 2;
+        Self { ..self, incidents: self.incidents + 1 }
+    }
+
+    action resolve(self) -> State {
+        require self.incidents > 0;
+        Self { ..self, incidents: self.incidents - 1 }
+    }
+
+    action next(self) -> State {
+        any {
+            any c: Cve { any { self.disclose(c), self.build(c), self.breach(c) } },
+            self.install_backdoor(),
+            self.defuse(),
+            self.backdoor_breach(),
+            any source: Source { self.start(source) },
+            self.resolve(),
+        }
+    }
+
+    // One patch per CVE.
+    fn one_patch_per_cve(self) -> Bool {
+        all c: Cve { self.patches[c] <= 1 }
+    }
+
+    // One incident at a time (design 11-incidents, "One at a time").
+    fn one_incident(self) -> Bool {
+        self.incidents <= 1
+    }
+
+    // Every waiting patch leaves: built, or as a breach.
+    fn patches_leave() -> Temporal {
+        all c: Cve { leads_to(|s: State| s.patches[c] > 0, |s: State| s.patches[c] == 0) }
+    }
+
+    // A planted backdoor ends: defused, or as a breach.
+    fn backdoor_ends() -> Temporal {
+        leads_to(|s: State| s.backdoor, |s: State| !s.backdoor)
+    }
+}
+
+// The catalog's five CVEs that hit an App Server or a Database, and the code's RECENT_CVES.
+model code {
+    type Cve = {c1, c2, c3, c4, c5};
+    const RECENT = 4;
+    const CHECK_BACKLOG = true;
+    const BREACH_WAITS = true;
+    const DEPLOY_WAITS = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::one_patch_per_cve, State::one_incident];
+    symmetry = [Cve];
+    deadlock = false;
+}
+
+// Before 1fdba2e5: a patch outlives RECENT disclosures and its CVE is filed again.
+model no_backlog_check {
+    ..code;
+    const CHECK_BACKLOG = false;
+    expect = invariant(State::one_patch_per_cve);
+}
+
+// A breach that does not wait starts over the running incident.
+model breach_over_incident {
+    ..code;
+    const BREACH_WAITS = false;
+    expect = invariant(State::one_incident);
+}
+
+// Before e7fdd046: a bad deploy starts over a running zone outage and replaces it.
+model deploy_over_incident {
+    ..code;
+    const DEPLOY_WAITS = false;
+    expect = invariant(State::one_incident);
+}
+
+// An incident ends (its clock runs out), and a breach that is due takes the free slot: step.ts
+// runs `advanceCves` after `advanceIncident` and before `directIncidents`, so only a cascade can
+// take the slot first, and cascades end. Smaller sizes, no symmetry (liveness).
+model leaves {
+    type Cve = {c1, c2, c3};
+    const RECENT = 2;
+    const CHECK_BACKLOG = true;
+    const BREACH_WAITS = true;
+    const DEPLOY_WAITS = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::one_patch_per_cve, State::one_incident];
+    properties = [State::patches_leave, State::backdoor_ends];
+    fairness = [
+        weakly_fair(|s: State| s.resolve()),
+        strongly_fair(|s: State| s.backdoor_breach()),
+        all c: Cve { strongly_fair(|s: State| s.breach(c)) },
+    ];
+    deadlock = false;
+}
+
+// If other incidents could always take the slot first, a patch would wait forever.
+model leaves_unfair {
+    ..leaves;
+    fairness = [weakly_fair(|s: State| s.resolve())];
+    expect = property(State::patches_leave);
+}
+
+// What test/cve-model.test.ts plays: the six catalog CVEs, in CVE_DEFS order. Disclosures,
+// breaches, starts and resolutions come from the Step's events; a Team's build and a defuse leave
+// none, so they are hidden.
+model played {
+    ..code;
+    type Cve = {c1337, c0451, c2718, c0042, c3141, c1024};
+    symmetry = [];
+    hidden = [State::build, State::defuse];
+}
