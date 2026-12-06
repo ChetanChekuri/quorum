@@ -4,7 +4,7 @@ Look at the memory of the leaking [App Server](/components/server) in its card. 
 
 ## In the real world
 
-Gunicorn's [settings reference](https://docs.gunicorn.org/en/stable/settings.html) describes `max_requests` as a simple way to limit the damage of memory leaks, by restarting a worker after a set number of requests. AWS's [summary of its October 2012 event](https://aws.amazon.com/message/680342/) says a latent memory leak in a reporting agent on storage servers was triggered and set off a large surge of recovery work.
+Gunicorn's [settings reference](https://gunicorn.org/reference/settings/) describes `max_requests` as a simple way to limit the damage of memory leaks, by restarting a worker after a set number of requests. AWS's [summary of its October 2012 event](https://aws.amazon.com/message/680342/) says a latent memory leak in a reporting agent on storage servers was triggered and set off a large surge of recovery work.
 
 :::Spoiler
 **These pass.**
