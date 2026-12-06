@@ -656,6 +656,20 @@ describe('Rush quality', () => {
     )
   })
 
+  test('a deploy waits while another incident runs, so its bad deploy never replaces that incident', () => {
+    const base = preseedGame(1)
+    const zone = startIncident(base, solveFlow(base), 'zone', 0)!.game
+    const due: Game = {
+      ...zone,
+      features: { ...zone.features, [FEATURE_IDS[0]!]: { _tag: 'Awaiting' } },
+      services: zone.services.map((service) => ({ ...service, nextDeployAt: zone.time, debt: 5 })),
+    }
+    const after = step(due, 1).game
+    expect(activeIncident(after)?.kind).toBe('zone')
+    expect(activeIncident(after)?.startedAt).toBe(activeIncident(due)?.startedAt)
+    expect(after.features[FEATURE_IDS[0]!]?._tag).toBe('Awaiting')
+  })
+
   test('a task carries no bad-deploy risk, because it ships no Feature', () => {
     const task: WorkItem = {
       id: 999,

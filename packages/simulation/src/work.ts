@@ -1909,7 +1909,7 @@ const deployService = (
       deployEvery(game, tuning) +
       (hotUpgrade ? ELIXIR_HOT_UPGRADE_DEV_HOURS * SIM_SECONDS_PER_DEV_HOUR : 0),
   })
-  if (activeIncident(game)?.kind === 'bad-deploy') return after
+  if (activeIncident(game) !== null) return after
   const batch = awaitingFeatures(game).filter((id) => serviceOfFeature(game, id).id === service.id)
   if (batch.length === 0) return after
   const chance = nextBadDeployChance(after, tuning, service)
