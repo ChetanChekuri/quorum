@@ -21,6 +21,17 @@ const optedOut = (): boolean => {
   }
 }
 
+/* Dark Reader rejects with this string when Safari cannot load an inline SVG it copied. */
+const IGNORED_ERRORS = ['Non-Error promise rejection captured with value: Unable to load image']
+
+/* The page's own inline scripts are tiny, so a stack made only of frames in the page
+   document comes from code a browser injected, such as the Google app on iOS. */
+const injected = (event: Sentry.ErrorEvent): boolean => {
+  const frames = (event.exception?.values ?? []).flatMap((value) => value.stacktrace?.frames ?? [])
+  const page = `${location.origin}${location.pathname}`
+  return frames.length > 0 && frames.every((frame) => frame.filename?.split(/[?#]/)[0] === page)
+}
+
 let muted = false
 
 /** Drops every later report from this page, which is about to reload. */
@@ -43,7 +54,8 @@ export const startSentry = (): void => {
     profileLifecycle: 'trace',
     tracePropagationTargets: [`${API_PREFIX}/`],
     initialScope: { tags: { service: 'web', sim_version: SIM_VERSION } },
-    beforeSend: (event) => (muted ? null : event),
+    ignoreErrors: IGNORED_ERRORS,
+    beforeSend: (event) => (muted || injected(event) ? null : event),
   })
 }
 
