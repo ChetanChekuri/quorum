@@ -1,0 +1,296 @@
+// A Feature's life (feature-machine.ts: Awaiting | Live { rollout, target, adoption, lift }) and
+// the bad deploy that can roll a batch back, for one Service.
+//
+// `build` is work.ts finishing a `feature` item (Built); a Feature with no entry in
+// `game.features` is Absent. `deploy(bad)` is work.ts `deployService`: it waits while an incident
+// runs, ships every Awaiting Feature (Deployed: rollout and target every user, adoption 0), records
+// the batch as the Service's `lastDeploy`, and on a bad roll starts a `bad-deploy` incident.
+// `set_rollout` is components/ff.rule.ts `setRollout` (RolloutChanged), refused unless the Feature
+// is Live. `propagate` is features.ts `advancePropagation` bringing `rollout` to `target`; `adopt`
+// is `advanceAdoption` raising adoption from 0. `remove` is work.ts `removeFeature`, which drops
+// the entry and takes the Feature out of `lastDeploy`. `roll_back` is work.ts `rollback`; when a
+// rolling-back bad deploy ends, director.ts `resolve` sends RolledBack to every Feature in
+// `lastDeploy` (an entry it does not find counts as Awaiting) and clears it. `start_other` is any
+// other incident; the director never picks `bad-deploy` itself (its weight is 0).
+//
+// `target` is an index into ROLLOUT_STEPS, TOP is every user. `rollout` is the step the rollout
+// sits on exactly, or None while it is between steps; a set_rollout does not move it, so setting
+// the target back to where it sits settles it at once. `drift` is a Step that moves it without
+// reaching the target (a short Step). `adopted` is adoption > 0; the numbers between are left out, as are lift samples, dependents
+// (which only refuse a remove) and the bad-deploy roll's odds. A Feature that is not Live has
+// TOP, sits on TOP and is not adopted, as `rolloutOf` and `adoptionOf` read 0 for it.
+
+const LEVELS: Int;
+const TOP: Int = LEVELS - 1;
+
+// 2 is the code: a deploy waits while any incident runs (e7fdd046). 1 waits only for a bad deploy,
+// as before e7fdd046. 0 never waits.
+const DEPLOY_GUARD: Int;
+// true is the code: removeFeature also takes the Feature out of lastDeploy.
+const REMOVE_CLEARS_LAST: Bool;
+
+type F;
+
+type Phase = | Absent | Awaiting | Live
+
+type Incident = | Quiet | Bad | RollingBack | Other
+
+struct State {
+    phase: Map<F, Phase>,
+    target: Map<F, 0..LEVELS>,
+    rollout: Map<F, Option<0..LEVELS>>,
+    adopted: Map<F, Bool>,
+    last: Set<F>,
+    // The batch whose deploy started the running bad deploy.
+    broke: Set<F>,
+    incident: Incident,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            phase: { f -> Absent for f: F },
+            target: { f -> TOP for f: F },
+            rollout: { f -> Some(TOP) for f: F },
+            adopted: { f -> false for f: F },
+            last: {},
+            broke: {},
+            incident: Quiet,
+        }
+    }
+
+    fn dark(self, f: F, phase: Phase) -> State {
+        Self {
+            ..self,
+            phase: self.phase.update(f, phase),
+            target: self.target.update(f, TOP),
+            rollout: self.rollout.update(f, Some(TOP)),
+            adopted: self.adopted.update(f, false),
+        }
+    }
+
+    fn settled(self, f: F) -> Bool {
+        self.rollout[f] == Some(self.target[f])
+    }
+
+    fn deploy_waits(self) -> Bool {
+        if DEPLOY_GUARD == 2 {
+            self.incident != Quiet
+        } else if DEPLOY_GUARD == 1 {
+            self.incident == Bad || self.incident == RollingBack
+        } else {
+            false
+        }
+    }
+
+    // work.ts: the Feature's item finishes.
+    action build(self, f: F) -> State {
+        require self.phase[f] == Absent;
+        self.dark(f, Awaiting)
+    }
+
+    // work.ts deployService: ship every Awaiting Feature; a bad roll starts a bad deploy.
+    action deploy(self, bad: Bool) -> State {
+        require !self.deploy_waits();
+        let batch = { f for f: F if self.phase[f] == Awaiting };
+        require batch != {};
+        Self {
+            ..self,
+            phase: { f -> if f in batch { Live } else { self.phase[f] } for f: F },
+            target: { f -> if f in batch { TOP } else { self.target[f] } for f: F },
+            rollout: { f -> if f in batch { Some(TOP) } else { self.rollout[f] } for f: F },
+            adopted: { f -> if f in batch { false } else { self.adopted[f] } for f: F },
+            last: batch,
+            broke: if bad { batch } else { self.broke },
+            incident: if bad { Bad } else { self.incident },
+        }
+    }
+
+    // ff.rule.ts setRollout: only a Live Feature has a rollout.
+    action set_rollout(self, f: F, level: 0..LEVELS) -> State {
+        require self.phase[f] == Live;
+        Self { ..self, target: self.target.update(f, level) }
+    }
+
+    // features.ts advancePropagation: the rollout reaches its target.
+    action propagate(self, f: F) -> State {
+        require self.phase[f] == Live && !self.settled(f);
+        Self { ..self, rollout: self.rollout.update(f, Some(self.target[f])) }
+    }
+
+    // features.ts advancePropagation: a short Step moves the rollout between steps.
+    action drift(self, f: F) -> State {
+        require self.phase[f] == Live && !self.settled(f);
+        Self { ..self, rollout: self.rollout.update(f, None) }
+    }
+
+    // features.ts advanceAdoption.
+    action adopt(self, f: F) -> State {
+        require self.phase[f] == Live && !self.adopted[f];
+        Self { ..self, adopted: self.adopted.update(f, true) }
+    }
+
+    // work.ts removeFeature: only a Live Feature is removed.
+    action remove(self, f: F) -> State {
+        require self.phase[f] == Live;
+        let gone = self.dark(f, Absent);
+        Self { ..gone, last: if REMOVE_CLEARS_LAST { self.last - {f} } else { self.last } }
+    }
+
+    // work.ts rollback.
+    action roll_back(self) -> State {
+        require self.incident == Bad;
+        Self { ..self, incident: RollingBack }
+    }
+
+    // director.ts resolve: a rolled-back batch waits for the next deploy.
+    action resolve(self) -> State {
+        require self.incident != Quiet;
+        if self.incident == RollingBack {
+            Self {
+                ..self,
+                phase: { f -> if f in self.last { Awaiting } else { self.phase[f] } for f: F },
+                target: { f -> if f in self.last { TOP } else { self.target[f] } for f: F },
+                rollout: { f -> if f in self.last { Some(TOP) } else { self.rollout[f] } for f: F },
+                adopted: { f -> if f in self.last { false } else { self.adopted[f] } for f: F },
+                last: {},
+                broke: {},
+                incident: Quiet,
+            }
+        } else {
+            Self { ..self, broke: {}, incident: Quiet }
+        }
+    }
+
+    action start_other(self) -> State {
+        require self.incident == Quiet;
+        Self { ..self, incident: Other }
+    }
+
+    action next(self) -> State {
+        any {
+            any f: F {
+                any {
+                    self.build(f),
+                    self.propagate(f),
+                    self.drift(f),
+                    self.adopt(f),
+                    self.remove(f),
+                    any level: 0..LEVELS { self.set_rollout(f, level) },
+                }
+            },
+            self.deploy(true),
+            self.deploy(false),
+            self.roll_back(),
+            self.resolve(),
+            self.start_other(),
+        }
+    }
+
+    // lastDeploy names only Features that exist, so a rollback never brings a removed one back.
+    fn last_built(self) -> Bool {
+        all f in self.last { self.phase[f] != Absent }
+    }
+
+    // A Feature that is not Live has no rollout and no adoption.
+    fn dark_until_live(self) -> Bool {
+        all f: F {
+            self.phase[f] != Live ==>
+                (self.target[f] == TOP && self.rollout[f] == Some(TOP) && !self.adopted[f])
+        }
+    }
+
+    // A Feature goes Live only from Awaiting, by a deploy, to every user with no adoption yet.
+    fn live_by_deploy(self, next: State) -> Bool {
+        all f: F {
+            (self.phase[f] != Live && next.phase[f] == Live) ==>
+                (self.phase[f] == Awaiting && next.target[f] == TOP && !next.adopted[f])
+        }
+    }
+
+    // Adoption never drops while a Feature stays Live.
+    fn adoption_kept(self, next: State) -> Bool {
+        all f: F {
+            (self.phase[f] == Live && next.phase[f] == Live && self.adopted[f]) ==> next.adopted[f]
+        }
+    }
+
+    // A rollback takes back the batch that broke: none of it is Live after.
+    fn rollback_takes_batch(self, next: State) -> Bool {
+        (self.incident == RollingBack && next.incident == Quiet) ==>
+            (next.last == {} && all f in self.broke { next.phase[f] != Live })
+    }
+
+    // A rollout reaches its target.
+    fn rollout_settles() -> Temporal {
+        all f: F {
+            leads_to(
+                |s: State| s.phase[f] == Live && !s.settled(f),
+                |s: State| s.settled(f) || s.phase[f] != Live,
+            )
+        }
+    }
+}
+
+model code {
+    type F = {f1, f2};
+    const LEVELS = 5;
+    const DEPLOY_GUARD = 2;
+    const REMOVE_CLEARS_LAST = true;
+    init = State::init;
+    next = State::next;
+    invariants = [State::last_built, State::dark_until_live];
+    step_properties = [State::live_by_deploy, State::adoption_kept, State::rollback_takes_batch];
+    symmetry = [F];
+    deadlock = false;
+}
+
+// If removeFeature left lastDeploy alone, a rollback would bring a removed Feature back as
+// Awaiting, and the next deploy would ship code that was taken out.
+model remove_keeps_last_deploy {
+    ..code;
+    const REMOVE_CLEARS_LAST = false;
+    expect = invariant(State::last_built);
+}
+
+// The deploy guard before e7fdd046 also keeps this rule: it waited for a bad deploy.
+model waits_for_bad_deploy_only {
+    ..code;
+    const DEPLOY_GUARD = 1;
+}
+
+// A deploy during a rollback replaces lastDeploy, and the rollback takes back the wrong batch.
+model deploy_during_rollback {
+    ..code;
+    const DEPLOY_GUARD = 0;
+    expect = step_property(State::rollback_takes_batch);
+}
+
+// advancePropagation runs every Step, so a rollout settles.
+model settles {
+    ..code;
+    type F = {f1};
+    const LEVELS = 3;
+    symmetry = [];
+    properties = [State::rollout_settles];
+    fairness = [all f: F { weakly_fair(|s: State| s.propagate(f)) }];
+}
+
+// Without the Step's propagation, a rollout may never reach its target.
+model settles_unfair {
+    ..settles;
+    fairness = [];
+    expect = property(State::rollout_settles);
+}
+
+// What test/feature-model.test.ts plays: the first two Features of FEATURE_IDS (neither needs
+// the other) and the five ROLLOUT_STEPS. `broke` is not observed. 30-second Steps never `drift`
+// (the flag propagates in 2 seconds), but it is hidden so a shorter Step would still match.
+// Adoption rises in the Step that deploys, so the trace cannot see that a deploy starts it at 0;
+// only the model checks that.
+model played {
+    ..code;
+    hidden = [State::drift];
+    type F = {f_landing_page, f_signup_flow};
+    symmetry = [];
+}
